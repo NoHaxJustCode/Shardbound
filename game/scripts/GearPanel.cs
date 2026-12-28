@@ -87,7 +87,7 @@ public partial class GearPanel : CanvasLayer
 
         if (!Visible)
         {
-            if (key.Keycode != Key.I)
+            if (key.Keycode != Key.I || GetTree().Paused)
                 return;
 
             _message = "";

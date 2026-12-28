@@ -3,9 +3,12 @@ using Shardbound.Core.Content;
 using Shardbound.Core.Items;
 using Shardbound.Core.Party;
 using Shardbound.Core.Progression;
+using Shardbound.Core.Story;
 using Shardbound.Core.World;
 
 namespace Shardbound.Core.Saves;
+
+public sealed record SavedBond(int Trust, int Affection, int Respect, int Resentment, bool Committed, Stance? Former, int OwnProgress);
 
 public sealed record SavedItem(string Def, List<string> Inscriptions, string? Owner, string? Slot);
 
@@ -15,7 +18,8 @@ public sealed record SavedItem(string Def, List<string> Inscriptions, string? Ow
 /// </summary>
 public sealed class SaveData
 {
-    public const int CurrentSchema = 1;
+    /// <summary>2 added the story. A save of schema 1 loads with no story yet.</summary>
+    public const int CurrentSchema = 2;
 
     public int Schema { get; set; } = CurrentSchema;
     public int Generation { get; set; } = Wilderness.Version;
@@ -38,6 +42,51 @@ public sealed class SaveData
     public List<string> PouchRunes { get; set; } = new();
     public int PouchWards { get; set; }
     public List<int> ClearedCamps { get; set; } = new();
+
+    public Dictionary<string, List<string>> Known { get; set; } = new();
+    public List<string> Flags { get; set; } = new();
+    public Dictionary<string, SavedBond> Bonds { get; set; } = new();
+
+    public void CaptureStory(StoryState story)
+    {
+        Known = story.Knowledge.All.ToDictionary(p => p.Key, p => p.Value.ToList());
+        Flags = story.Flags.ToList();
+        Bonds = story.Relationships.ToDictionary(p => p.Key, p => new SavedBond(
+            p.Value.Trust, p.Value.Affection, p.Value.Respect, p.Value.Resentment, p.Value.Committed,
+            p.Value.Former, p.Value.OwnProgress));
+    }
+
+    public StoryState RestoreStory()
+    {
+        if (Known is null || Flags is null || Bonds is null)
+            throw new InvalidDataException("A story section is missing.");
+
+        var story = new StoryState();
+        foreach (var (actor, facts) in Known)
+        {
+            foreach (var fact in facts ?? throw new InvalidDataException("A knowledge list is missing."))
+            {
+                if (!PrototypeStory.Facts.ContainsKey(fact))
+                    throw new InvalidDataException($"Unknown fact: {fact}.");
+                story.Knowledge.Learn(actor, fact);
+            }
+        }
+
+        story.Flags.UnionWith(Flags.Where(f => f is not null));
+        foreach (var (id, bond) in Bonds)
+        {
+            if (!Kits.Any(k => k.Id.Value == id) || bond is null || bond.Former is { } s && !Enum.IsDefined(s))
+                throw new InvalidDataException($"Bad relationship: {id}.");
+
+            var restored = story.With(StableId.Parse(id));
+            restored.Adjust(bond.Trust, bond.Affection, bond.Respect, bond.Resentment);
+            restored.Committed = bond.Committed;
+            restored.Former = bond.Former;
+            restored.OwnProgress = Math.Clamp(bond.OwnProgress, 0, 99);
+        }
+
+        return story;
+    }
 
     private static readonly Kit[] Kits = { Kit.Lancer, Kit.Blade };
 
@@ -99,6 +148,7 @@ public sealed class SaveData
         Require(ClearedCamps!.Distinct().Count() == ClearedCamps!.Count
             && ClearedCamps.All(c => c >= 0 && c <= Wilderness.CampCount), "Bad camp list.");
         Character(Hero);
+        RestoreStory();
 
         var loadout = new Loadout();
         loadout.Journey.Earn(Xp);

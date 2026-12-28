@@ -5,6 +5,7 @@ using Shardbound.Core;
 using Shardbound.Core.Items;
 using Shardbound.Core.Party;
 using Shardbound.Core.Saves;
+using Shardbound.Core.Story;
 using Shardbound.Core.World;
 
 namespace Shardbound.Game;
@@ -34,6 +35,14 @@ public partial class Boot
     private string _savingOff = "";
     private SaveStore? _store;
     private Vector2 _spawn;
+    private DialoguePanel _dialogue = null!;
+
+    public StoryState Story { get; private set; } = new();
+
+    /// <summary>The first prototype stands for origin "a", the other for "b". Both are placeholders.</summary>
+    public StoryState.Context StoryContext => new(_hero == Kit.Lancer ? "a" : "b", Companion.Id, HasPartner);
+
+    public string DialogueText => _dialogue.Text;
 
     // Read by the engine smoke tests.
     public int CurrentZone => (int)_zone;
@@ -54,6 +63,8 @@ public partial class Boot
         // Above the floor, below the fighters.
         MoveChild(_padLayer, _arena.GetIndex() + 1);
         _spawn = _playerStart;
+        _dialogue = new DialoguePanel(this);
+        AddChild(_dialogue);
         AddPad("town", new Vector2(120, 1080), "To town (F)");
     }
 
@@ -97,6 +108,26 @@ public partial class Boot
                 _arena.RemoveChild(rock);
         }
 
+        BuildPads();
+        if (_zone == Zone.Town)
+        {
+            var wood = new Color(0.5f, 0.38f, 0.28f);
+            AddRock(new Vector2(560, 300), new Vector2(240, 160), wood);
+            AddRock(new Vector2(1360, 300), new Vector2(240, 160), wood);
+            AddRock(new Vector2(960, 960), new Vector2(360, 120), wood);
+        }
+        else if (_zone == Zone.Wilderness)
+        {
+            _wild = Wilderness.Generate(_worldSeed);
+            foreach (var cell in _wild.Rocks)
+                AddRock(Center(cell), new Vector2(CellSize, CellSize), new Color(0.32f, 0.42f, 0.32f));
+        }
+
+        _arena.BakeNavigationPolygon(onThread: false);
+    }
+
+    private void BuildPads()
+    {
         foreach (var pad in _padLayer.GetChildren())
         {
             _padLayer.RemoveChild(pad);
@@ -110,23 +141,18 @@ public partial class Boot
                 AddPad("town", new Vector2(120, 1080), "To town (F)");
                 break;
             case Zone.Town:
-                var wood = new Color(0.5f, 0.38f, 0.28f);
-                AddRock(new Vector2(560, 300), new Vector2(240, 160), wood);
-                AddRock(new Vector2(1360, 300), new Vector2(240, 160), wood);
-                AddRock(new Vector2(960, 960), new Vector2(360, 120), wood);
                 AddPad("story", new Vector2(1600, 600), "Trial arena (F)");
                 AddPad("wilderness", new Vector2(320, 600), "Wilderness (F)");
+                AddPad("witness", new Vector2(700, 760), "Witness (F)");
+                AddPad("record", new Vector2(1220, 760), "Old record (F)");
+                if (Story.With(Companion.Id).Former is not null)
+                    AddPad("former", new Vector2(1600, 1000), "Former partner (F)");
                 break;
             case Zone.Wilderness:
-                _wild = Wilderness.Generate(_worldSeed);
-                foreach (var cell in _wild.Rocks)
-                    AddRock(Center(cell), new Vector2(CellSize, CellSize), new Color(0.32f, 0.42f, 0.32f));
                 AddPad("gate", Center(Wilderness.Gate), "To town (F)");
                 AddPad("outpost", Center(Wilderness.Outpost), "Outpost: bank and rest (F)");
                 break;
         }
-
-        _arena.BakeNavigationPolygon(onThread: false);
     }
 
     private void EnterZone(Zone zone, Vector2? at = null)
@@ -135,6 +161,7 @@ public partial class Boot
         _miniboss &= zone == Zone.Story;
         if (zone == Zone.Town)
         {
+            Story.TimePasses();
             _checkpoint = Checkpoint.Town;
             _cleared.Clear();
         }
@@ -218,7 +245,64 @@ public partial class Boot
             case "outpost":
                 Rest();
                 break;
+            case "witness":
+                _dialogue.Open(PrototypeStory.Witness);
+                break;
+            case "record":
+                _dialogue.Open(PrototypeStory.Archive);
+                break;
+            case "former" when !HasPartner:
+                _dialogue.Open(PrototypeStory.Former);
+                break;
+            case "former":
+                _notice = "Not while someone else travels with you.";
+                break;
         }
+    }
+
+    /// <summary>T: a word with the partner, which only happens in town.</summary>
+    private void TalkToPartner()
+    {
+        if (_zone == Zone.Town && HasPartner)
+            _dialogue.Open(PrototypeStory.Partner);
+        else if (HasPartner)
+            _notice = "Talk when you are back in town.";
+    }
+
+    /// <summary>Carries out what a reply did to the party. Nobody is moved or healed by it.</summary>
+    public void Apply(PartyChange change)
+    {
+        var companion = Companion.Id;
+        if (change == PartyChange.Depart && HasPartner)
+        {
+            if (!Loadout.Inventory.ReturnAll(companion))
+            {
+                _notice = "Your bag cannot take their gear. Make room, then ask again.";
+                return;
+            }
+
+            Story.Departed(companion);
+            _party.Depart();
+            _notice = "Your partner has left. Their gear is in your bag.";
+        }
+        else if (change == PartyChange.Reunite && !HasPartner)
+        {
+            Story.Reunited(companion);
+            _party.Recruit(companion);
+            _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+            _partner.Position = _player.Position + new Vector2(-70, 0);
+            _partner.ResetPhysicsInterpolation();
+            _notice = "You travel together again.";
+        }
+        else
+        {
+            return;
+        }
+
+        ShowPartner();
+        ApplyControl();
+        BuildPads();
+        Save();
     }
 
     private void Rest()
@@ -263,6 +347,7 @@ public partial class Boot
         save.HasPartner = HasPartner;
         save.Checkpoint = _checkpoint;
         save.ClearedCamps = _cleared.ToList();
+        save.CaptureStory(Story);
         try
         {
             _store.Save(save);
@@ -297,6 +382,7 @@ public partial class Boot
             return;
 
         (Loadout, _pouch) = save.Restore();
+        Story = save.RestoreStory();
         _worldSeed = save.WorldSeed;
         _rewards = new Rewards(save.LootState);
         _rolls = new SeededRandom(save.RollState);

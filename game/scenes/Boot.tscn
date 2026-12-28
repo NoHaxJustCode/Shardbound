@@ -220,7 +220,7 @@ offset_left = 56.0
 offset_top = 52.0
 offset_right = 900.0
 offset_bottom = 82.0
-text = "Right-click move or attack, S stop, Q skill, Space dodge, F1 hero, F2 partner, F3 miniboss, Tab swap, I gear, F gateway"
+text = "Right-click move or attack, S stop, Q skill, Space dodge, F1 hero, F2 partner, F3 miniboss, Tab swap, I gear, F use, T talk, J journal"
 
 [node name="Status" type="Label" parent="Hud"]
 offset_left = 56.0
