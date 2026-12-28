@@ -44,6 +44,9 @@ public partial class Boot
         AddChild(_petBody);
         _petPointer = new Line2D { Width = 3f, DefaultColor = new Color(0.95f, 0.9f, 0.6f, 0.7f) };
         _petBody.AddChild(_petPointer);
+        // Only the plain shape is hidden; the picture and the trail pointer are children and stay.
+        if (Art.Add(_petBody, "moth", new Vector2(24, 20)) is not null)
+            _petBody.SelfModulate = Colors.Transparent;
         ApplySettings();
     }
 

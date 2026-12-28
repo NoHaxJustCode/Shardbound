@@ -60,6 +60,12 @@ public partial class Brute : Node2D
         _agent = GetNode<NavigationAgent2D>("Agent");
         _telegraph = GetNode<Node2D>("../Telegraph");
         _telegraph.Draw += DrawTelegraph;
+        var plain = GetNode<Polygon2D>("Body");
+        if (Art.Add(this, "sentinel", new Vector2(48, 48)) is { } picture)
+        {
+            MoveChild(picture, plain.GetIndex() + 1);
+            plain.Visible = false;
+        }
     }
 
     /// <summary>The miniboss is the same fighter made bigger: more health and a wider marked area.</summary>

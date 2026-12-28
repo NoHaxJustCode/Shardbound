@@ -48,6 +48,12 @@ public partial class Player : CharacterBody2D
     private float _ringTime;
     private float _repathIn;
 
+    private static readonly Vector2 PictureSize = new(48, 52);
+    private static readonly Vector2 PictureOffset = new(0, -2);
+
+    private Sprite2D _picture = null!;
+    private float _stride;
+
     private readonly HeldSteering _steering = new();
     private Vitals _vitals = null!;
     private Vitals? _attackTarget;
@@ -74,6 +80,10 @@ public partial class Player : CharacterBody2D
         _agent = GetNode<NavigationAgent2D>("Agent");
         _marker = GetNode<Node2D>("../MoveMarker");
         _vitals = GetNode<Vitals>("Vitals");
+        _picture = new Sprite2D { TextureFilter = TextureFilterEnum.LinearWithMipmaps, Visible = false };
+        AddChild(_picture);
+        // Where the plain body sits, so the aim pointer and health bar still draw on top.
+        MoveChild(_picture, GetNode("Body").GetIndex() + 1);
         _tracer = new Line2D
         {
             TopLevel = true,
@@ -200,6 +210,7 @@ public partial class Player : CharacterBody2D
     // Runs every rendered frame so the ability aim tracks the cursor without lag.
     public override void _Process(double delta)
     {
+        Animate((float)delta);
         _aim.Visible = Controlled;
         if (!Controlled)
             return;
@@ -209,6 +220,21 @@ public partial class Player : CharacterBody2D
         // With the cursor on the character there is no direction, so keep the last one.
         if (toCursor.LengthSquared() > 1f)
             _aim.Rotation = toCursor.Angle();
+    }
+
+    /// <summary>Faces the way of travel, or the cursor while standing, with a small step bounce.</summary>
+    private void Animate(float delta)
+    {
+        if (_vitals.IsDead)
+            return;
+
+        var walking = Velocity.LengthSquared() > 1f;
+        var look = walking ? Velocity.X : Controlled ? GetGlobalMousePosition().X - GlobalPosition.X : 0f;
+        if (Mathf.Abs(look) > 4f)
+            _picture.FlipH = look < 0f;
+
+        _stride = walking ? _stride + delta * 16f : 0f;
+        _picture.Position = PictureOffset + new Vector2(0f, -Mathf.Abs(Mathf.Sin(_stride)) * 2f);
     }
 
     private void MoveTo(Vector2 point, float minChange)
@@ -249,6 +275,11 @@ public partial class Player : CharacterBody2D
         GetNode<Polygon2D>("Body").Color = kit.Shape == SkillShape.Line
             ? new Color(0.2f, 0.75f, 0.7f)
             : new Color(0.85f, 0.65f, 0.25f);
+        var texture = Art.Load(kit.Shape == SkillShape.Line ? "lancer" : "blade");
+        if (texture is not null)
+            Art.Show(_picture, texture, PictureSize);
+        _picture.Visible = texture is not null;
+        GetNode<Polygon2D>("Body").Visible = texture is null;
         ResetOrders();
     }
 
