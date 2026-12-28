@@ -35,7 +35,7 @@ def simple(name, base, alpha=False, normal=None, rough=.7):
 def texture_of(o): return next(n.image for n in o.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE")
 def write(im, path, size=None):
     a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); a = (np.clip(a.reshape(im.size[1], im.size[0], 4)[::-1], 0, 1) * 255).astype(np.uint8); a = cv2.resize(a, size, interpolation=cv2.INTER_AREA) if size else a; cv2.imwrite(path, cv2.cvtColor(a, cv2.COLOR_RGBA2BGRA)) if path else None; return a
-CLOTHY = ("ivory", "teal", "dteal", "charcoal", "tails", "front", "back", "side", "cape")
+CLOTHY = ("ivory", "teal", "ink", "charcoal", "tails", "front", "back", "side", "cape")
 def model():   # ONLY=Cloth bakes just that one and keeps the others already in DST
     bpy.ops.wm.open_mainfile(filepath=OUT + "mira.blend"); sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); O = [o for o in bpy.data.objects if o.type == "MESH"]
     skin = [o for o in O if o.name.startswith("skin_")]; hair = [o for o in O if o.name.split(".")[0] in ("hair", "scalp")]; spear = [o for o in O if o.name.startswith("spear_")]; wear = [o for o in O if o not in skin + hair + spear]
@@ -43,14 +43,14 @@ def model():   # ONLY=Cloth bakes just that one and keeps the others already in 
     for o in wear + spear:
         k = o.name.split(".")[0]; [o.modifiers.remove(m) for m in list(o.modifiers) if m.type == "SUBSURF"]; n = len(o.data.vertices)
         if n > 900 and k not in ("cape", "front", "back", "side", "sideR"):
-            d = o.modifiers.new("d", "DECIMATE"); d.ratio = max(.05, min(1, {"tunic": 3600, "corset": 2600, "leggings": 3400, "boot": 3200, "bootR": 3200, "hood": 2200, "glove": 1500, "gloveR": 1500, "sleeve": 1000, "sleeveR": 1000}.get(k, 700) / (2 * n)))
+            d = o.modifiers.new("d", "DECIMATE"); d.ratio = max(.05, min(1, {"tunic": 3600, "corset": 2600, "leggings": 3400, "boot": 3200, "bootR": 3200, "mantle": 2600, "under": 1600, "underR": 1600, "glove": 1500, "gloveR": 1500, "sleeve": 1000, "sleeveR": 1000}.get(k, 1300) / (2 * n)))
         elif k in ("cape", "front", "back", "side", "sideR"): o.modifiers.new("d", "DECIMATE").ratio = .42; o.modifiers.move(len(o.modifiers) - 1, 0)
         sel([o]); [bpy.ops.object.modifier_apply(modifier=m.name) for m in list(o.modifiers)]
         if k in ("cape", "front", "back", "side", "sideR"): o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
     face = [o for o in skin if o["face"]]; body = [o for o in skin if not o["face"]][0]
     # skin that clothes always cover is removed so it can never poke through
     import bmesh
-    bm = bmesh.new(); bm.from_mesh(body.data); hid = lambda p: (p.z < 1.285 and abs(p.y) < .165 and not (p.z > 1.26 and p.x > .0 and abs(p.y) < .07)) or (abs(p.y) < .165 and abs(p.y) > .085 and p.z < 1.34) or p.z < .80 or .372 < abs(p.y) < .535
+    bm = bmesh.new(); bm.from_mesh(body.data); hid = lambda p: .12 < abs(p.y) < .535 or (p.z < 1.285 and abs(p.y) < .165 and not (p.z > 1.26 and p.x > .0 and abs(p.y) < .07)) or (abs(p.y) < .165 and abs(p.y) > .085 and p.z < 1.34) or p.z < .80 or .372 < abs(p.y) < .535
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(hid(v.co) for v in f.verts)], context="FACES"); bm.to_mesh(body.data); bm.free()
     # eyes, lashes, brows and mouth share one picture
     parts = [o for o in face if "Face_00" not in o.data.materials[0].name]; skinface = [o for o in face if o not in parts][0]; cell = 1024; at = np.zeros((2 * cell, 4 * cell, 4), np.uint8); keep = {}
@@ -59,8 +59,6 @@ def model():   # ONLY=Cloth bakes just that one and keeps the others already in 
         if "Mouth" in o.data.materials[0].name or "White" in o.data.materials[0].name: a[..., 3] = 255
         at[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] = a; l = o.data.uv_layers[0].data; uv = np.empty(len(l) * 2, np.float32); l.foreach_get("uv", uv); uv = np.clip(uv.reshape(-1, 2), .002, .998); uv = np.c_[(uv[:, 0] + c) / 4, (uv[:, 1] + 1 - r) / 2]; l.foreach_set("uv", uv.astype(np.float32).ravel())
     cv2.imwrite(DST + "T_Mira_Eyes_D.png", cv2.cvtColor(cv2.resize(at, (2048, 1024), interpolation=cv2.INTER_AREA), cv2.COLOR_RGBA2BGRA)); write(texture_of(skinface), DST + "T_Mira_Face_D.png"); write(texture_of(body), DST + "T_Mira_Body_D.png", (1024, 1024)); write(next(texture_of(o) for o in hair if o.name.startswith("hair")), DST + "T_Mira_Hair_D.png")
-    for o in hair:
-        if o.name.startswith("scalp"): l = o.data.uv_layers.new(name="UV"); l.data.foreach_set("uv", np.tile([.5, .97], len(o.data.loops)).astype(np.float32))
     # painted materials into pictures
     big = {"Cloth": [], "Gear": [], "Spear": spear}
     for o in wear: big["Cloth" if o.data.materials[0].name.split(".")[0] in CLOTHY else "Gear"].append(o)
@@ -76,9 +74,9 @@ def model():   # ONLY=Cloth bakes just that one and keeps the others already in 
         done[k] = o
     for k, o in done.items():
         for x in done.values(): x.hide_render = False
-        size = {"Cloth": 2048, "Gear": 2048, "Spear": 1024}[k]; [bake(o, k, q, size) for q in ("D", "N", "ORM") if k in os.environ.get("ONLY", k)]; print("baked", k, len(o.data.polygons), flush=True)
+        size = {"Cloth": 2048, "Gear": 2048, "Spear": 1024}[k]; [bake(o, k, q, size) for q in ("D", "ORM") if k in os.environ.get("ONLY", k)]; print("baked", k, len(o.data.polygons), flush=True)
     for k, o in done.items():
-        o.data.uv_layers.remove(o.data.uv_layers["UV"]); o.data.materials.clear(); o.data.materials.append(simple("M_Mira_" + k, DST + f"T_Mira_{k}_D.png", normal=DST + f"T_Mira_{k}_N.png")); o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
+        o.data.uv_layers.remove(o.data.uv_layers["UV"]); o.data.materials.clear(); o.data.materials.append(simple("M_Mira_" + k, DST + f"T_Mira_{k}_D.png")); o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
     def dress(L, name, mat): 
         for o in L: o.data.uv_layers[0].name = "Atlas"; o.data.materials.clear(); o.data.materials.append(mat)
         return joined(L, name)
