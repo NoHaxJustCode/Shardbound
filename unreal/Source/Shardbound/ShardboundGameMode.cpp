@@ -11,6 +11,7 @@
 #include "ShardboundCharacter.h"
 #include "ShardboundPlayerController.h"
 #include "ShardboundSmokeTest.h"
+#include "ShardboundTown.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
@@ -26,7 +27,8 @@ void AShardboundGameMode::InitGame(const FString& MapName, const FString& Option
 
 	// A floor whose top is at height zero, and a few pillars so that movement is visible.
 	Block(FVector(0.0, 0.0, -50.0), FVector(60.0, 60.0, 1.0));
-	for (int32 X = -1; X <= 1; ++X)
+	// Without the imported town, a few pillars show that the hero moves.
+	for (int32 X = -1; X <= 1 && !AShardboundTown::IsAvailable(); ++X)
 	{
 		for (int32 Y = -1; Y <= 1; ++Y)
 		{
@@ -55,6 +57,11 @@ void AShardboundGameMode::InitGame(const FString& MapName, const FString& Option
 void AShardboundGameMode::StartPlay()
 {
 	Super::StartPlay();
+
+	if (AShardboundTown::IsAvailable())
+	{
+		GetWorld()->SpawnActor<AShardboundTown>();
+	}
 
 	if (FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")))
 	{

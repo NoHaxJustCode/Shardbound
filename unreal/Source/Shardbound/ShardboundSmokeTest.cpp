@@ -8,6 +8,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "ShardboundCharacter.h"
 #include "ShardboundKeyBindings.h"
+#include "ShardboundTown.h"
 #include "UnrealClient.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSmoke, Log, All);
@@ -106,6 +107,37 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		Send(Keys->KeyFor(TEXT("Attack")), false);
 		FScreenshotRequest::RequestScreenshot(TEXT("smoke"), false, false);
 		Wait = 2.f;
+	}
+	else if (Step >= 12 && Step <= 16 && AShardboundTown::IsAvailable())
+	{
+		// Walk at the house twice: through the door, then into the wall beside it.
+		const FVector Door = AShardboundTown::HouseAt + FVector(-750.0, 0.0, At.Z);
+		const FKey Forward = Keys->KeyFor(TEXT("MoveForward"));
+		if (Step == 12 || Step == 14)
+		{
+			Hero->SetActorLocation(Door + FVector(0.0, Step == 14 ? 250.0 : 0.0, 0.0));
+			Send(Forward, true);
+			Wait = 1.2f;
+		}
+		else if (Step == 13)
+		{
+			Send(Forward, false);
+			Check(TEXT("walks in through the house door"), AShardboundTown::IsIndoors(At) && At.X > AShardboundTown::HouseAt.X - 350.0);
+			FScreenshotRequest::RequestScreenshot(TEXT("indoors"), false, false);
+			Wait = 2.f;
+		}
+		else if (Step == 15)
+		{
+			Send(Forward, false);
+			Check(TEXT("the house wall blocks"), At.X < AShardboundTown::HouseAt.X - 480.0);
+			Hero->SetActorLocation(FVector(100.0, -200.0, At.Z));
+			Wait = 2.f;
+		}
+		else
+		{
+			FScreenshotRequest::RequestScreenshot(TEXT("town"), false, false);
+			Wait = 2.f;
+		}
 	}
 	else
 	{

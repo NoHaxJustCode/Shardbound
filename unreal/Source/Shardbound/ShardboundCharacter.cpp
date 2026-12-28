@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "ShardboundTown.h"
 #include "UObject/ConstructorHelpers.h"
 
 AShardboundCharacter::AShardboundCharacter()
@@ -55,6 +56,12 @@ AShardboundCharacter::AShardboundCharacter()
 void AShardboundCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	// Indoors the camera comes down under the ceiling and stops at the walls.
+	const bool bIndoors = AShardboundTown::IsIndoors(GetActorLocation());
+	CameraArm->TargetArmLength = FMath::FInterpTo(CameraArm->TargetArmLength, bIndoors ? 350.f : 1500.f, DeltaTime, 6.f);
+	CameraArm->SetRelativeRotation(FMath::RInterpTo(CameraArm->GetRelativeRotation(), FRotator(bIndoors ? -30.f : -55.f, 0.f, 0.f), DeltaTime, 6.f));
+	CameraArm->bDoCollisionTest = bIndoors;
 
 	if (DodgeLeft > 0.f)
 	{
