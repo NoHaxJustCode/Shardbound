@@ -18,6 +18,11 @@ window/stretch/aspect="expand"
 project/assembly_name="Shardbound.Game"
 project/solution_directory=".."
 
+[physics]
+
+; Smooths movement on displays faster than the physics tick rate.
+common/physics_interpolation=true
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
