@@ -60,6 +60,7 @@ public partial class Boot
     public string Notice => _notice;
     public string SavingOff => _savingOff;
     public Vector2 Pad(string name) => _pads[name];
+    public bool HasPad(string name) => _pads.ContainsKey(name);
 
     private static Vector2 Center(Cell cell) => new((cell.Column + 0.5f) * CellSize, (cell.Row + 0.5f) * CellSize);
 
@@ -148,6 +149,7 @@ public partial class Boot
 
     private void BuildPads()
     {
+        _padsShownFor = (SatchelDue, EnvoyDue);
         foreach (var pad in _padLayer.GetChildren())
         {
             _padLayer.RemoveChild(pad);
@@ -170,6 +172,8 @@ public partial class Boot
                 AddPad("fire", new Vector2(960, 760), "Campfire (F)");
                 _courierShownInSquare = _realm.CourierInSquare;
                 AddPad("courier", _courierShownInSquare ? new Vector2(960, 420) : new Vector2(320, 860), "Courier (F)");
+                if (EnvoyDue)
+                    AddPad("envoy", new Vector2(1600, 800), "The envoy (F)");
                 if (Story.With(Companion.Id).Former is not null)
                     AddPad("former", new Vector2(1600, 1000), $"{CompanionName} (F)");
                 else if (!HasPartner && Story.Flags.Contains(PrototypeStory.Begun))
@@ -177,6 +181,8 @@ public partial class Boot
                 break;
             case Zone.Wilderness:
                 AddPad("gate", Center(Wilderness.Gate), "To town (F)");
+                if (SatchelDue)
+                    AddPad("satchel", Center(Wilderness.Gate) + new Vector2(0, 160), "Grey satchel (F)");
                 AddPad("outpost", Center(Wilderness.Outpost), "Outpost: bank and rest (F)");
                 break;
         }
@@ -318,6 +324,12 @@ public partial class Boot
                 break;
             case "former" when !HasPartner:
                 _dialogue.Open(Telling.Former);
+                break;
+            case "satchel":
+                _dialogue.Open(Telling.Satchel);
+                break;
+            case "envoy":
+                _dialogue.Open(Story.Flags.Contains(PrototypeStory.EnvoyAnswered) ? Telling.EnvoyWaits : Telling.Envoy);
                 break;
             case "stranger":
                 _dialogue.Open(Story.Flags.Contains(PrototypeStory.Met) ? Telling.Stranger : Telling.MeetingInTown);
