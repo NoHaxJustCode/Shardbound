@@ -50,3 +50,9 @@ Engine smoke test (opens a game window; set `GODOT` to the Godot .NET executable
 ```
 python tools/run_engine_smoke.py
 ```
+
+Full playthrough with simulated clicks and keys, from a first launch to after the boss (build and import first; it uses its own save, never yours):
+
+```
+python tools/run_playthrough.py
+```
