@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "ShardboundTown.h"
 #include "UObject/ConstructorHelpers.h"
 
 AShardboundCharacter::AShardboundCharacter()
@@ -55,6 +56,12 @@ AShardboundCharacter::AShardboundCharacter()
 void AShardboundCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	// Indoors the camera comes down under the ceiling and stops at the walls.
+	const bool bIndoors = AShardboundTown::IsIndoors(GetActorLocation());
+	CameraArm->TargetArmLength = FMath::FInterpTo(CameraArm->TargetArmLength, bIndoors ? 350.f : 1500.f, DeltaTime, 6.f);
+	CameraArm->SetRelativeRotation(FMath::RInterpTo(CameraArm->GetRelativeRotation(), FRotator(bIndoors ? -30.f : -55.f, 0.f, 0.f), DeltaTime, 6.f));
+	CameraArm->bDoCollisionTest = bIndoors;
 
 	if (DodgeLeft > 0.f)
 	{
@@ -111,4 +118,14 @@ void AShardboundCharacter::Dodge()
 	// Dodge the way the hero is moving, or toward the cursor when standing still.
 	const FVector Moving = GetCharacterMovement()->GetCurrentAcceleration().GetSafeNormal2D();
 	Heading = Moving.IsNearlyZero() ? Aim : Moving;
+}
+
+bool AShardboundCharacter::IsAbilityReady(int32 Slot) const
+{
+	return Slot >= 0 && Slot < AbilityCount && GetWorld()->GetTimeSeconds() >= AbilityReadyAt[Slot];
+}
+
+bool AShardboundCharacter::IsDodgeReady() const
+{
+	return GetWorld()->GetTimeSeconds() >= DodgeReadyAt;
 }

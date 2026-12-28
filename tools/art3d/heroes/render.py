@@ -12,17 +12,18 @@ def setup(samples):
         if hasattr(vl, "use_pass_" + p): setattr(vl, "use_pass_" + p, True)
     g = {}
     for o_ in bpy.data.objects:
-        if o_.type == "MESH": k = "hair" if o_.name.startswith("hair") else "face" if o_.name.startswith("skin_") and "ody" not in o_.name else o_.name; o_.pass_index = g.setdefault(k, len(g) + 1)
+        if o_.type == "MESH": k = o_.name if o_.name.startswith(("SK_", "SM_")) else "hair" if o_.name.startswith("hair") else "face" if o_.name.startswith("skin_") and "ody" not in o_.name else o_.name; o_.pass_index = g.setdefault(k, len(g) + 1)
     return o, co, g
 def read(p):   # Blender writes one part per pass
     d = {}
     for q in OpenEXR.File(p, separate_channels=True).parts:
         for k, c in q.channels.items(): d[k if k.count(".") > 1 else q.name() + "." + k] = np.asarray(c.pixels, np.float32)
     return d, None
+DEPTH = 1.
 def sm(x, a, b): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 srgb = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.clip(x, 1e-9, None) ** (1 / 2.4) - .055)
 def shot(sun, cam, G, az, el, centre, span, px, name, ss=2, ink=1., sunrel=(-.42, .80, .42)):
-    sc = bpy.context.scene; a, e = math.radians(az), math.radians(el); d = Vector((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))); cam.location = Vector(centre) + d * 10; cam.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
+    sc = bpy.context.scene; a, e = math.radians(az), math.radians(el); d = Vector((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))); cam.location = Vector(centre) + d * 10 * max(1, span / 2); cam.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
     W, H = px; cam.data.ortho_scale = span * max(1, W / H); sc.render.resolution_x, sc.render.resolution_y = W * ss, H * ss
     r = Vector((-math.sin(a), math.cos(a), 0)); f = Vector((math.cos(a), math.sin(a), 0)); L = r * sunrel[0] + f * sunrel[2] + Vector((0, 0, sunrel[1])); sun.rotation_euler = L.to_track_quat("Z", "Y").to_euler()
     im = sc.render.image_settings; im.media_type = "MULTI_LAYER_IMAGE" if hasattr(im, "media_type") else None; im.file_format = "OPEN_EXR_MULTILAYER"; im.color_depth = "32"; sc.render.filepath = OUT + name + ".exr"; bpy.ops.render.render(write_still=True)
@@ -40,7 +41,7 @@ def finish(p, G, size, ss, ink):
     # ink: silhouette, joins between pieces, then creases
     a8 = al; sil = cv2.dilate(a8, np.ones((3, 3))) - cv2.erode(a8, np.ones((3, 3))); gr = lambda q: np.hypot(cv2.Sobel(q, cv2.CV_32F, 1, 0), cv2.Sobel(q, cv2.CV_32F, 0, 1)); idx = np.zeros_like(I); 
     for ax in (0, 1): idx = np.maximum(idx, (np.abs(I - np.roll(I, 1, ax)) > 0).astype(np.float32))
-    Zc = np.where(Z > 100, 100, Z).astype(np.float32); lap = np.abs(cv2.Laplacian(Zc, cv2.CV_32F, ksize=3)); px = 1 / ss; n = sum(gr(cv2.GaussianBlur(N[..., i], (0, 0), .8)) for i in range(3)); dz = sm(lap, .012, .05); cr = sm(n, 1.6, 4.2) * .55
+    Zc = np.where(Z > 1e4, np.median(Z[Z < 1e4]) if (Z < 1e4).any() else 0, Z).astype(np.float32) / DEPTH; lap = np.abs(cv2.Laplacian(Zc, cv2.CV_32F, ksize=3)); px = 1 / ss; n = sum(gr(cv2.GaussianBlur(N[..., i], (0, 0), .8)) for i in range(3)); dz = sm(lap, .012, .05); cr = sm(n, 1.6, 4.2) * .55
     line = np.maximum(np.maximum(idx * .7, dz), np.where(face, 0, cr)); line = cv2.GaussianBlur(line.astype(np.float32), (0, 0), .45 * ss) * 1.15; line = np.maximum(line * .75, np.clip(cv2.GaussianBlur(sil.astype(np.float32), (0, 0), .5 * ss) * 1.2, 0, 1)) * ink
     own = np.clip(c * .32, 0, 1) * .55 + np.array([42, 34, 48]) / 255 * .45 * 1.0; line = np.clip(line, 0, .92)[..., None]; c = c * (1 - line) + own * line; al = np.clip(cv2.GaussianBlur(cv2.dilate(al, np.ones((2, 2))), (0, 0), .4), 0, 1)
     rgba = np.dstack([c * al[..., None], al]).astype(np.float32); rgba = cv2.resize(rgba, size, interpolation=cv2.INTER_AREA); rgba[..., :3] /= np.maximum(rgba[..., 3:], 1e-4); return (np.clip(rgba, 0, 1) * 255).astype(np.uint8)

@@ -26,6 +26,9 @@ public:
 	void UseAbility(int32 Slot);
 	void Dodge();
 
+	bool IsAbilityReady(int32 Slot) const;
+	bool IsDodgeReady() const;
+
 private:
 	static constexpr int32 AbilityCount = 4;
 	static constexpr float DodgeSpeed = 2600.f;

@@ -15,19 +15,20 @@ Terms can change: read the model card or licence before shipping.
 
 Do not use F5-TTS weights or XTTS-v2: both are non-commercial. Do not imitate a real person's voice. Voice actors remain the best-sounding paid route and were not priced.
 
-## Audition
+## Chosen voices (CONFIRMED by the owner, 2026-12-28)
 
-Four takes made with `tools/voices/audition.py` (voice descriptions are in the script). They are in the project's shared files under `voice-samples/`, not in git. Wording was not checked by ear.
+| Character | Take | Reference clip | Seed |
+|---|---|---|---|
+| Mira | mira-5 ("5 is good") | `art-source/voices/mira-reference.wav` | 11 |
+| Cael | cael-1 | `art-source/voices/cael-reference.wav` | 7 |
 
-- Mira (mira-1, mira-2): "She asked me to come with her and I said in a minute..."
-- Cael (cael-1, cael-2): "I wrote down the time..." (line A5)
+Both are Qwen3-TTS VoiceDesign voices, so no real person is imitated. `tools/voices/voices.py` holds the exact text, instructions, seeds and model revisions; `tools/voices/requirements.txt` holds the package versions.
 
-Owner's verdict (CONFIRMED, 2026-12-28 19:14 UTC):
+- `python tools/voices/voices.py design` remakes both reference clips. Checked on 2026-12-28: byte-identical to the committed files on the same machine. Other hardware or versions may differ, so **the committed clips are the source of truth**.
+- `python tools/voices/voices.py say mira "A new line." out.wav` makes every later line by cloning the reference clip with Qwen3-TTS Base. Never use VoiceDesign for new lines: it makes a different voice.
+- One new line was made per character. Median pitch stayed close to the reference (Mira 186 Hz against 184, Cael 93 against 99). Nobody has listened to check that they sound like the same person or act the line well; cloning has no written acting direction.
 
-- **Cael: cael-1 is chosen.** Reference clip: `art-source/voices/cael-reference.wav`.
-- **Mira: mira-1 and mira-2 rejected**, "a little too kid ish". Three adult takes followed (mira-3, mira-4, mira-5; `tools/voices/audition_mira_adult.py`), lower and steadier. Waiting for a pick.
-
-After a pick: keep one short clip of the chosen take as that character's reference, so later lines stay the same voice. VoiceDesign makes a new voice on each call, so generate the other lines with Qwen3-TTS Base (voice cloning from that synthetic clip). This step is untried.
+Rejected: mira-1 and mira-2 ("a little too kid ish"). Also not chosen: cael-2, mira-3, mira-4.
 
 ## Cutscene plan (Unreal)
 
@@ -42,6 +43,6 @@ The script is [../story/first-day.md](../story/first-day.md). Every line has a f
 
 ## Next steps
 
-1. Owner picks a Mira take (Cael is settled); then cast Wren (provisional, not approved), Marta and Tamsin.
+1. Owner checks the cloned sample lines; then cast Wren (provisional, not approved), Marta and Tamsin.
 2. Once the Unreal project compiles: build the cutscene player and section 1 (the attic) as the first test.
 3. Generate all first-day lines, check each against the script by transcription, and mix levels.
