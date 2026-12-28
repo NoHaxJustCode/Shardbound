@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_as_of": "2026-12-27",
   "baseline_commit": "7404d1b8f5480bc6c67ad761bf6dc9b47db84413",
-  "planning_status": "S00 gate blocked on Windows launch and independent QA; S01-01 implemented ahead of the gate, not accepted",
+  "planning_status": "S00 gate blocked on Windows launch and independent runtime; S01-01 implemented ahead of the gate, not accepted",
   "timebox_days": 14,
   "roles": {
     "coordinator": "Project coordinator / sole general writer when designated; owns decisions, integration, evidence and handoff.",
@@ -33,7 +33,7 @@
           "acceptance": "Compatible editor/SDK/export versions are verified from actual tools or explicitly blocked; maintainer accepts pinning before project generation.",
           "verification": "Record version commands and exit codes, OS/runtime, official version-specific docs, missing components and owner decision; QA audits that no assumption is represented as installed.",
           "status": "in_review",
-          "evidence": "Owner approved Godot 4.8 .NET and .NET 10 (project thread, 2026-12-27). Versions observed on Linux, ADR 0001 (Verified toolchain): PASS. Windows export support NOT_RUN. Independent shardbound-qa review NOT_RUN (pending). Windows NOT_RUN. ",
+          "evidence": "Owner approved Godot 4.8 .NET and .NET 10 (project thread, 2026-12-27). Versions observed on Linux, ADR 0001 (Verified toolchain): PASS. Windows export support NOT_RUN. Codex independent source/evidence review completed with gaps (issue #4). Independent runtime NOT_RUN. Windows NOT_RUN. ",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -58,7 +58,7 @@
           "acceptance": "Fresh project opens without missing resources and launches to a visible controllable or idle placeholder; no downloaded game assets.",
           "verification": "Run verified editor launch and scene boot; close/reopen fresh checkout; capture console stderr and screenshot or record NOT RUN with blocker.",
           "status": "blocked",
-          "evidence": "Implemented (PR #2). Linux project import and scene boot: PASS. Windows editor launch NOT_RUN. Independent shardbound-qa review NOT_RUN (pending). Windows NOT_RUN. Blocked until S00-01 is done.",
+          "evidence": "Implemented (PR #2). Linux project import and scene boot: PASS. Windows editor launch NOT_RUN. Codex independent source/evidence review completed with gaps (issue #4). Independent runtime NOT_RUN. Windows NOT_RUN. Blocked until S00-01 is done.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -84,7 +84,7 @@
           "acceptance": "Restore/build succeeds; test actually executes; dependency inspection confirms Core independent of Godot.",
           "verification": "Execute pinned SDK restore/build/test; record command, test count, failures, project reference graph; intentionally failing fixture proves runner detects failure, then revert fixture.",
           "status": "blocked",
-          "evidence": "Implemented (PR #2). Linux build with 0 warnings, 12/12 tests, deliberate failing test detected: PASS. Independent shardbound-qa review NOT_RUN (pending). Windows NOT_RUN. Blocked until S00-01 and S00-02 are done.",
+          "evidence": "Implemented (PR #2). Linux build with 0 warnings, 12/12 tests, deliberate failing test detected: PASS. Codex independent source/evidence review completed with gaps (issue #4). Independent runtime NOT_RUN. Windows NOT_RUN. Blocked until S00-01 and S00-02 are done.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -110,7 +110,7 @@
           "acceptance": "New checkout instructions reproducible; checks fail on test failure; no editor cache/secret tracked. CI workflow may remain local if authorization/runtime unavailable.",
           "verification": "Run documented commands in clean checkout/temp build directory; examine diff and exit codes. If CI created, observe actual result separately; no claiming CI configured when unrun.",
           "status": "blocked",
-          "evidence": "README 'Run it'. Linux build and tests from a fresh copy, failing test returned exit 1: PASS. CI not created. Independent shardbound-qa review NOT_RUN (pending). Windows NOT_RUN. Blocked until S00-02 and S00-03 are done.",
+          "evidence": "README 'Run it'. Linux build and tests from a fresh copy, failing test returned exit 1: PASS. CI not created. Codex independent source/evidence review completed with gaps (issue #4). Independent runtime NOT_RUN. Windows NOT_RUN. Blocked until S00-02 and S00-03 are done.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -135,7 +135,7 @@
           "acceptance": "Existing role permissions and matching skill copies preserved; at least one available client can read project instructions; missing clients documented.",
           "verification": "Compare paired skill byte hashes, parse role definitions, inspect discovery; perform read-only QA review of S01 first story, record no edits. Gate on runnable project, not optional unavailable client.",
           "status": "blocked",
-          "evidence": "Linux: paired skill files byte-identical; Claude Code read AGENTS.md and listed the four project roles: PASS. Role definition parsing NOT_RUN. Read-only QA review of the first S01 story NOT_RUN. Codex client discovery NOT_RUN. Windows NOT_RUN. Blocked until S00-04 is done.",
+          "evidence": "Linux: paired skill files byte-identical; Claude Code read AGENTS.md and listed the four project roles: PASS. All five remote skill pairs have matching blob SHAs, verified by Codex's review (issue #4). Role parsing and client discovery not independently verified. Read-only QA review of the first S01 story NOT_RUN. Windows NOT_RUN. Blocked until S00-04 is done.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -146,7 +146,7 @@
         }
       ],
       "gate_status": "blocked",
-      "gate_evidence": "Toolchain accepted by owner; Linux checks passed. Owner approved merging PR #2, which is not evidence of a Windows run. Still open: launch on Windows (NOT_RUN) and independent QA review (NOT_RUN)."
+      "gate_evidence": "Toolchain accepted by owner; Linux checks passed. Owner approved merging PR #2, which is not evidence of a Windows run. Independent source review completed with gaps (issue #4). Still open: launch on Windows (NOT_RUN) and independent runtime checks (NOT_RUN)."
     },
     {
       "id": "S01",
@@ -171,7 +171,7 @@
           "acceptance": "Speed matches in every direction; walls block and paths route around them; arrival does not jitter; aim follows cursor through camera movement; stable frame-rate-independent motion.",
           "verification": "Test movement math; drive simulated clicks past walls and into unreachable points; check stop command and aim at four quadrants; record fps/time steps.",
           "status": "blocked",
-          "evidence": "Implementation in PR #3, written ahead of the S00 gate at the owner's request. Linux unit tests and simulated input: see the PR. Windows launch and feel NOT_RUN. Independent shardbound-qa review NOT_RUN (pending). Windows NOT_RUN. Blocked until the S00 gate is done.",
+          "evidence": "Implementation in PR #3, written ahead of the S00 gate at the owner's request. Codex source review of e38c4d7 requested changes (issue #4); fixes await re-review. Linux unit tests and tools/run_engine_smoke.py: PASS (results in PR #3). Independent runtime NOT_RUN. Windows launch and feel NOT_RUN. Blocked until the S00 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/architecture.md",

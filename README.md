@@ -44,3 +44,9 @@ From the repository root:
 dotnet build Shardbound.sln
 dotnet test Shardbound.sln
 ```
+
+Engine smoke test (opens a game window; set `GODOT` to the Godot .NET executable):
+
+```
+python tools/run_engine_smoke.py
+```
