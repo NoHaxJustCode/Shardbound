@@ -25,7 +25,6 @@ public partial class Boot : Node2D
     private Brute _brute = null!;
     private Camera2D _camera = null!;
     private Node2D _marker = null!;
-    private Label _status = null!;
     private Label _outcome = null!;
     private Vector2 _playerStart;
     private Vector2 _bruteStart;
@@ -92,12 +91,12 @@ public partial class Boot : Node2D
         _brute = GetNode<Brute>("Brute");
         _camera = GetNode<Camera2D>("Player/Camera");
         _marker = GetNode<Node2D>("MoveMarker");
-        _status = GetNode<Label>("Hud/Status");
         _outcome = GetNode<Label>("Hud/Outcome");
         _playerStart = _player.Position;
         _bruteStart = _brute.Position;
         _gear = new GearPanel(this);
         AddChild(_gear);
+        SetUpHud();
         SetUpWorld();
         NewRun(Kit.Lancer, withPartner: false);
         AddChild(new AudioDirector(this));
@@ -227,15 +226,6 @@ public partial class Boot : Node2D
         if (_benchmarking)
             TickBenchmark();
 
-        var active = ControllingPartner ? _partner : _player;
-        var party = HasPartner ? $"with {Companion.Name}" : "solo";
-        var swap = !HasPartner ? ""
-            : _party.SwapRemaining > 0f ? $"    Tab swap: {_party.SwapRemaining:0.0} s"
-            : "    Tab swap: ready";
-        var expedition = _pouch.IsEmpty ? "" : $"    Unbanked: {_pouch.Count}";
-        var notice = (_notice.Length == 0 ? "" : "\n" + _notice) + (_savingOff.Length == 0 ? "" : "\n" + _savingOff);
-        _status.Text = $"You: {(ControllingPartner ? Companion : _hero).Name} ({party})    {active.AbilityStatus}{swap}{expedition}    {Clock}{notice}";
-
         var lost = _player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead);
         var won = BruteVitals.IsDead;
         // A lance still in flight must not turn a defeat into a double knockout.
@@ -265,6 +255,7 @@ public partial class Boot : Node2D
             (false, Zone.Wilderness) => $"Victory. {_spoils}\nPress Enter to carry on.",
             _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
         };
+        UpdateHud();
     }
 
     /// <summary>Pays out this fight, once however many frames see the victory.</summary>

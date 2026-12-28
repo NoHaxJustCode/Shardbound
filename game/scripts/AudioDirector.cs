@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Godot;
-using Shardbound.Core;
 using Shardbound.Core.Combat;
 using Shardbound.Core.Party;
 using Shardbound.Core.World;
@@ -26,8 +25,6 @@ public partial class AudioDirector : Node
     /// <summary>How far the music steps back while a victory or defeat phrase plays, and for how long.</summary>
     private const float DuckDb = -16f;
     private const float DuckSeconds = 3f;
-
-    private static readonly StableId Dodge = StableId.Parse("ability.placeholder.dodge");
 
     // Loudness in the mix. Warnings sit on top because the player has to act on them.
     private static readonly Dictionary<string, float> Cues = new()
@@ -210,7 +207,7 @@ public partial class AudioDirector : Node
     {
         var actor = hero.Player.Vitals.Actor;
         var skill = actor.CooldownRemaining(hero.Player.Kit.Skill.Id);
-        var dodge = actor.CooldownRemaining(Dodge);
+        var dodge = actor.CooldownRemaining(Player.Dodge.Id);
         // A new actor is a restart, not an event.
         if (hero.Actor == actor)
         {

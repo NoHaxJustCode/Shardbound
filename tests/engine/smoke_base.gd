@@ -119,6 +119,9 @@ func _init() -> void:
 	if args.size() > 0:
 		ticks = int(args[0])
 	Engine.physics_ticks_per_second = ticks
+	# Without a graphics card, drawing takes nearly all of the time. The game itself runs the same either way.
+	if args.has("nodraw"):
+		RenderingServer.render_loop_enabled = false
 	_run()
 
 func _run() -> void:
