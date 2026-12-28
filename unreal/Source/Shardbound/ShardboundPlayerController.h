@@ -1,0 +1,42 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/PlayerController.h"
+#include "ShardboundPlayerController.generated.h"
+
+class UInputAction;
+class UInputMappingContext;
+struct FInputActionValue;
+
+/** Turns the player's keys and mouse into orders for the hero. */
+UCLASS()
+class AShardboundPlayerController : public APlayerController
+{
+	GENERATED_BODY()
+
+public:
+	AShardboundPlayerController();
+
+	virtual void PlayerTick(float DeltaTime) override;
+
+	/** Console command, for example: Rebind Dodge LeftShift */
+	UFUNCTION(Exec)
+	void Rebind(FName Action, const FString& KeyName);
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void SetupInputComponent() override;
+
+private:
+	UPROPERTY()
+	TObjectPtr<UInputMappingContext> Mapping;
+
+	UPROPERTY()
+	TMap<FName, TObjectPtr<UInputAction>> Actions;
+
+	void BuildMapping();
+	void Move(const FInputActionValue& Value, FVector2D Direction);
+	void Attack();
+	void Ability(int32 Slot);
+	void Dodge();
+};

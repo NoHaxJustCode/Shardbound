@@ -39,6 +39,8 @@ Last updated: 2026-12-28. Labels: CONFIRMED = directly selected by game owner; P
 | D033 | CONFIRMED | (2026-12-28, owner) Story direction, as written in docs/design/story.md: bright on the surface and heavy underneath, no true villain, three endings the player chooses between with the hopeful one hardest to earn. The founders split the world and agreed to tell five different stories. Answers the history and ending parts of D022. |
 | D034 | CONFIRMED (for now) | (2026-12-28, owner) Keep the five factions, their leaders and the eight characters by name. Tamsin, the records keeper, and Nyx's birth in the Unwritten are part of the story. Confirms the names in D017 and D018; kits, races and numbers there stay PROPOSED. |
 | D035 | PROPOSED | In the first playable build the Lancer kit is Mira and the Blade kit is Cael. Their own kits are still to be made. |
+| D036 | CONFIRMED (default keys provisional) | (2026-12-28, owner) WASD moves, the mouse points and interacts, and abilities are on keys the player can remap. Supersedes D030. Provisional defaults: left click basic attack and interact, Q, E, R, F abilities, Space dodge. |
+| D037 | CONFIRMED | (2026-12-28, owner) The game is 3D and is built in Unreal Engine. Supersedes "2D" in D001 and the engine choice in D029. See ADR 0003. |
 
 ## Change process
 Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.
