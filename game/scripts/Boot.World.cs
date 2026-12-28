@@ -264,8 +264,7 @@ public partial class Boot
         if (hero.Vitals.IsDead)
             return;
 
-        var pad = _pads.Where(p => p.Value.DistanceTo(hero.GlobalPosition) <= PadReach)
-            .OrderBy(p => p.Value.DistanceTo(hero.GlobalPosition)).FirstOrDefault().Key;
+        var pad = NearestPad(hero);
         switch (pad)
         {
             case "door":

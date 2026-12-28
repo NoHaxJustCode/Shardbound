@@ -2,6 +2,7 @@
 """Build the game and run the engine smoke tests at several render and physics rates. Stdlib only.
 
 Set GODOT to the Godot 4.8 .NET executable. A display is required (use xvfb-run on headless Linux).
+Set SMOKE_NO_DRAW=1 on a machine without a graphics card to skip drawing, which is many times faster.
 Exits nonzero if the build, the import or any run fails, hangs, prints an engine error or does not report
 exactly the expected checks. The full output of every step is kept in build/engine-smoke/.
 """
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RATES = [(30, 60), (60, 60), (144, 60), (60, 30), (60, 120)]
 # Script name and its number of checks. Update the number together with the script, so that a skipped or
 # lost check fails the run.
-SUITES = [("movement_smoke", 34), ("combat_smoke", 9), ("arena_smoke", 22), ("party_smoke", 24), ("gear_smoke", 20), ("world_smoke", 20), ("story_smoke", 27), ("realm_smoke", 15), ("slice_smoke", 18)]
+SUITES = [("movement_smoke", 34), ("combat_smoke", 9), ("arena_smoke", 22), ("party_smoke", 24), ("gear_smoke", 22), ("world_smoke", 20), ("story_smoke", 27), ("realm_smoke", 15), ("slice_smoke", 18), ("hud_smoke", 9)]
 LOGS = ROOT / "build" / "engine-smoke"
 ERROR_LINE = re.compile(r"^\s*(SCRIPT ERROR|USER SCRIPT ERROR|USER ERROR|ERROR|Parse Error|handle_crash)\b")
 
@@ -84,6 +85,8 @@ def main() -> int:
             label = f"{suite}: render {fps} fps, physics {ticks} Hz"
             command = [godot, "--path", "game", "--rendering-driver", "opengl3", "--audio-driver", "Dummy",
                        "--fixed-fps", str(fps), "--script", str(script), "--", str(ticks)]
+            if os.environ.get("SMOKE_NO_DRAW"):
+                command.append("nodraw")
             code, output = run(f"{suite}-{fps}-{ticks}", command, timeout=300)
             problems = evaluate(code, output, expected)
             if problems:
