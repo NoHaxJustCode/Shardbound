@@ -24,11 +24,11 @@ Last updated: 2026-12-27. Labels: CONFIRMED = directly selected by game owner; P
 | D018 | PROPOSED | Roster: Cael, Mira, Seris, Rovan, Liora, Nyx, Eren, Vesper; origins, kits, racial traits and relationship patterns in characters.md. |
 | D019 | PROPOSED | Godot 4 .NET/C#, typed modules, data-driven effects/quests, versioned JSON save; ADR 0001. |
 | D020 | PROPOSED | Resonance tag interaction table; three standard abilities (D030)/passive/basic/ultimate initially, short swap cooldown; role-equivalent duo benefits for friendships and romance. |
-| D021 | PROPOSED | Five simplified gear slots, six rarity names, inscription capacity, deterministic loot, gear-safe engraving failure. |
+| D021 | PROPOSED | Five simplified gear slots, six rarity names, inscription capacity, deterministic loot, gear-safe engraving failure (this last part is superseded by D031). |
 | D022 | OPEN | Exact real history mechanism and final resolution/ending requirements; faction/character names and identities pending owner review. |
 | D023 | OPEN | Whether faction membership can change, exact defection rules/reputation thresholds, final faction territory structure. |
 | D024 | OPEN | Final combat ratios, ability count, controls, cooldown, solo balancing, XP and loot rates, drop-on-death fraction and anti-duplication expediting save behavior. |
-| D025 | OPEN | Gear ownership when partner leaves/rejoins or becomes enemy, exact enchant fail/protection mechanics. |
+| D025 | OPEN | Gear ownership when partner leaves/rejoins or becomes enemy, exact enchant fail/protection figures. (2026-12-28: the owner settled the inscription rules, D031; they are implemented with provisional figures, listed in docs/design/combat-and-loot.md.) |
 | D026 | OPEN | Exact art production workflow, animation scale/UI direction, music composition workflow, release scope, engine/runtime version. |
 | D027 | OPEN | Relationship numeric thresholds and disclosure UI; pair-specific combo/ultimate investment; exact character encounter order; accessible romance arc design. |
 | D028 | PROPOSED | Narrow first slice: one opening region, two factions, two or three authored characters (only one active partner), one small Warfront and a boss. Full eight-origin game remains long-term goal. |

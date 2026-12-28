@@ -1,7 +1,10 @@
 using Shardbound.Core.Combat;
 using Shardbound.Core.Content;
 using Shardbound.Core.Items;
+using Shardbound.Core.Party;
 using Shardbound.Core.Progression;
+using Shardbound.Core.Saves;
+using Shardbound.Core.World;
 
 namespace Shardbound.Core.Tests;
 
@@ -101,7 +104,10 @@ public class BuildcraftTests
     [InlineData(false, 0.79, InscribeResult.Success, 0, 1)]
     [InlineData(false, 0.8, InscribeResult.Failed, 0, 1)]
     [InlineData(true, 0.79, InscribeResult.Success, 0, 1)]
-    [InlineData(true, 0.8, InscribeResult.Protected, 1, 0)]
+    [InlineData(false, 0.97, InscribeResult.Failed, 0, 1)]
+    [InlineData(false, 0.99, InscribeResult.Destroyed, 0, 1)]
+    [InlineData(true, 0.8, InscribeResult.Protected, 0, 0)]
+    [InlineData(true, 0.99, InscribeResult.Protected, 0, 0)]
     public void Inscribing_spends_exactly_what_it_should(
         bool ward, double roll, InscribeResult expected, int runesLeft, int wardsLeft)
     {
@@ -117,7 +123,86 @@ public class BuildcraftTests
         Assert.Equal(runesLeft, materials.Runes(well));
         Assert.Equal(wardsLeft, materials.Wards);
         Assert.Equal(expected == InscribeResult.Success ? 1 : 0, item.Inscriptions.Count);
-        Assert.Single(bag.Items);
+        Assert.Equal(expected == InscribeResult.Destroyed ? 0 : 1, bag.Items.Count);
+    }
+
+    [Fact]
+    public void Destroying_worn_gear_empties_the_slot_for_good()
+    {
+        var loadout = new Loadout();
+        var bag = loadout.Inventory;
+        var item = bag.Add(Id("item.weapon.worn_edge"))!;
+        bag.Equip(item.Id, Kit.Lancer.Id, GearSlot.Weapon);
+        loadout.Materials.AddRune(Id("enchant.deep_well"));
+
+        Assert.Equal(InscribeResult.Destroyed, Inscribing.Apply(
+            Content, bag, loadout.Materials, item.Id, Id("enchant.deep_well"), false, 0.99));
+
+        Assert.Null(bag.Find(item.Id));
+        Assert.Null(bag.Owner(item.Id));
+        Assert.Null(bag.At(Kit.Lancer.Id, GearSlot.Weapon));
+        Assert.Equal(0, bag.BagCount);
+        Assert.Equal(Kit.Lancer.Basic.Damage, loadout.Build(Kit.Lancer).Basic.Damage);
+        var save = SaveData.Capture(loadout, new Pouch());
+        save.Hero = Kit.Lancer.Id.Value;
+        Assert.Empty(save.Restore().Loadout.Inventory.Items);
+    }
+
+    [Fact]
+    public void A_spare_rune_and_reforging_raise_the_odds_up_to_a_limit()
+    {
+        var bag = new Inventory(Content);
+        var materials = new Materials();
+        var item = bag.Add(Id("item.weapon.glass_edge"))!;
+        var weaver = Id("enchant.spellweaver");
+
+        InscribeOdds Odds(bool protect, bool spare) => Inscribing.Odds(Content, item, weaver, protect, spare);
+        Assert.Equal(0.5, Odds(false, false).Success, 6);
+        Assert.Equal(0.2, Odds(false, false).GearLoss, 6);
+        Assert.Equal(0, Odds(true, false).GearLoss);
+        Assert.Equal(0.65, Odds(false, true).Success, 6);
+
+        var realm = new Realm(1);
+        realm.Join("faction.placeholder.a");
+        realm.Accept("faction.placeholder.a");
+        for (var i = 0; i < 9; i++)
+            realm.FightWon();
+        realm.HireSmith();
+        Assert.Equal(CraftResult.Ok, Crafting.Reforge(bag, realm, item.Id));
+        Assert.Equal(0.75, Odds(false, true).Success, 6);
+        Assert.Equal(Inscribing.BonusLimit, Inscribing.Odds(Content, item, Id("enchant.deep_well"), false, true).Success);
+
+        materials.AddRune(weaver);
+        Assert.Equal(InscribeResult.NoSpare, Inscribing.Apply(Content, bag, materials, item.Id, weaver, false, 0, true));
+        Assert.Equal(1, materials.Runes(weaver));
+        materials.AddRune(weaver);
+        Assert.Equal(InscribeResult.Success, Inscribing.Apply(Content, bag, materials, item.Id, weaver, false, 0.74, true));
+        Assert.Equal(0, materials.Runes(weaver));
+    }
+
+    [Fact]
+    public void Real_outcomes_match_the_odds_shown()
+    {
+        var random = new SeededRandom(7);
+        foreach (var enchant in Content.Enchants)
+        {
+            var counts = new Dictionary<InscribeResult, int>();
+            InscribeOdds odds = default;
+            const int Tries = 20_000;
+            for (var i = 0; i < Tries; i++)
+            {
+                var bag = new Inventory(Content);
+                var materials = new Materials();
+                var item = bag.Add(Id("item.artifact.hollow_bell"))!;
+                materials.AddRune(enchant.Id);
+                odds = Inscribing.Odds(Content, item, enchant.Id, false);
+                var result = Inscribing.Apply(Content, bag, materials, item.Id, enchant.Id, false, random.NextDouble());
+                counts[result] = counts.GetValueOrDefault(result) + 1;
+            }
+
+            Assert.InRange(counts[InscribeResult.Success] / (double)Tries, odds.Success - 0.015, odds.Success + 0.015);
+            Assert.InRange(counts[InscribeResult.Destroyed] / (double)Tries, odds.GearLoss - 0.015, odds.GearLoss + 0.015);
+        }
     }
 
     [Fact]

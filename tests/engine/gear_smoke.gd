@@ -62,9 +62,9 @@ func _run() -> void:
 
 	await fresh()
 	await press(KEY_I)
-	check("chance and the price of failure are shown first", gear().contains("Chance 80") and gear().contains("lose the rune"), gear())
+	check("chance and the price of failure are shown first", gear().contains("Chance 80") and gear().contains("Gear destroyed 2") and gear().contains("may lose the gear"), gear())
 	await press(KEY_P)
-	check("the ward's effect is shown", gear().contains("lose the ward and keep the rune"))
+	check("the protection rune's effect is shown", gear().contains("Gear destroyed 0") and gear().contains("your gear is safe"))
 	await press(KEY_P)
 	# Retry with new runes until one takes; each attempt uses exactly one.
 	var tries := 0
@@ -116,7 +116,7 @@ func _run() -> void:
 	await wait(0.2)
 	check("the miniboss is tougher", enemy.MaxHealthNow == 600.0 and brute.SlamRadius == 110.0)
 	await win()
-	check("the miniboss pays more, with a rune and a ward", n.Xp == 150 and outcome.text.contains("rune") and outcome.text.contains("a ward"), outcome.text)
+	check("the miniboss pays more, with a rune and a ward", n.Xp == 150 and outcome.text.contains("rune") and outcome.text.contains("a protection rune"), outcome.text)
 	await press(KEY_ENTER)
 	await wait(0.1)
 	await win()

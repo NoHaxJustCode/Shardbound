@@ -294,7 +294,7 @@ public partial class Boot : Node2D
         if (reward.Rune is { } rune)
             parts.Add($"{content.Enchant(rune).Name} rune");
         if (reward.Ward)
-            parts.Add("a ward");
+            parts.Add("a protection rune");
 
         _spoils = string.Join(", ", parts);
         if (_zone == Zone.Wilderness)
