@@ -1,6 +1,6 @@
 # Handoff: start here
 
-Snapshot: 2026-12-28, about 17:25 UTC. This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
+Snapshot: 2026-12-28, 18:10 UTC. This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
 
 ## The short version
 
@@ -54,13 +54,17 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 | Interface | `game/scripts/ui/`, `game/shaders/glass.gdshader` | Approved look, to be rebuilt in Unreal |
 | Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | **Uncompiled and untested.** Waiting on the Unreal install and a Visual Studio update on the owner's PC |
 
+## Unfinished team work
+
+The character art, world art and cutscene work stopped on a usage limit before reporting. Only what is listed here reached the repository: the two art branches below, and **nothing for the voiced cutscenes**. The script to build them from is [story/first-day.md](story/first-day.md).
+
 ## Unmerged branches
 
 | Branch | Holds | Note |
 |---|---|---|
 | `claude/project-thread-964k3t` | New hero model source, `tools/art3d/heroes/` | Work in progress; look not approved |
 | `claude/project-thread-9d94jh` | Arena kit and stone guardian Blender source, `tools/art3d/world/` | Work in progress; look not approved |
-| `claude/project-thread-x8fk7g` | Three side stories | Unit tests passed; engine checks not run to the end. Paused |
+| `claude/project-thread-x8fk7g` | Three side stories (its story documents are already on `main`) | Unit tests passed; engine checks not run to the end. Paused |
 | `claude/project-thread-ant2od` | Rejected vector art | Do not merge |
 | `codex/nar-01-opening-draft` (PR 15), `codex/ui-01-dialogue-journal` (PR 16), `codex/s07-06-audio-director` (PR 17) | Earlier drafts | Superseded; left open for the owner |
 
