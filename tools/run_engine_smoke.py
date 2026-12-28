@@ -2,7 +2,8 @@
 """Build the game and run the engine smoke tests at several render and physics rates. Stdlib only.
 
 Set GODOT to the Godot 4.8 .NET executable. A display is required (use xvfb-run on headless Linux).
-Exits nonzero if the build, the import or any run fails, hangs or does not report a clean result.
+Exits nonzero if the build, the import or any run fails, hangs, prints an engine error or does not report
+exactly the expected checks. The full output of every step is kept in build/engine-smoke/.
 """
 from __future__ import annotations
 
@@ -17,10 +18,48 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tests" / "engine" / "movement_smoke.gd"
 # (rendered frames per second, physics ticks per second)
 RATES = [(30, 60), (60, 60), (144, 60), (60, 30), (60, 120)]
+# Update together with the checks in the script, so that a skipped or lost check fails the run.
+EXPECTED_CHECKS = 34
+LOGS = ROOT / "build" / "engine-smoke"
+ERROR_LINE = re.compile(r"^\s*(SCRIPT ERROR|USER SCRIPT ERROR|USER ERROR|ERROR|Parse Error|handle_crash)\b")
 
 
-def run(command: list[str], timeout: int = 600) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=timeout)
+def engine_errors(output: str) -> list[str]:
+    return [line for line in output.splitlines() if ERROR_LINE.match(line)]
+
+
+def evaluate(returncode: int, output: str, expected: int = EXPECTED_CHECKS) -> list[str]:
+    """Return why a smoke run is not acceptable. An empty list means it passed."""
+    problems = []
+    if returncode != 0:
+        problems.append(f"exit code {returncode}")
+
+    checks = re.findall(r"^CHECK (PASS|FAIL) (.+?)  ", output, flags=re.MULTILINE)
+    names = [name for _, name in checks]
+    if expected <= 0 or len(checks) != expected:
+        problems.append(f"expected {expected} checks, saw {len(checks)}")
+    if len(set(names)) != len(names):
+        problems.append("duplicate check names")
+    problems += [f"failed: {name}" for status, name in checks if status == "FAIL"]
+
+    summaries = re.findall(r"^RESULT checks=(\d+) fails=(\d+)\s*$", output, flags=re.MULTILINE)
+    if summaries != [(str(expected), "0")]:
+        problems.append(f"result line missing or wrong: {summaries}")
+    problems += [f"engine error: {line.strip()}" for line in engine_errors(output)]
+    return problems
+
+
+def run(name: str, command: list[str], timeout: int = 600) -> tuple[int, str]:
+    """Run a step and keep its complete output, including when it times out."""
+    log = LOGS / f"{name}.log"
+    with log.open("w", encoding="utf-8") as sink:
+        try:
+            code = subprocess.run(command, cwd=ROOT, stdout=sink, stderr=subprocess.STDOUT,
+                                  timeout=timeout).returncode
+        except subprocess.TimeoutExpired:
+            sink.write("\nTIMEOUT\n")
+            code = 124
+    return code, log.read_text(encoding="utf-8", errors="replace")
 
 
 def main() -> int:
@@ -28,11 +67,14 @@ def main() -> int:
     if not godot:
         print("NOT_RUN: set GODOT to the Godot .NET executable", file=sys.stderr)
         return 2
+    LOGS.mkdir(parents=True, exist_ok=True)
 
-    for command in (["dotnet", "build", "Shardbound.sln"], [godot, "--headless", "--path", "game", "--import"]):
-        result = run(command)
-        if result.returncode:
-            print(result.stdout + result.stderr, file=sys.stderr)
+    steps = (("build", ["dotnet", "build", "Shardbound.sln"]),
+             ("import", [godot, "--headless", "--path", "game", "--import"]))
+    for name, command in steps:
+        code, output = run(name, command)
+        if code or (name == "import" and engine_errors(output)):
+            print(f"FAIL {name}: exit {code}\n{output}", file=sys.stderr)
             return 1
 
     failed = 0
@@ -40,20 +82,14 @@ def main() -> int:
         label = f"render {fps} fps, physics {ticks} Hz"
         command = [godot, "--path", "game", "--rendering-driver", "opengl3", "--audio-driver", "Dummy",
                    "--fixed-fps", str(fps), "--script", str(SCRIPT), "--", str(ticks)]
-        try:
-            result = run(command, timeout=300)
-        except subprocess.TimeoutExpired:
-            print(f"FAIL {label}: timed out")
+        code, output = run(f"smoke-{fps}-{ticks}", command, timeout=300)
+        problems = evaluate(code, output)
+        if problems:
             failed += 1
-            continue
-        output = result.stdout + result.stderr
-        summary = re.search(r"RESULT checks=(\d+) fails=(\d+)", output)
-        clean = result.returncode == 0 and summary and summary[2] == "0" and "SCRIPT ERROR" not in output
-        print(f"{'PASS' if clean else 'FAIL'} {label}: exit {result.returncode}, "
-              f"{summary[0] if summary else 'no result line'}")
-        if not clean:
-            failed += 1
-            print("\n".join(line for line in output.splitlines() if "FAIL" in line or "ERROR" in line))
+            print(f"FAIL {label}: " + "; ".join(problems))
+            print(f"--- full output ---\n{output}--- end ---")
+        else:
+            print(f"PASS {label}: exit 0, {EXPECTED_CHECKS}/{EXPECTED_CHECKS} checks")
     return 1 if failed else 0
 
 

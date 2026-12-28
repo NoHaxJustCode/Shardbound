@@ -122,7 +122,12 @@ func _run() -> void:
 	await wait(1.0)
 	before = p.position.x - 960
 	check("speed is about 260 px/s", abs(before - 260) < 12, "moved %.1f in 1 s" % before)
-	await go("retarget while moving lands on the clicked point", p.position, Vector2(700, 900))
+	# No reset here: the new click must arrive while the first order is still being carried out.
+	var travel := await drift(0.1)
+	check("still travelling before retarget", travel > 20 and p.position.x < 1480, "moved %.1f in 0.1 s, at %s" % [travel, p.position])
+	tap(Vector2(700, 900))
+	await settle()
+	check("retarget while moving lands on the clicked point", p.position.distance_to(Vector2(700, 900)) < 3.0, "ended %s" % p.position)
 
 	await reset(Vector2(500, 480))
 	tap(Vector2(640, 480))
@@ -218,10 +223,37 @@ func _run() -> void:
 	check("fixture really has a walkable sealed room", on_island.distance_to(inside) < 1.0, "closest %s" % on_island)
 	await reset(Vector2(1300, 420))
 	tap(inside)
+	await wait(0.2)
+	var shown := marker.global_position
+	check("unreachable marker is visible while travelling", marker.visible)
+	check("unreachable marker is outside the room", not Rect2(1500, 300, 240, 240).has_point(shown), "marker %s" % shown)
 	await settle()
+	# The agent finishes within path_desired_distance (6 px) of the last path point.
+	check("unreachable order ends on the marker", p.position.distance_to(shown) < 7.0, "ended %s, marker %s" % [p.position, shown])
 	check("unreachable click rests outside the room", not Rect2(1500, 300, 240, 240).has_point(p.position), "ended %s" % p.position)
 	check("unreachable click gets closer first", p.position.x > 1400, "ended %s" % p.position)
 	check("unreachable click does not jitter", await drift(0.5) < 0.1 and not marker.visible)
+
+	# Hold the button with the cursor kept over the sealed room while the camera moves.
+	await reset(Vector2(1300, 420))
+	hold(screen_of(inside))
+	# Long enough to walk to the far side of the room and stop (under 3 s at 260 px/s).
+	for i in ticks * 5:
+		root.warp_mouse(screen_of(inside))
+		await tick()
+	check("held unreachable order gets closer", p.position.x > 1400, "ended %s" % p.position)
+	check("held unreachable order rests outside the room", not Rect2(1500, 300, 240, 240).has_point(p.position), "ended %s" % p.position)
+	var roam := 0.0
+	var rest := p.position
+	var shown_frames := 0
+	for i in ticks:
+		root.warp_mouse(screen_of(inside))
+		await tick()
+		roam = max(roam, p.position.distance_to(rest))
+		if marker.visible:
+			shown_frames += 1
+	check("held unreachable order does not jitter", roam < 0.1 and shown_frames == 0, "roam %.2f, marker visible on %d ticks" % [roam, shown_frames])
+	button(false, screen_of(inside))
 
 	check("never penetrated a wall", deepest < 0.5, "deepest overlap %.2f px" % deepest)
 	print("RESULT checks=", checks, " fails=", fails)

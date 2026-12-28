@@ -146,7 +146,7 @@
         }
       ],
       "gate_status": "blocked",
-      "gate_evidence": "Toolchain accepted by owner; Linux checks passed. Owner approved merging PR #2, which is not evidence of a Windows run. Independent source review completed with gaps (issue #4). Still open: launch on Windows (NOT_RUN) and independent runtime checks (NOT_RUN)."
+      "gate_evidence": "Toolchain accepted by owner; Linux checks passed. Owner approved merging PR #2, which is not evidence of a Windows run. Independent source re-review and the five paired skill blob hashes verified (Codex). Still open: Windows build and launch NOT_RUN, independent runtime NOT_RUN. Reported by Codex: .NET SDK 10.0.405 present on Windows, Godot executable not located, and a restore in a scratch snapshot failed on denied access to the user NuGet.Config."
     },
     {
       "id": "S01",
@@ -171,7 +171,7 @@
           "acceptance": "Speed matches in every direction; walls block and paths route around them; arrival does not jitter; aim follows cursor through camera movement; stable frame-rate-independent motion.",
           "verification": "Test movement math; drive simulated clicks past walls and into unreachable points; check stop command and aim at four quadrants; record fps/time steps.",
           "status": "blocked",
-          "evidence": "Implementation in PR #3, written ahead of the S00 gate at the owner's request. Codex source review of e38c4d7 requested changes (issue #4); fixes await re-review. Linux unit tests and tools/run_engine_smoke.py: PASS (results in PR #3). Independent runtime NOT_RUN. Windows launch and feel NOT_RUN. Blocked until the S00 gate is done.",
+          "evidence": "Implementation in PR #3, written ahead of the S00 gate at the owner's request. Codex source re-review of d2f4a5c: gameplay GO; QA requested two test-harness corrections, made since and awaiting final source review. The five paired skill blob hashes are verified as matching. Linux unit tests and tools/run_engine_smoke.py: PASS (results in PR #3). Independent runtime NOT_RUN. Windows launch and feel NOT_RUN. Blocked until the S00 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/architecture.md",
