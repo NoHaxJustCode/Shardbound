@@ -106,6 +106,12 @@ func load_arena() -> void:
 
 func finish() -> void:
 	print("RESULT checks=", checks, " fails=", fails)
+	# Sound stops on its own thread, in real time. Quitting while it plays is reported as a leak.
+	if is_instance_valid(n):
+		n.queue_free()
+	for i in 3:
+		await process_frame
+		OS.delay_msec(60)
 	quit(1 if fails else 0)
 
 func _init() -> void:

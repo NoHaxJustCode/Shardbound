@@ -99,6 +99,7 @@ public partial class Boot : Node2D
         SetUpHud();
         SetUpWorld();
         NewRun(Kit.Lancer, withPartner: false);
+        AddChild(new AudioDirector(this));
         // Only the real game saves; test scripts add this scene by hand and turn saving on if they mean to.
         if (OS.GetCmdlineUserArgs().Contains("--benchmark"))
             StartBenchmark();
