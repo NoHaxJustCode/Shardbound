@@ -257,6 +257,9 @@ public partial class Boot : Node2D
             (true, Zone.Wilderness) => $"Defeated. {_notice}\nPress Enter to return to your checkpoint.",
             (true, _) => "Defeated. Press Enter to try again.",
             (false, Zone.Boss) => $"Victory. {_spoils}\nPress Enter to return to town.",
+            // The next camp may cut off the way to the outpost, so say so while it is still quiet.
+            (false, Zone.Wilderness) when !_pouch.IsEmpty && _cleared.Count <= Wilderness.CampCount =>
+                $"Victory. {_spoils}\nBank at the outpost now, or press Enter to rouse the next camp.",
             (false, Zone.Wilderness) => $"Victory. {_spoils}\nPress Enter to carry on.",
             _ when MeetingDue => $"Victory. {_spoils}\nPress Enter to go on.",
             _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
