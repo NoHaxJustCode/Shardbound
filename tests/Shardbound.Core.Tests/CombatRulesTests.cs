@@ -49,6 +49,21 @@ public class CombatRulesTests
     }
 
     [Fact]
+    public void Dead_attackers_and_bad_definitions_change_nothing()
+    {
+        var (hero, foe) = (Hero(), Foe());
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => CombatRules.Attack(hero, foe, Bolt with { Damage = -1f }, 0f, out _));
+        Assert.Equal(100f, hero.Resource!.Current);
+        Assert.Equal(0f, hero.CooldownRemaining(Bolt.Id));
+
+        CombatRules.ApplyHit(hero, 1000f);
+        Assert.Equal(ActionResult.ActorDead, CombatRules.Attack(hero, foe, Swing, 0f, out _));
+        Assert.Equal(30f, foe.Health);
+    }
+
+    [Fact]
     public void The_dead_cannot_act_or_regenerate()
     {
         var hero = Hero();

@@ -52,6 +52,7 @@ public static class CombatRules
     public static ActionResult Attack(Actor attacker, Actor target, ActionDef action, float distance, out HitResult hit)
     {
         hit = default;
+        ArgumentOutOfRangeException.ThrowIfNegative(action.Damage);
         if (attacker.IsDead)
             return ActionResult.ActorDead;
         if (ReferenceEquals(attacker, target) || attacker.Team == target.Team)
