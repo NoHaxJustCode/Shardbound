@@ -7,7 +7,7 @@ using Shardbound.Core.World;
 
 namespace Shardbound.Game;
 
-/// <summary>The game from beginning to end: starting over, finding a partner, what to do next, and the ending.</summary>
+/// <summary>The game from beginning to end: starting over, what to do next, and the ending.</summary>
 public partial class Boot
 {
     /// <summary>True when there is a saved game, so a title screen can offer to continue.</summary>
@@ -80,28 +80,5 @@ public partial class Boot
             Reached(MainRoad.CampCleared);
         if (_cleared.Contains(Wilderness.CampCount))
             Reached(MainRoad.LairCleared);
-    }
-
-    /// <summary>Someone in town who would travel with you. Those who left over the story are met elsewhere.</summary>
-    private void AddCompanionPad()
-    {
-        if (_zone == Zone.Town && !HasPartner && Story.With(Companion.Id).Former is null)
-            AddPad("companion", new Vector2(1600, 1000), $"{Companion.Name} (F)");
-    }
-
-    private void RecruitCompanion()
-    {
-        if (HasPartner || Story.With(Companion.Id).Former is not null)
-            return;
-
-        _party.Recruit(Companion.Id);
-        _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
-        _partner.Position = _player.Position + new Vector2(-70, 0);
-        _partner.ResetPhysicsInterpolation();
-        ShowPartner();
-        ApplyControl();
-        BuildPads();
-        _notice = $"{Companion.Name} joins you.";
-        Save();
     }
 }

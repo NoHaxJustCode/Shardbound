@@ -178,7 +178,6 @@ public partial class Boot
         }
 
         AddSlicePads();
-        AddCompanionPad();
     }
 
     /// <param name="notice">What to say on arrival. Whatever was said before is out of date.</param>
@@ -282,9 +281,6 @@ public partial class Boot
                 break;
             case "wilderness":
                 EnterZone(Zone.Wilderness, notice: "Loot found out here is lost if you fall, until you bank it at the outpost.");
-                break;
-            case "companion":
-                RecruitCompanion();
                 break;
             case "outpost":
                 Rest();
