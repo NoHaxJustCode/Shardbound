@@ -33,6 +33,10 @@ public static class MainRoad
         return "Defeat the guardian in the trial arena.";
     }
 
+    /// <summary>True while the mystery sets the next step, once any finds are safe.</summary>
+    public static bool FollowsLead(StoryState story) =>
+        !story.Flags.Contains(WardenBeaten) && !story.Flags.Contains(LairCleared) && Lead(story) is not null;
+
     /// <summary>The next step of the mystery, for someone who has heard the bell and won the trial. Null when none waits.</summary>
     private static string? Lead(StoryState story)
     {

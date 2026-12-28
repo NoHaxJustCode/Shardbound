@@ -16,7 +16,11 @@ public sealed record Block(float X, float Y, float Width, float Height, string L
 /// </summary>
 /// <param name="Reach">How near it comes before it strikes.</param>
 /// <param name="Shardlings">How many stand with it.</param>
-public sealed record Foe(string Name, float Health, float Reach, float Recovery, int Shardlings, IReadOnlyList<BossStrike> Strikes);
+/// <param name="Phases">The strikes of each phase. Only a boss has more than one phase.</param>
+public sealed record Foe(string Name, float Health, float Reach, float Recovery, int Shardlings, params BossStrike[][] Phases)
+{
+    public bool IsBoss => Phases.Length > 1;
+}
 
 /// <summary>
 /// A story place: one fight, once, and then somewhere quiet where people can be talked to. Nothing carried is
@@ -30,6 +34,9 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
     public static readonly (float X, float Y) WayOut = (120, 1080);
     public static readonly IReadOnlyList<(float X, float Y)> Spots = new[] { (420f, 680f), (1500f, 680f) };
 
+    /// <summary>How far a place's fighter sees. Someone at a spot, there only to talk, is left alone.</summary>
+    public const float Sight = 500f;
+
     /// <summary>The story flag that says the fight here is won.</summary>
     public string Won => $"place.{Id}.won";
 
@@ -41,6 +48,10 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
     private static BossStrike Circle(float radius, float damage, float windup) => new(BossAttack.Circle, radius, damage, windup);
 
     private static BossStrike Ring(float radius, float damage, float windup) => new(BossAttack.Ring, radius, damage, windup);
+
+    /// <summary>Barely hurts, but holds whoever it catches almost still while the next strike comes.</summary>
+    private static BossStrike Hold(float radius, float windup) =>
+        new(BossAttack.Circle, radius, 8, windup) { Slow = 0.6f, SlowSeconds = 2.5f };
 
     public static readonly IReadOnlyList<Place> All = new Place[]
     {
@@ -84,6 +95,17 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
             {
                 new(300, 240, 240, 160, "house"), new(660, 200, 240, 160, "house"), new(1260, 200, 240, 160, "house"),
                 new(1620, 240, 240, 160, "house"), new(560, 940, 320, 40, "ledge"), new(1400, 940, 320, 40, "ledge"),
+            }),
+        // Holds the evening still. Someone caught needs the dodge to get out of what follows.
+        new("unwritten", "Evening street",
+            new Foe("Doorkeeper", 1300f, 250f, 1.1f, 0,
+                new[] { Hold(120, 1.1f), Circle(130, 30, 1f) },
+                new[] { Hold(140, 1f), Ring(140, 35, 1.7f), Circle(140, 30, 0.9f) },
+                new[] { Hold(150, 0.95f), Circle(150, 34, 0.85f), Circle(150, 34, 0.85f), Ring(130, 40, 1.6f) }),
+            new Block[]
+            {
+                new(960, 100, 360, 120, "hall"), new(340, 240, 240, 160, "house"), new(1580, 240, 240, 160, "house"),
+                new(520, 900, 320, 40, "ledge"), new(1400, 900, 320, 40, "ledge"),
             }),
     };
 }

@@ -75,6 +75,7 @@ public partial class Boot
         "legion" => new Vector2[] { new(960, 640), new(260, 900) },
         "court" => new Vector2[] { new(420, 440), new(1500, 440) },
         "freebound" => new Vector2[] { new(300, 370), new(660, 330), new(1260, 330), new(1620, 370) },
+        "unwritten" => new Vector2[] { new(960, 230), new(340, 380), new(1580, 380), new(520, 820), new(1400, 820) },
         _ => System.Array.Empty<Vector2>(),
     };
 
@@ -91,6 +92,7 @@ public partial class Boot
         "covenant" => new Color(0.78f, 1.12f, 0.8f),
         "legion" => new Color(1.2f, 0.98f, 0.78f),
         "court" => new Color(0.68f, 0.64f, 0.92f),
+        "unwritten" => new Color(1.0f, 0.72f, 0.82f),
         _ => new Color(1.15f, 1.0f, 0.86f),
     };
 }

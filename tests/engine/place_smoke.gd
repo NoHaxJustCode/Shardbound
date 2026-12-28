@@ -3,7 +3,7 @@ extends "res://../tests/engine/smoke_base.gd"
 
 const TOWN := 1
 const PLACE := 4
-const IDS := ["dominion", "covenant", "legion", "court", "freebound"]
+const IDS := ["dominion", "covenant", "legion", "court", "freebound", "unwritten"]
 
 var path := ProjectSettings.globalize_path("user://place_smoke.json")
 var brute: Node2D
@@ -77,7 +77,7 @@ func _run() -> void:
 				break
 		fair = fair and brute.WindupProgress > 0.0 and brute.Threatens(p.position)
 	check("every spot can be walked to", walkable)
-	check("each place names its own fight", names.size() == 5, str(names.keys()))
+	check("each place names its own fight", names.size() == 6, str(names.keys()))
 	check("each fight marks the ground first", fair)
 
 	n.EnterPlace("legion")
@@ -140,14 +140,45 @@ func _run() -> void:
 	n.EnterPlace("court")
 	check("an expedition cannot be left that way", n.PlaceId == "")
 
+	# The Doorkeeper holds whoever it catches: slow on foot, and violet, but the dodge still works.
+	await use("gate")
+	n.EnterPlace("unwritten")
+	var boss = brute.get_node("Vitals")
+	calm()
+	await wait(0.1)
+	check("the Doorkeeper is a boss of three phases", brute.IsBoss and brute.BossPhase == 1 and boss.MaxHealthNow == 1300.0 and n.HudText.contains("Doorkeeper") and n.HudText.contains("phase 1"), n.HudText)
+	p.position = brute.position + Vector2(0, 200)
+	brute.set("Aggressive", true)
+	for i in ticks * 5:
+		await tick()
+		if hero.SpeedFactor < 1.0:
+			break
+	calm()
+	var full: float = hero.Health
+	check("its first strike hurts little and holds", is_equal_approx(hero.SpeedFactor, 0.4) and full >= hero.MaxHealthNow - 8.0 and full < hero.MaxHealthNow, "speed %.2f, health %.0f" % [hero.SpeedFactor, full])
+	var from := p.position
+	tap(from + Vector2(0, 300))
+	await wait(0.5)
+	var held := p.position.distance_to(from)
+	check("walking is slow while held", held > 20.0 and held < 75.0, "%.0f in half a second" % held)
+	await wait(3.0)
+	check("and it wears off", hero.SpeedFactor == 1.0)
+	boss.Harm(500.0)
+	await wait(0.1)
+	check("hurting it brings the next phase", brute.BossPhase == 2)
+	await use("leave")
+	await use("wilderness")
+
 	# How one fighter fares when the AI plays, for tuning.
 	await use("gate")
-	for id in ["dominion", "covenant", "freebound"]:
+	for id in ["dominion", "covenant", "freebound", "unwritten"]:
 		n.EnterPlace(id)
+		for e in enemies():
+			e.set("Aggressive", true)
 		p.position = brute.position + Vector2(0, 300)
 		p.set("Autopilot", true)
 		var start := Engine.get_physics_frames()
-		for i in ticks * 60:
+		for i in ticks * 150:
 			await tick()
 			if outcome.visible:
 				break
