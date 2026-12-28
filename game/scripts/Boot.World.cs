@@ -149,7 +149,7 @@ public partial class Boot
 
     private void BuildPads()
     {
-        _padsShownFor = (SatchelDue, EnvoyDue);
+        _padsShownFor = PadsWanted;
         foreach (var pad in _padLayer.GetChildren())
         {
             _padLayer.RemoveChild(pad);
@@ -174,6 +174,10 @@ public partial class Boot
                 AddPad("courier", _courierShownInSquare ? new Vector2(960, 420) : new Vector2(320, 860), "Courier (F)");
                 if (EnvoyDue)
                     AddPad("envoy", new Vector2(1600, 800), "The envoy (F)");
+                else if (BrokenStories.Open(Story))
+                    AddPad("travel", new Vector2(1600, 800), "Travel gate (F)");
+                if (LastChapters.DoorOpen(Story))
+                    AddPad("unwritten", new Vector2(320, 340), "Past the Warden (F)");
                 if (Story.With(Companion.Id).Former is not null)
                     AddPad("former", new Vector2(1600, 1000), $"{CompanionName} (F)");
                 else if (!HasPartner && Story.Flags.Contains(PrototypeStory.Begun))
@@ -187,6 +191,8 @@ public partial class Boot
                 break;
         }
 
+        foreach (var (name, at, label, _) in StoryPads())
+            AddPad(name, at, $"{label} (F)");
         AddSlicePads();
     }
 
@@ -317,7 +323,7 @@ public partial class Boot
                 _dialogue.OpenMenu(CourierPage);
                 break;
             case "witness":
-                _dialogue.Open(Telling.Witness);
+                _dialogue.Open(LastChapters.TearDue(Story) ? LastChapters.TearNow(Story, StoryContext.Origin) : Telling.Witness);
                 break;
             case "record":
                 _dialogue.Open(Telling.Archive);
@@ -327,6 +333,15 @@ public partial class Boot
                 break;
             case "satchel":
                 _dialogue.Open(Telling.Satchel);
+                break;
+            case "travel":
+                _dialogue.OpenMenu(TravelPage);
+                break;
+            case "unwritten":
+                EnterPlace(LastChapters.Place);
+                break;
+            case "contact" or "find" or "council":
+                _dialogue.Open(StoryPads().First(p => p.Name == pad).Talk);
                 break;
             case "envoy":
                 _dialogue.Open(Story.Flags.Contains(PrototypeStory.EnvoyAnswered) ? Telling.EnvoyWaits : Telling.Envoy);

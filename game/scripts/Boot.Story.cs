@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
 using Shardbound.Core.Party;
 using Shardbound.Core.Story;
 using Shardbound.Core.World;
@@ -16,7 +19,7 @@ public partial class Boot
     /// <summary>The game whose opening has been shown. A new game has a new story, so it gets its own.</summary>
     private StoryState? _openingShownFor;
     private float _sinceVictory;
-    private (bool, bool) _padsShownFor;
+    private string _padsShownFor = "";
 
     /// <summary>Chapter 2: what the visitor left by the wild gate.</summary>
     private bool SatchelDue => Story.Flags.Contains(PrototypeStory.ChapterOneDone)
@@ -26,9 +29,82 @@ public partial class Boot
     private bool EnvoyDue => Story.Knowledge.Knows(StoryState.Player, PrototypeStory.Recording)
         && !Story.Flags.Contains(PrototypeStory.ChapterTwoDone);
 
+    /// <summary>Everything the pads depend on, so that they are rebuilt when a conversation changes any of it.</summary>
+    private string PadsWanted
+    {
+        get
+        {
+            var talks = StoryPads().Select(p => p.Name + p.Talk.Id);
+            return $"{SatchelDue} {EnvoyDue} {BrokenStories.Open(Story)} {LastChapters.DoorOpen(Story)} {string.Join(' ', talks)}";
+        }
+    }
+
+    /// <summary>The people and finds of chapters 3 to 6 that are here now.</summary>
+    private IEnumerable<(string Name, Vector2 At, string Label, Conversation Talk)> StoryPads()
+    {
+        var origin = StoryContext.Origin;
+        if (_zone == Zone.Town && LastChapters.CouncilOpen(Story))
+            yield return ("council", new Vector2(960, 200), "The five factions", LastChapters.CouncilNow(Story, origin));
+        if (_zone != Zone.Place || !BrokenStories.Open(Story))
+            yield break;
+
+        var first = PlaceSpot(PlaceId, 0);
+        var second = PlaceSpot(PlaceId, 1);
+        if (PlaceId == LastChapters.Place)
+        {
+            if (LastChapters.Ended(Story))
+                yield break;
+            yield return ("contact", first, "The queue", LastChapters.QueueNow(Story, origin));
+            if (LastChapters.IlseNow(Story, origin) is { } ilse)
+                yield return ("find", second, "Ilse", ilse);
+            yield break;
+        }
+
+        var tale = BrokenStories.Of(PlaceId);
+        yield return ("contact", first, tale.Contact, tale.ContactNow(Story));
+        if (tale.SecondNow(Story, origin) is { } next)
+            yield return ("find", second, tale.Found(Story) ? tale.Leader : next.Start.Speaker, next);
+    }
+
+    /// <summary>The travel gate: five factions, in any order.</summary>
+    private (string, IReadOnlyList<(string, System.Action)>) TravelPage()
+    {
+        var lines = new List<string> { "TRAVEL GATE", "The gate knows five roads. You can take them in any order, and come back whenever you like." };
+        var actions = new List<(string, System.Action)>();
+        foreach (var tale in BrokenStories.Tales)
+        {
+            var state = tale.Done(Story) ? "done" : Story.Flags.Contains(tale.Asked) ? "under way" : $"{tale.Contact} is asking for help";
+            actions.Add(($"{tale.Name}: {state}", () => Travel(tale.Id)));
+        }
+
+        return (string.Join('\n', lines), actions);
+    }
+
+    private void Travel(string place)
+    {
+        _dialogue.Leave();
+        EnterPlace(place);
+    }
+
     private PrototypeStory.Telling Telling => PrototypeStory.For(StoryContext.Origin);
 
     private string CompanionName => Companion == Kit.Lancer ? "Mira" : "Cael";
+
+    // For the engine smoke tests: as if chapters 1 and 2 had been played, with the crystal handed over.
+    public void SkipStoryTo(int chapter)
+    {
+        if (chapter < 3)
+            return;
+        Story.Flags.UnionWith(new[]
+        {
+            PrototypeStory.Begun, PrototypeStory.Met, PrototypeStory.ChapterOneDone, PrototypeStory.EnvoyAnswered,
+            PrototypeStory.CrystalGiven, PrototypeStory.ChapterTwoDone,
+        });
+        foreach (var fact in new[] { PrototypeStory.Testimony, PrototypeStory.Record, PrototypeStory.TornPage, PrototypeStory.Recording })
+            Story.Knowledge.Learn(StoryState.Player, fact);
+    }
+
+    public string EndingTitle => EndingWords.Title;
 
     /// <summary>Only the real game calls this by itself; tests ask for it.</summary>
     public void BeginStory() => _telling = true;
@@ -51,7 +127,14 @@ public partial class Boot
     /// <summary>Runs only while no screen is open, as those pause the game.</summary>
     private void TickStory(float delta)
     {
-        if (_padsShownFor != (SatchelDue, EnvoyDue))
+        // The last words are shown in town.
+        if (_zone == Zone.Place && LastChapters.Ended(Story) && !Story.Flags.Contains(MainRoad.StoryEndSeen))
+        {
+            EnterZone(Zone.Town);
+            return;
+        }
+
+        if (_padsShownFor != PadsWanted)
         {
             if (EnvoyDue)
                 _notice = "The gate stays lit behind you. Somebody in town will have noticed.";

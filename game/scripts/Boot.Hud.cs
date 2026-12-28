@@ -140,6 +140,11 @@ public partial class Boot
         "former" => "Talk to your former partner",
         "satchel" => "Look at the satchel",
         "envoy" => "Talk to the envoy",
+        "travel" => "Use the travel gate",
+        "unwritten" => "Go past the Warden's hall",
+        "council" => "Talk to the five factions",
+        "contact" => "Talk",
+        "find" => "Look closer",
         _ => "Touch the weathered stone",
     };
 }

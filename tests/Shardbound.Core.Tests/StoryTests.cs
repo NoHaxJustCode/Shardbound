@@ -317,6 +317,11 @@ public class StoryTests
         story.Knowledge.Learn(StoryState.Player, PrototypeStory.Recording);
         Assert.Contains("back to town", Next());
         story.Flags.Add(PrototypeStory.ChapterTwoDone);
+        Assert.Contains("travel gate", Next());
+        story.Flags.UnionWith(Tales.Select(t => t.Kept));
+        Assert.Contains("five records", Next());
+        story.Flags.Add(LastChapters.Torn);
+        story.Flags.Add(LastChapters.FourDone);
         Assert.Equal(steps[1], Next());
         story.Flags.Add(MainRoad.CampCleared);
         steps.Add(Next(atRisk: true));
@@ -327,10 +332,182 @@ public class StoryTests
         Assert.Equal(Next(atRisk: true), steps[2]);
         Assert.False(MainRoad.EndingDue(story));
         story.Flags.Add(MainRoad.WardenBeaten);
+        Assert.Contains("sealed door", Next());
+        story.Flags.Add(LastChapters.MetIlse);
+        Assert.Contains("Doorkeeper", Next());
+        story.Flags.Add(LastChapters.DoorkeeperBeaten);
+        Assert.Contains("back to Ilse", Next());
+        story.Flags.Add(LastChapters.EndOne);
         steps.Add(Next());
         Assert.Equal(6, steps.Distinct().Count());
         Assert.True(MainRoad.EndingDue(story));
         story.Flags.Add(MainRoad.EndingSeen);
         Assert.False(MainRoad.EndingDue(story));
+    }
+
+    private static readonly Tale[] Tales = BrokenStories.Tales.ToArray();
+
+    /// <summary>Plays a tale to its choice, and gives the reply that starts with <paramref name="decision"/>'s place in the list.</summary>
+    private static void PlayTale(StoryState story, Tale tale, string origin, string next)
+    {
+        var context = Ctx(partner: false, origin);
+        Walk(story, tale.ContactNow(story), context);
+        Assert.Null(tale.SecondNow(story, origin));
+        story.Flags.Add(tale.Won);
+        Walk(story, tale.SecondNow(story, origin)!, context);
+        var answer = tale.SecondNow(story, origin)!;
+        var choice = story.Legal(answer.Find("why"), context).FirstOrDefault(c => c.Next == next);
+        Assert.NotNull(choice);
+        story.Choose(answer.Find("why"), choice!, context);
+    }
+
+    /// <summary>Always gives the first reply.</summary>
+    private static void Walk(StoryState story, Conversation talk, StoryState.Context context)
+    {
+        for (var line = talk.Start; ;)
+        {
+            var choice = story.Legal(line, context)[0];
+            story.Choose(line, choice, context);
+            if (choice.Next is not { } next)
+                return;
+            line = talk.Find(next);
+        }
+    }
+
+    private static StoryState AfterChapterTwo(string crystal)
+    {
+        var story = new StoryState();
+        story.Flags.UnionWith(new[] { PrototypeStory.Begun, MainRoad.TrialWon, PrototypeStory.ChapterTwoDone, crystal });
+        return story;
+    }
+
+    [Fact]
+    public void Every_tale_is_sound()
+    {
+        var facts = PrototypeStory.Facts.Keys.ToHashSet();
+        Assert.Equal(5, Tales.Select(t => t.Id).Distinct().Count());
+        Assert.All(Tales.SelectMany(t => t.All), talk => Assert.Empty(talk.Validate(facts, PrototypeStory.Speakers)));
+        Assert.All(Tales.SelectMany(t => t.All).SelectMany(t => t.Lines), line => Assert.True(line.Text.Length is > 0 and < 420, line.Text));
+    }
+
+    [Theory]
+    [InlineData("a", PrototypeStory.CrystalKept, "proved", true)]
+    [InlineData("b", PrototypeStory.CrystalCopied, "proved", true)]
+    [InlineData("a", PrototypeStory.CrystalGiven, "told", false)]
+    [InlineData("b", PrototypeStory.CrystalKept, "kept", false)]
+    public void Five_tales_can_be_played_in_any_order_to_any_end(string origin, string crystal, string end, bool trusted)
+    {
+        var story = AfterChapterTwo(crystal);
+        foreach (var tale in Tales.Reverse())
+        {
+            Assert.False(BrokenStories.AllDone(story));
+            Assert.Contains("5", MainRoad.Objective(story, false));
+            PlayTale(story, tale, origin, end);
+            Assert.True(tale.Done(story));
+            Assert.Null(tale.SecondNow(story, origin));
+            Assert.True(story.Knowledge.Knows(StoryState.Player, tale.Evidence));
+            Assert.Equal(trusted, story.Flags.Contains(tale.Trust));
+            Assert.Equal(end != "kept", story.Flags.Contains(tale.Told));
+            Assert.NotEqual(story.Flags.Contains(tale.Told), story.Flags.Contains(tale.Kept));
+        }
+
+        Assert.True(BrokenStories.AllDone(story));
+        Assert.Null(BrokenStories.NextStep(story));
+    }
+
+    [Theory]
+    [InlineData("a", "covenant")]
+    [InlineData("b", "dominion")]
+    public void A_crystal_that_was_given_away_proves_nothing_until_it_is_asked_for(string origin, string own)
+    {
+        var story = AfterChapterTwo(PrototypeStory.CrystalGiven);
+        var context = Ctx(partner: false, origin);
+        var court = BrokenStories.Of("court").Answer.Find("why");
+        Assert.DoesNotContain(story.Legal(court, context), c => c.Next == "proved");
+
+        PlayTale(story, BrokenStories.Of(own), origin, "told");
+        var asked = BrokenStories.Of(own).AnswerAsOwn;
+        Assert.NotNull(Say(story, asked, "own", "You have", context));
+        Assert.Null(Say(story, asked, "own", "I kept", context));
+        Say(story, asked, "given", "Take", context);
+        Assert.Single(story.Legal(court, context), c => c.Next == "proved");
+    }
+
+    [Fact]
+    public void The_last_chapters_are_sound()
+    {
+        var facts = PrototypeStory.Facts.Keys.ToHashSet();
+        foreach (var told in LastChapters.Tellings)
+            Assert.All(told.All, talk => Assert.Empty(talk.Validate(facts, PrototypeStory.Speakers)));
+    }
+
+    [Theory]
+    [InlineData("a", "told", 5, false)]
+    [InlineData("b", "kept", 5, true)]
+    [InlineData("b", "kept", 4, false)]
+    [InlineData("a", "told", 0, true)]
+    public void The_last_choice_takes_trust_only_for_the_third_ending(string origin, string end, int tell, bool partner)
+    {
+        var story = AfterChapterTwo(PrototypeStory.CrystalKept);
+        var context = Ctx(partner, origin);
+        foreach (var tale in Tales)
+            PlayTale(story, tale, origin, end);
+
+        Assert.True(LastChapters.TearDue(story));
+        var tear = LastChapters.TearNow(story, origin);
+        Assert.Contains(end == "told" ? "Half the town" : "Nine houses", tear.Find("taken").Text);
+        Walk(story, tear, context);
+        Assert.False(LastChapters.TearDue(story));
+
+        var council = LastChapters.CouncilNow(story, origin);
+        foreach (var tale in Tales.Take(tell))
+            Assert.Equal(PartyChange.None, Say(story, council, "whom", $"Tell {tale.Contact}", context));
+        foreach (var tale in Tales.Take(tell))
+            Assert.Null(Say(story, council, "whom", $"Tell {tale.Contact}", context));
+        var leaving = story.Legal(council.Find("whom"), context).Single(c => c.Text.StartsWith("That is everyone", StringComparison.Ordinal));
+        Assert.Equal(partner ? "late" : "nyx", leaving.Next);
+        Say(story, council, "door", "Then", context);
+        Assert.False(LastChapters.DoorOpen(story));
+        story.Flags.Add(MainRoad.WardenBeaten);
+        Assert.True(LastChapters.DoorOpen(story));
+
+        Walk(story, LastChapters.IlseNow(story, origin)!, context);
+        story.Flags.Add(LastChapters.DoorkeeperBeaten);
+        var last = LastChapters.IlseNow(story, origin)!;
+        var replies = story.Legal(last.Find("early"), context).Select(c => c.Next).ToList();
+        Assert.Contains("open", replies);
+        Assert.Contains("shut", replies);
+        Assert.Equal(Tales.All(t => story.Flags.Contains(t.Trust)), replies.Contains("one"));
+        Assert.NotEqual(replies.Contains("one"), replies.Contains("who"));
+        Assert.False(LastChapters.Ended(story));
+    }
+
+    [Theory]
+    [InlineData("open_ilse", LastChapters.EndOpen)]
+    [InlineData("shut_ilse", LastChapters.EndShut)]
+    [InlineData("one_ilse", LastChapters.EndOne)]
+    public void Each_ending_is_reached_alone_or_together_and_has_its_own_last_words(string line, string flag)
+    {
+        foreach (var partner in new[] { true, false })
+        {
+            var story = AfterChapterTwo(PrototypeStory.CrystalKept);
+            var last = LastChapters.For("a").Last;
+            story.Choose(last.Find(line), story.Legal(last.Find(line), Ctx(partner))[0], Ctx(partner));
+            Assert.Single(story.Flags, f => f.StartsWith("ending.", StringComparison.Ordinal));
+            Assert.Contains(flag, story.Flags);
+            Assert.NotNull(LastChapters.Ending(story));
+            Assert.Null(LastChapters.IlseNow(story, "a"));
+        }
+    }
+
+    [Fact]
+    public void Nyx_is_only_named_to_someone_who_promised_to_ask()
+    {
+        var story = AfterChapterTwo(PrototypeStory.CrystalKept);
+        var queue = LastChapters.For("a").Queue;
+        Assert.Null(Say(story, queue, "child", "What was", Ctx()));
+        Say(story, LastChapters.For("a").Council, "nyx", "I will ask", Ctx());
+        Assert.NotNull(Say(story, queue, "child", "What was", Ctx()));
+        Assert.NotNull(Say(story, LastChapters.For("a").Last, "one_cost", "Take the woman", Ctx()));
     }
 }

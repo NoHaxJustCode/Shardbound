@@ -305,6 +305,9 @@ public partial class DialoguePanel : CanvasLayer
         GetTree().Paused = true;
     }
 
+    /// <summary>For an action that takes the player away from here.</summary>
+    public void Leave() => Close();
+
     private void Close()
     {
         Visible = false;
@@ -351,7 +354,9 @@ public partial class DialoguePanel : CanvasLayer
         {
             _actions[index].Do();
             _boot.Save();
-            ShowMenu();
+            // The action may have gone somewhere else.
+            if (Visible)
+                ShowMenu();
         }
     }
 

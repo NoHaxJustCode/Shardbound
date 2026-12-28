@@ -1,7 +1,10 @@
+using static Shardbound.Core.Story.Script;
+
 namespace Shardbound.Core.Story;
 
 /// <summary>
-/// The story as far as it is playable: the opening at the dead gateway and chapters 1 and 2. The approved outline is in
+/// The opening at the dead gateway and chapters 1 and 2, and what the companion says. Chapter 3 is in
+/// <see cref="BrokenStories"/> and the rest in <see cref="LastChapters"/>. The approved outline is in
 /// docs/design/story.md. Fact IDs are written to saves, so they never change.
 /// </summary>
 public static class PrototypeStory
@@ -39,7 +42,7 @@ public static class PrototypeStory
         "The Warden is down, and its key is warm in your hand. For three hundred years everyone has said it was " +
         "guarding the town from whatever lay beyond that door. But the lock is on this side.\n\n" +
         "Behind the stone, very faintly, a bell is ringing. It is early. Somebody is still giving you time.\n\n" +
-        "This is the end of the story so far. The town is still yours to explore.";
+        "The rest of the story is waiting in town.";
 
     public static readonly IReadOnlyDictionary<string, Fact> Facts = new[]
     {
@@ -53,18 +56,13 @@ public static class PrototypeStory
         new Fact(Recording, FactKind.Evidence, "claim.keeper_rang_it", true, "Ilse, keeper of the Archive, recorded that she was shutting it down and rang the bell early. She had been promised the gates would be held open."),
         new Fact(PromiseAurel, FactKind.Evidence, "claim.founder_promised", true, "Ilse thanked someone called Aurel for promising to hold the gate. It is the name of the Dominion's founder, and of every Chancellor since."),
         new Fact(PromiseSylara, FactKind.Evidence, "claim.founder_promised", true, "Ilse thanked someone called Sylara for promising to hold the gate. It is the name of the Covenant's founder, and of every Matriarch since."),
-    }.ToDictionary(f => f.Id);
+    }.Concat(BrokenStories.Facts).Concat(LastChapters.Facts).ToDictionary(f => f.Id);
 
     public static readonly IReadOnlySet<string> Speakers = new HashSet<string>
     {
         "The market", "The gateway", "The guardian", "Teacher", "Children", "A woman's voice",
         "Tamsin", "Old ledger", "Cael", "Mira", "The wild gate", "Ilse", "The envoy",
-    };
-
-    private static Condition[] If(params Condition[] c) => c;
-    private static Effect[] Then(params Effect[] e) => e;
-    private static Condition Is(ConditionKind kind, string arg = "") => new(kind, arg);
-    private static Effect Do(EffectKind kind, string arg = "", int value = 0) => new(kind, arg, value);
+    }.Union(BrokenStories.Speakers).Union(LastChapters.Speakers).ToHashSet();
 
     /// <summary>What differs between the two playable tellings. Origin "a" is Mira, "b" is Cael.</summary>
     private sealed record Voicing(
@@ -72,7 +70,7 @@ public static class PrototypeStory
         string Compare, string Offer, string Joined, string Alone, string Waiting,
         string Idle, string Asked, string Shown, string Hidden, string Confront, string Forgiven, string Angry,
         string Vow, string Leave, string FormerStart, string FormerBack, string FormerRefused,
-        string AboutIlse, string EnvoyGreets, string Founder, string Promise, string Title);
+        string AboutIlse, string AllFive, string EnvoyGreets, string Founder, string Promise, string Title);
 
     private static readonly Voicing Mira = new(
         "Mira", BeliefA,
@@ -96,6 +94,7 @@ public static class PrototypeStory
         FormerBack: "I missed having someone to be wrong with. Yes.",
         FormerRefused: "No. I am not ready to be easy with you again.",
         AboutIlse: "She told them to help whoever was standing next to them. People who want to break the world don't say that. I am glad she has a name.",
+        AllFive: "All five. And ours pulled the roots out because she was frightened for a forest. I have been that frightened. Thank you for reading it to me first. Will you sit here until I have finished being quiet?",
         EnvoyGreets: "Keeper Saren. The grove has been worried about you. That crystal you are carrying is not a well thing. Let us look after it for you.",
         Founder: "Sylara", Promise: PromiseSylara, Title: "Matriarch");
 
@@ -121,6 +120,7 @@ public static class PrototypeStory
         FormerBack: "Once more, then. I kept your place in my notes.",
         FormerRefused: "No. I check my sources now, and I have checked you.",
         AboutIlse: "So the saboteur in my schoolbook was the keeper, and she warned them first. There is a crossed-out bell on my licence. I always thought it was just a pattern.",
+        AllFive: "He sold the gate. My family has a very old house, and no idea how we came by it. I think I have an idea now. Thank you for telling me yourself. Let me write it down. My hand is not very steady.",
         EnvoyGreets: "Mister Varyn. Excellent work. The Dominion has been looking for that crystal for some time. I will sign for it, and you can be home by supper.",
         Founder: "Aurel", Promise: PromiseAurel, Title: "Chancellor");
 
@@ -312,6 +312,8 @@ public static class PrototypeStory
                 Then(Do(EffectKind.SetFlag, "bond.decided"), Do(EffectKind.SetFlag, "bond.withheld"))),
             new("Tell them about Ilse.", "ilse", If(Is(ConditionKind.Knows, Recording), Is(ConditionKind.NotFlag, "bond.ilse")),
                 Then(Do(EffectKind.TellPartner, Recording), Do(EffectKind.Trust, value: 10), Do(EffectKind.SetFlag, "bond.ilse"))),
+            new("Read them all five records.", "five", If(Is(ConditionKind.Flag, LastChapters.Torn), Is(ConditionKind.NotFlag, "bond.five")),
+                Then(BrokenStories.Facts.Select(f => Do(EffectKind.TellPartner, f.Id)).Append(Do(EffectKind.Trust, value: 15)).Append(Do(EffectKind.SetFlag, "bond.five")).ToArray())),
             new("About what I kept from you.", "confront", If(Is(ConditionKind.Flag, "bond.withheld"), Is(ConditionKind.NotFlag, "bond.confronted"))),
             new("Ask them to stand with you, as more than a companion.", "vow", If(Is(ConditionKind.CanCommit))),
             new("Ask what they make of all this.", "asked", If(Is(ConditionKind.NotFlag, "bond.asked")),
@@ -320,6 +322,7 @@ public static class PrototypeStory
             new("Nothing.", null),
         }),
         new("ilse", who.Name, who.AboutIlse, new Choice[] { new("I thought you should know.", null) }),
+        new("five", who.Name, who.AllFive, new Choice[] { new("Stay with them.", null) }),
         new("asked", who.Name, who.Asked, new Choice[] { new("I wanted to know.", null) }),
         new("shown", who.Name, who.Shown, new Choice[] { new("We carry it together.", null) }),
         new("hidden", who.Name, who.Hidden, new Choice[] { new("It is nothing.", null) }),
