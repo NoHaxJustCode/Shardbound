@@ -34,6 +34,9 @@ Last updated: 2026-12-27. Labels: CONFIRMED = directly selected by game owner; P
 | D028 | PROPOSED | Narrow first slice: one opening region, two factions, two or three authored characters (only one active partner), one small Warfront and a boss. Full eight-origin game remains long-term goal. |
 | D029 | CONFIRMED | (2026-12-27) Godot 4.8 .NET editor with C# on .NET 10. Settles the engine choice in D019 and the version question in D026. |
 | D030 | CONFIRMED | (2026-12-27) League of Legends style controls: the mouse moves the character and Q, W, E, R are abilities. No WASD movement. Supersedes the WASD part of D002 and the proposed Q/E + R layout. |
+| D033 | CONFIRMED | (2026-12-28, owner) Story direction, as written in docs/design/story.md: bright on the surface and heavy underneath, no true villain, three endings the player chooses between with the hopeful one hardest to earn. The founders split the world and agreed to tell five different stories. Answers the history and ending parts of D022. |
+| D034 | CONFIRMED (for now) | (2026-12-28, owner) Keep the five factions, their leaders and the eight characters by name. Tamsin, the records keeper, and Nyx's birth in the Unwritten are part of the story. Confirms the names in D017 and D018; kits, races and numbers there stay PROPOSED. |
+| D035 | PROPOSED | In the first playable build the Lancer kit is Mira and the Blade kit is Cael. Their own kits are still to be made. |
 
 ## Change process
 Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.

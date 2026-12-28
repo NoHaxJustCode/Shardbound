@@ -107,6 +107,7 @@ public partial class Boot : Node2D
         {
             EnableSettings(ProjectSettings.GlobalizePath("user://settings.json"));
             EnableSaves(ProjectSettings.GlobalizePath("user://save.json"));
+            BeginStory();
         }
         GD.Print($"Shardbound booted with {_party.Protagonist}");
     }
@@ -213,6 +214,7 @@ public partial class Boot : Node2D
         _party.Advance((float)delta);
         TickRealm((float)delta);
         TickSlice((float)delta);
+        TickStory((float)delta);
 
         // If the controlled fighter falls, control passes to the survivor without waiting.
         var active = ControllingPartner ? _partner : _player;
