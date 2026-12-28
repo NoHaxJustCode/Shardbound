@@ -1,9 +1,10 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/Player.cs" id="1"]
 [ext_resource type="Script" path="res://scripts/Boot.cs" id="2"]
 [ext_resource type="Script" path="res://scripts/Arena.cs" id="3"]
 [ext_resource type="Script" path="res://scripts/Vitals.cs" id="4"]
+[ext_resource type="Script" path="res://scripts/Brute.cs" id="5"]
 
 [sub_resource type="RectangleShape2D" id="WallTop"]
 size = Vector2(1920, 40)
@@ -118,6 +119,9 @@ shape = SubResource("Ledge")
 color = Color(0.45, 0.42, 0.55, 1)
 polygon = PackedVector2Array(-160, -20, 160, -20, 160, 20, -160, 20)
 
+[node name="Telegraph" type="Node2D" parent="."]
+visible = false
+
 [node name="MoveMarker" type="Polygon2D" parent="."]
 physics_interpolation_mode = 2
 visible = false
@@ -145,6 +149,9 @@ polygon = PackedVector2Array(30, -7, 48, 0, 30, 7)
 
 [node name="Vitals" type="Node2D" parent="Player"]
 script = ExtResource("4")
+ActorId = "character.placeholder"
+MaxResource = 100.0
+ResourcePerSecond = 8.0
 
 [node name="Camera" type="Camera2D" parent="Player"]
 process_callback = 0
@@ -153,18 +160,23 @@ process_callback = 0
 path_desired_distance = 6.0
 target_desired_distance = 2.0
 
-[node name="Dummy" type="Node2D" parent="." groups=["enemies"]]
+[node name="Brute" type="Node2D" parent="." groups=["enemies"]]
 position = Vector2(1450, 860)
+script = ExtResource("5")
 
-[node name="Body" type="Polygon2D" parent="Dummy"]
+[node name="Body" type="Polygon2D" parent="Brute"]
 color = Color(0.75, 0.35, 0.3, 1)
 polygon = PackedVector2Array(-18, -18, 18, -18, 18, 18, -18, 18)
 
-[node name="Vitals" type="Node2D" parent="Dummy"]
+[node name="Vitals" type="Node2D" parent="Brute"]
 script = ExtResource("4")
-ActorId = "enemy.dummy"
+ActorId = "enemy.brute"
 IsEnemy = true
-MaxHealth = 60.0
+MaxHealth = 120.0
+
+[node name="Agent" type="NavigationAgent2D" parent="Brute"]
+path_desired_distance = 6.0
+target_desired_distance = 2.0
 
 [node name="Tracer" type="Line2D" parent="."]
 visible = false
@@ -178,4 +190,18 @@ offset_left = 56.0
 offset_top = 52.0
 offset_right = 600.0
 offset_bottom = 82.0
-text = "Right-click to move or attack, S to stop"
+text = "Right-click to move or attack, S to stop, Q lance, Space dodge"
+
+[node name="Status" type="Label" parent="Hud"]
+offset_left = 56.0
+offset_top = 82.0
+offset_right = 700.0
+offset_bottom = 112.0
+
+[node name="Outcome" type="Label" parent="Hud"]
+visible = false
+offset_left = 340.0
+offset_top = 180.0
+offset_right = 940.0
+offset_bottom = 220.0
+horizontal_alignment = 1

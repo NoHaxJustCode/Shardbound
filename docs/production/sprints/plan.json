@@ -195,7 +195,7 @@
           "acceptance": "Dead actors/invalid targets/out-of-range reject without mutation; valid hit applies one bounded damage event; death state exactly once.",
           "verification": "Unit test table for success, invalid, duplicate/dead, health clamps; inspect domain for Godot refs and mutation-on-reject; targeted runtime hit smoke.",
           "status": "blocked",
-          "evidence": "Implemented; Linux unit tests and engine smoke PASS. Windows NOT_RUN. Blocked until S01-01 is done (owner feel check).",
+          "evidence": "Merged in PR #5. Linux unit tests and engine smoke PASS; subagent source review GO. Windows NOT_RUN. Blocked until S01-01 is done (owner feel check).",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md",
@@ -219,7 +219,7 @@
           "acceptance": "Out of range walks closer before hitting; in range hits; attack rate enforced, no double-hit at the boundary; ground click and stop cancel.",
           "verification": "Manual near/far/miss trials; test rate and collision event identity, capture trace comparing hitbox/telegraph.",
           "status": "blocked",
-          "evidence": "Implemented; Linux unit tests and engine smoke PASS. Windows NOT_RUN. Blocked until S01-01 is done (owner feel check).",
+          "evidence": "Merged in PR #5. Linux unit tests and engine smoke PASS; subagent source review GO. Windows NOT_RUN. Blocked until S01-01 is done (owner feel check).",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md",
@@ -243,8 +243,8 @@
           "scope": "One provisional kit, resource gain/cost and aimed skill; fixed-step time and readable HUD state; proposed tuning only.",
           "acceptance": "Valid cast consumes resource once and starts cooldown; invalid cast does neither; cooldown works across variable frame rates; projectile range/miss policy stated.",
           "verification": "Unit tests zero resource, cooldown edge, missed/interrupt policy, paused time; replay at differing frame settings; manual HUD feedback.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Provisional Q lance (30 mana, 3 s cooldown, walls block, pierces enemies, a miss still costs). Implemented; Linux unit tests and engine smoke PASS. Windows NOT_RUN. Blocked until S01-01 is done (owner feel check).",
           "references": [
             "docs/design/characters.md",
             "docs/design/combat-and-loot.md",
@@ -268,8 +268,8 @@
           "scope": "Implement dodge and one enemy behavior with readable telegraph, attack windup, active/recovery. Avoid per-frame pathfinding.",
           "acceptance": "Stationary player can be hit; correctly timed dodge avoids attack; enemy cannot cast while invalid/dead; visual cue matches damage geometry.",
           "verification": "Test AI transitions/attack cadence and dodge constraints; manually demonstrate hit and dodge at boundary, no invisible damage.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Provisional Space dodge and one enemy with a marked strike area. Implemented; Linux unit tests and engine smoke PASS. Windows NOT_RUN. Blocked until S01-01 is done (owner feel check).",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/architecture.md",
@@ -292,8 +292,8 @@
           "scope": "Victory/defeat and restart path, reproducible arena fixture, basic debug combat trace.",
           "acceptance": "Player can beat enemy, die, reset and fight again without stale state; clean launch and restart preserve controls.",
           "verification": "Execute full scenario both outcomes, inspect resource/health/AI reset, run all domain tests; reviewer independently reproduces via coordinator logs.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Victory, defeat and Enter to restart. Implemented; Linux unit tests and engine smoke PASS. Windows NOT_RUN. Blocked until S01-01 is done (owner feel check).",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/architecture.md",
