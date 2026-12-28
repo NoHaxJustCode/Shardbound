@@ -24,6 +24,14 @@ public static class PrototypeStory
     public const string Met = "opening.met";
     public const string ChapterOneDone = "chapter1.done";
 
+    /// <summary>The words of the screen shown in town after the first win over the Warden. True for any player, whatever they have found.</summary>
+    public const string EndingTitle = "Locked From This Side";
+    public const string EndingText =
+        "The Warden is down, and its key is warm in your hand. For three hundred years everyone has said it was " +
+        "guarding the town from whatever lay beyond that door. But the lock is on this side.\n\n" +
+        "Behind the stone, very faintly, a bell is ringing. It is early. Somebody is still giving you time.\n\n" +
+        "This is the end of the story so far. The town is still yours to explore.";
+
     public static readonly IReadOnlyDictionary<string, Fact> Facts = new[]
     {
         new Fact(BeliefA, FactKind.Belief, "claim.makers_overreached", true, "You were raised to believe the makers of the Archive dug too deep, and nature broke. Nobody could have stopped it."),
