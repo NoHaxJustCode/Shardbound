@@ -19,8 +19,24 @@ ROOT = Path(__file__).resolve().parents[1]
 # (rendered frames per second, physics ticks per second)
 RATES = [(30, 60), (60, 60), (144, 60), (60, 30), (60, 120)]
 # Script name and its number of checks. Update the number together with the script, so that a skipped or
-# lost check fails the run.
-SUITES = [("movement_smoke", 34), ("combat_smoke", 12), ("ability_smoke", 13), ("arena_smoke", 22), ("party_smoke", 24), ("gear_smoke", 22), ("world_smoke", 20), ("story_smoke", 27), ("realm_smoke", 15), ("slice_smoke", 18), ("hud_smoke", 10), ("flow_smoke", 16), ("pack_smoke", 13), ("title_smoke", 16), ("audio_smoke", 22)]
+# lost check fails the run. One per line, so that branches adding suites do not collide.
+SUITES = [
+    ("movement_smoke", 34),
+    ("combat_smoke", 12),
+    ("ability_smoke", 13),
+    ("arena_smoke", 22),
+    ("party_smoke", 24),
+    ("gear_smoke", 22),
+    ("world_smoke", 20),
+    ("story_smoke", 32),
+    ("realm_smoke", 15),
+    ("slice_smoke", 18),
+    ("hud_smoke", 10),
+    ("flow_smoke", 16),
+    ("pack_smoke", 13),
+    ("title_smoke", 16),
+    ("audio_smoke", 22),
+]
 LOGS = ROOT / "build" / "engine-smoke"
 ERROR_LINE = re.compile(r"^\s*(SCRIPT ERROR|USER SCRIPT ERROR|USER ERROR|ERROR|Parse Error|handle_crash)\b")
 
