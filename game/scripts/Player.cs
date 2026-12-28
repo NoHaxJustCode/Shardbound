@@ -625,14 +625,20 @@ public partial class Player : CharacterBody2D
     {
         // A little slack makes moving targets easier to click.
         const float slack = 8f;
+        Vitals? pictured = null;
         foreach (var node in GetTree().GetNodesInGroup("enemies"))
         {
             var vitals = node.GetNode<Vitals>("Vitals");
             if (!vitals.IsDead && vitals.GlobalPosition.DistanceTo(point) <= vitals.Radius + slack)
                 return vitals;
+            // Anywhere on the picture counts too. Someone whose feet were clicked comes first, and then
+            // whoever is drawn in front. Attack reach is still measured from the feet.
+            if (!vitals.IsDead && node is Brute brute && brute.PictureCovers(point)
+                && (pictured is null || pictured.GlobalPosition.Y < vitals.GlobalPosition.Y))
+                pictured = vitals;
         }
 
-        return null;
+        return pictured;
     }
 
     private void Stop()

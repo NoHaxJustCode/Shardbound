@@ -117,7 +117,6 @@ public partial class Brute : Node2D
     {
         _size = size;
         GetNode<Polygon2D>("Body").Visible = !_figure.Wear("sentinel", size);
-        QueueRedraw();
     }
 
     public override void _Process(double delta)
@@ -138,12 +137,8 @@ public partial class Brute : Node2D
             _brain.Phase == EnemyPhase.Windup ? Mathf.Max(0.01f, _brain.WindupProgress) : 0f);
     }
 
-    /// <summary>The figure is far bigger than the body that is clicked and hit, so the ground shows where that is.</summary>
-    public override void _Draw()
-    {
-        if (_figure.Visible)
-            DrawArc(Vector2.Zero, _vitals.Radius / Scale.X, 0, Mathf.Tau, 32, new Color(1f, 0.35f, 0.3f, 0.6f), 2f / Scale.X, true);
-    }
+    /// <summary>Whether a point in the world is on the drawn guardian, for clicks.</summary>
+    public bool PictureCovers(Vector2 point) => _figure.Covers(point);
 
     public override void _PhysicsProcess(double delta)
     {

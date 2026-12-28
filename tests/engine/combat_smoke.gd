@@ -41,6 +41,19 @@ func _run() -> void:
 	await wait(1.0)
 	check("S cancels the attack", vitals.Health == left, "health %.0f then %.0f" % [left, vitals.Health])
 
+	# The picture stands far taller than the body on the ground.
+	vitals.ResetActor()
+	await reset(Vector2(1320, 860))
+	var top := dummy.position
+	for y in range(40, 260, 4):
+		if dummy.PictureCovers(dummy.position - Vector2(0, y)):
+			top = dummy.position - Vector2(0, y)
+	tap(top)
+	await wait(0.3)
+	check("clicking high on the picture attacks", dummy.position.y - top.y > 60.0 and vitals.Health < 60.0 and p.position.distance_to(Vector2(1320, 860)) < 1.0, "%.0f above, health %.0f" % [dummy.position.y - top.y, vitals.Health])
+	await reset(Vector2(1320, 860))
+	check("empty space beside the picture is ground", not dummy.PictureCovers(dummy.position + Vector2(190, -190)))
+
 	await reset(Vector2(1320, 860))
 	tap(dummy.position)
 	await wait(6.0)
