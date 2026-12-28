@@ -1145,8 +1145,8 @@
           "scope": "Two faction fixtures, rep/membership, rank state and validation; D023 defection unresolved, no final rule.",
           "acceptance": "Can join existing faction and earn rank through defined achievements; invalid/duplicate award denied; no race lock or army UI.",
           "verification": "Unit tests join/rank, threshold boundaries, duplicate contract, explicit unsupported defection; save/reload and narrative consistency.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Two placeholder factions with membership, standing and ranks; duplicate award and join tests. Defection unsupported (D023). Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S05 gate is done.",
           "references": [
             "docs/design/game-design.md",
             "docs/design/world-bible.md",
@@ -1170,8 +1170,8 @@
           "scope": "Aggregate faction strength/resources and deterministic event inputs, territory/controller updates; no full offline simulation.",
           "acceptance": "One skirmish resolves consistently with state/seed; player can participate as adventurer; ownership persists.",
           "verification": "Tests fixed seed, competing events, scripted precedence, no negative resources; manual observe contest and outcome.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "One territory with seeded daily skirmish, with or without the player; bounds and determinism tests. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S05 gate is done.",
           "references": [
             "docs/design/game-design.md",
             "docs/design/world-bible.md",
@@ -1195,8 +1195,8 @@
           "scope": "Author two rival faction contracts and rank-based service/reward; clear reputation consequences.",
           "acceptance": "Player choices update correct faction and unlock service once; neutral/solo required story route unaffected.",
           "verification": "Graph and state tests one-time reward/unavailable service; play both contract outcomes and reload, narrative review.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "One contract per faction and rank 2 access to the smith; one-time reward tests and realm_smoke. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S05 gate is done.",
           "references": [
             "docs/design/game-design.md",
             "docs/design/world-bible.md",
@@ -1219,8 +1219,8 @@
           "scope": "Game-time clock independent of frame, basic day/night visual and seeded weather schedule; persist transitions.",
           "acceptance": "Clock progresses/pauses correctly; consistent schedules/reload; no hard dependency on real wall clock.",
           "verification": "Time boundary/fixed-step/pause tests; manual advance debug time with different frame rates; save/load before transition.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Game clock and six-hour seeded weather with night and weather tint; frame-rate and pause tests. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S05 gate is done.",
           "references": [
             "docs/design/game-design.md",
             "docs/technical/architecture.md"
@@ -1243,8 +1243,8 @@
           "scope": "One NPC schedule and one weather/time-conditioned event; coarse offscreen resolution, story-priority rules.",
           "acceptance": "NPC appears at intended reachable location; event triggers once within window, recoverability and clue/alternate route documented.",
           "verification": "Test schedule overlap, boundary, reload, missed window and scripted overrides; manual observe day/night/event; verify required quest remains possible.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Courier moves by hour; rain-day supplies once per day; missed skirmishes resolve. Nothing required waits. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S05 gate is done.",
           "references": [
             "docs/design/game-design.md",
             "docs/technical/architecture.md"
@@ -1267,8 +1267,8 @@
           "scope": "Small base with service NPC, unlock upgrade and storage/forge hook; service NPC not playable partner.",
           "acceptance": "Service unlocked once, upgrade resource cost atomic, state retained; no third party actor.",
           "verification": "Tests recruit/upgrade cost, duplicate action, save load; manually visit guild and service, verify party count.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Guild smith and storeroom with atomic costs; saved; party size unchanged. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S05 gate is done.",
           "references": [
             "docs/design/game-design.md",
             "docs/technical/architecture.md"
@@ -1291,8 +1291,8 @@
           "scope": "Regression for membership/territory/time/schedules/HQ and branching investigation.",
           "acceptance": "State changes reflected in settlement and quest UI; no required quest blocked by rivalry or missed event; current gates pass.",
           "verification": "Run fixture and two contrasting playthroughs with reloads, capture state diffs and logs; QA signoff or list blockers.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "realm_smoke covers membership, territory, clock, guild and reload. Two human playthroughs and narrative review NOT_RUN. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S05 gate is done.",
           "references": [
             "docs/design/game-design.md",
             "docs/technical/architecture.md"

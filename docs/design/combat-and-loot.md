@@ -41,5 +41,11 @@ Use inscription capacity; costly effects consume more capacity. Chance-based app
 - Save file `user://save.json` (Windows: `%APPDATA%\Godot\app_userdata\Shardbound`), one backup. An unusable save is never overwritten; move it away to start over.
 - A load resumes at the last checkpoint. Quitting or using the town gate during a fight therefore escapes it with the loot; anti-reload rules are undecided.
 
+### Prototype world rules (provisional, S06)
+- Two placeholder factions; joining is once only (defection unresolved, D023). Rank 2 at 30 standing, 3 at 80.
+- A contract or a skirmish pledge is completed by winning one wilderness fight. An unjoined skirmish resolves at midnight.
+- 4 game minutes per second, paused with the game. Weather changes every six hours and comes from the world seed.
+- Wilderness wins pay shards. Rank 2 and 10 shards hire a smith; 20 shards build a storeroom (+10 bag space).
+
 ## Warfront loot state
 Loot acquired in a Warfront is unsecured until banking at a valid outpost. Equipment already equipped/secured persists through death. Death respawns at checkpoint/outpost and risks a defined amount of unsecured resources only. Prevent duplication on banking, reload and death. Decision on save restrictions in expeditions is open; don't silently implement save-scumming prevention.

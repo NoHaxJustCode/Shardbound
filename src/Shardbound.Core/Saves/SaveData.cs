@@ -10,6 +10,11 @@ namespace Shardbound.Core.Saves;
 
 public sealed record SavedBond(int Trust, int Affection, int Respect, int Resentment, bool Committed, Stance? Former, int OwnProgress);
 
+public sealed record SavedRealm(
+    int Minutes, string? Member, Dictionary<string, int> Reputation, Dictionary<string, int> Strength,
+    List<string> Awarded, string? Holder, string? Contract, string? Pledge, int DecidedDay, int Shards,
+    bool Smith, bool Storage);
+
 public sealed record SavedItem(string Def, List<string> Inscriptions, string? Owner, string? Slot);
 
 /// <summary>
@@ -18,8 +23,8 @@ public sealed record SavedItem(string Def, List<string> Inscriptions, string? Ow
 /// </summary>
 public sealed class SaveData
 {
-    /// <summary>2 added the story. A save of schema 1 loads with no story yet.</summary>
-    public const int CurrentSchema = 2;
+    /// <summary>2 added the story, 3 the factions and clock. Older saves load with none of what they lack.</summary>
+    public const int CurrentSchema = 3;
 
     public int Schema { get; set; } = CurrentSchema;
     public int Generation { get; set; } = Wilderness.Version;
@@ -88,6 +93,52 @@ public sealed class SaveData
         return story;
     }
 
+    public SavedRealm? Realm { get; set; }
+
+    public void CaptureRealm(Realm realm) => Realm = new SavedRealm(
+        realm.Minutes, realm.Member, new(realm.Reputation), new(realm.Strength), realm.Awarded.ToList(),
+        realm.Holder, realm.Contract, realm.Pledge, realm.DecidedDay, realm.Shards, realm.Smith, realm.Storage);
+
+    public Realm RestoreRealm()
+    {
+        var realm = new Realm(WorldSeed);
+        if (Realm is not { } saved)
+            return realm;
+
+        bool Faction(string? id) => id is null || World.Realm.Factions.Any(f => f.Id == id);
+        if (saved.Reputation is null || saved.Strength is null || saved.Awarded is null
+            || saved.Minutes is < 0 or > 100_000_000 || saved.Shards is < 0 or > 1_000_000
+            || saved.DecidedDay < -1 || saved.DecidedDay > saved.Minutes / World.Realm.MinutesPerDay
+            || !Faction(saved.Member) || !Faction(saved.Holder) || !Faction(saved.Contract) || !Faction(saved.Pledge))
+            throw new InvalidDataException("Bad world state.");
+
+        foreach (var (id, value) in saved.Reputation)
+        {
+            if (!Faction(id) || value is < -100 or > 100)
+                throw new InvalidDataException("Bad reputation.");
+            realm.Reputation[id] = value;
+        }
+
+        foreach (var (id, value) in saved.Strength)
+        {
+            if (!Faction(id) || value is < 0 or > 200)
+                throw new InvalidDataException("Bad faction strength.");
+            realm.Strength[id] = value;
+        }
+
+        realm.Minutes = saved.Minutes;
+        realm.Member = saved.Member;
+        realm.Awarded.UnionWith(saved.Awarded.Where(a => a is not null));
+        realm.Holder = saved.Holder;
+        realm.Contract = saved.Contract;
+        realm.Pledge = saved.Pledge;
+        realm.DecidedDay = saved.DecidedDay;
+        realm.Shards = saved.Shards;
+        realm.Smith = saved.Smith;
+        realm.Storage = saved.Storage;
+        return realm;
+    }
+
     private static readonly Kit[] Kits = { Kit.Lancer, Kit.Blade };
 
     public static SaveData Capture(Loadout loadout, Pouch pouch)
@@ -151,6 +202,9 @@ public sealed class SaveData
         RestoreStory();
 
         var loadout = new Loadout();
+        // The bigger bag must be there before the items are put back.
+        if (RestoreRealm().Storage)
+            loadout.Inventory.Enlarge(World.Realm.StorageBonus);
         loadout.Journey.Earn(Xp);
         foreach (var (id, ranks) in Skills!)
         {

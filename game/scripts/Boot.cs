@@ -71,6 +71,7 @@ public partial class Boot : Node2D
         _pouch = new Pouch();
         Story = new Shardbound.Core.Story.StoryState();
         _worldSeed = (ulong)seed;
+        _realm = new Realm(_worldSeed);
         _encounter = 0;
     }
 
@@ -203,6 +204,7 @@ public partial class Boot : Node2D
     public override void _PhysicsProcess(double delta)
     {
         _party.Advance((float)delta);
+        TickRealm((float)delta);
 
         // If the controlled fighter falls, control passes to the survivor without waiting.
         var active = ControllingPartner ? _partner : _player;
@@ -220,7 +222,7 @@ public partial class Boot : Node2D
             : "    Tab swap: ready";
         var expedition = _pouch.IsEmpty ? "" : $"    Unbanked: {_pouch.Count}";
         var notice = (_notice.Length == 0 ? "" : "\n" + _notice) + (_savingOff.Length == 0 ? "" : "\n" + _savingOff);
-        _status.Text = $"You: {(ControllingPartner ? Companion : _hero).Name} ({party})    {active.AbilityStatus}{swap}{expedition}{notice}";
+        _status.Text = $"You: {(ControllingPartner ? Companion : _hero).Name} ({party})    {active.AbilityStatus}{swap}{expedition}    {Clock}{notice}";
 
         var lost = _player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead);
         var won = BruteVitals.IsDead;
@@ -252,12 +254,14 @@ public partial class Boot : Node2D
 
         var content = PrototypeContent.Registry;
         var kept = true;
+        var news = new List<string>();
         if (_zone == Zone.Wilderness)
         {
             // Experience is safe at once; everything else waits in the pouch.
             Loadout.Journey.Earn(reward.Xp);
             _pouch.Add(reward);
             _cleared.Add(_camp);
+            news.AddRange(_realm.FightWon());
         }
         else
         {
@@ -275,6 +279,9 @@ public partial class Boot : Node2D
         _spoils = string.Join(", ", parts);
         if (_zone == Zone.Wilderness)
             _spoils += _cleared.Count > Wilderness.CampCount ? " (unbanked). All camps cleared." : " (unbanked)";
+        // Standing and shards are kept at once, so they go after the note about unbanked loot.
+        if (news.Count > 0)
+            _spoils += $"\n{string.Join(". ", news)}. +{Realm.ShardsPerWin} shards.";
         GD.Print($"reward: {_spoils}");
         Save();
     }
