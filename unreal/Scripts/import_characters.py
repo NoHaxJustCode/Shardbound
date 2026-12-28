@@ -1,4 +1,5 @@
-"""Imports Mira and the stone guardian with plain placeholder materials, which the chosen art style will replace.
+"""Imports Mira, with her drawn look (art-source/characters/mira/README.md), and the stone guardian with plain
+placeholder materials.
 Run by Play.cmd. The assets it makes are not committed; art-source holds the source."""
 import os
 import unreal
@@ -28,7 +29,7 @@ def import_file(path, folder, options=None, name=None):
     return [library.load_asset(p) for p in task.imported_object_paths]
 
 
-def mesh_options(skeletal):
+def mesh_options(skeletal, as_exported=False):
     options = unreal.FbxImportUI()
     options.import_mesh = True
     options.import_as_skeletal = skeletal
@@ -41,6 +42,11 @@ def mesh_options(skeletal):
         options.skeletal_mesh_import_data.set_editor_property("import_morph_targets", True)
     else:
         options.static_mesh_import_data.set_editor_property("combine_meshes", True)
+    if as_exported:
+        # Her normals are bent on purpose, and her vertex colours carry the thickness of the outline.
+        data = options.skeletal_mesh_import_data if skeletal else options.static_mesh_import_data
+        data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
+        data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
     return options
 
 
@@ -86,6 +92,116 @@ def plain_material(slot, folder, textures):
     return made
 
 
+def linear(colour):
+    return tuple((v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4) for v in (int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+
+
+# What shade does to each of her surfaces: where it begins, its tint, and whether it darkens to the tint rather
+# than multiplying (skin, whose painted shadows must not darken twice).
+SHADE = {"Face": (-0.12, "#c98f88", True), "Body": (0.05, "#c98f88", True), "Hair": (0.02, "#7d86a8", False),
+         "Cloth": (-0.06, "#8f88ab", False), "Gear": (0.10, "#857fa3", False), "Spear": (0.10, "#857fa3", False)}
+
+
+def fresh(name, folder):
+    """An empty material, made or cleared."""
+    path = f"{ROOT}/{folder}/Materials/{name}"
+    made = library.load_asset(path) if library.does_asset_exist(path) else \
+        tools.create_asset(name, f"{ROOT}/{folder}/Materials", unreal.Material, unreal.MaterialFactoryNew())
+    editing.delete_all_material_expressions(made)
+    made.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    made.set_editor_property("used_with_skeletal_mesh", True)
+    made.set_editor_property("used_with_morph_targets", True)
+    return made
+
+
+def node(made, kind, row, **values):
+    created = editing.create_material_expression(made, kind, -700, 140 * row)
+    for key, value in values.items():
+        created.set_editor_property(key, value)
+    return created
+
+
+def custom_node(made, code, sources, output):
+    """A block of shader code fed by the given (input name, node, output name) triples."""
+    custom = editing.create_material_expression(made, unreal.MaterialExpressionCustom, -300, 0)
+    inputs = []
+    for name, _, _ in sources:
+        entry = unreal.CustomInput()
+        entry.set_editor_property("input_name", name)
+        inputs.append(entry)
+    custom.set_editor_property("inputs", inputs)
+    custom.set_editor_property("output_type", output)
+    custom.set_editor_property("code", code)
+    for name, source, pin in sources:
+        editing.connect_material_expressions(source, pin, custom, name)
+    return custom
+
+
+def drawn_material(slot, folder, textures):
+    """Flat colour with one hard shadow, unlit so that no other light touches it."""
+    part = slot.split("_")[-1]
+    made = fresh(slot, folder)
+    made.set_editor_property("two_sided", part in ("Hair", "Cloth"))
+    albedo = node(made, unreal.MaterialExpressionTextureSample, 0, texture=textures["T_" + slot[2:] + "_D"])
+    sources = [("D", albedo, "RGB"),
+               ("Brightness", node(made, unreal.MaterialExpressionScalarParameter, 1, parameter_name="Brightness", default_value=0.86), "")]
+    lines = "float3 c = D;\n"
+    if part == "Eyes":
+        made.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+        editing.connect_material_property(albedo, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
+    else:
+        edge, tint, darkest = SHADE[part]
+        sources += [("N", node(made, unreal.MaterialExpressionVertexNormalWS, 2), ""),
+                    # Towards the sun. The game sets it, and fades InShadow up when a building is in the way.
+                    ("Sun", node(made, unreal.MaterialExpressionVectorParameter, 3, parameter_name="SunDirection",
+                                 default_value=unreal.LinearColor(-0.644, -0.372, 0.669, 0.0)), ""),
+                    ("InShadow", node(made, unreal.MaterialExpressionScalarParameter, 4, parameter_name="InShadow", default_value=0.0), "")]
+        shaded = "min(D, T)" if darkest else "D * T"
+        lines += f"float3 T = float3({', '.join(f'{v:.4f}' for v in linear(tint))});\n"
+        lines += f"if (dot(N, Sun.rgb) < lerp({edge}, 1.01, InShadow)) c = {shaded};\n"
+        if part in ("Gear", "Spear"):
+            orm = textures["T_" + slot[2:] + "_ORM"]
+            orm.set_editor_property("srgb", False)
+            orm.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+            sources += [("Orm", node(made, unreal.MaterialExpressionTextureSample, 5, texture=orm,
+                                     sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS), "RGB"),
+                        ("View", node(made, unreal.MaterialExpressionCameraVectorWS, 6), "")]
+            lines += "if (Orm.b > 0.5 && Orm.g < 0.275 && dot(N, normalize(View + Sun.rgb)) > 0.955) c *= float3(1.9, 1.85, 1.75);\n"
+    # The screen's film curve would grey the flat colours, so it is undone here (the Narkowicz fit of it).
+    lines += """float3 y = min(c, 0.93);
+float3 a = 2.43 * y - 2.51;
+float3 b = 0.59 * y - 0.03;
+return (-b - sqrt(max(b * b - 0.56 * a * y, 0.0))) / (2.0 * a) * Brightness;"""
+    custom = custom_node(made, lines, sources, unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    editing.connect_material_property(custom, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    editing.recompile_material(made)
+    library.save_loaded_asset(made)
+    return made
+
+
+def outline_material(folder):
+    """A second skin pushed out along the normals, of which only the far side shows: the ink line round her."""
+    made = fresh("M_Mira_Line", folder)
+    made.set_editor_property("two_sided", True)
+    made.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    ink = node(made, unreal.MaterialExpressionConstant3Vector, 0, constant=unreal.LinearColor(*linear("#15131a"), 1.0))
+    editing.connect_material_property(ink, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    sign = node(made, unreal.MaterialExpressionTwoSidedSign, 1)
+    mask = custom_node(made, "return Sign < 0.0 ? 1.0 : 0.0;", [("Sign", sign, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+    editing.connect_material_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    # 0.12 cm thick for each metre from the camera, thinner where the vertex colour says so.
+    push = custom_node(made, "return N * clamp(length(Eye - At) * 0.0012, 0.1, 0.8) * Paint;",
+                       [("N", node(made, unreal.MaterialExpressionVertexNormalWS, 2), ""),
+                        ("Eye", node(made, unreal.MaterialExpressionCameraPositionWS, 3), ""),
+                        ("At", node(made, unreal.MaterialExpressionWorldPosition, 4), ""),
+                        ("Paint", node(made, unreal.MaterialExpressionVertexColor, 5), "R")],
+                       unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    editing.connect_material_property(push, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    editing.recompile_material(made)
+    library.save_loaded_asset(made)
+    return made
+
+
 def textures_from(source, folder, prefix):
     found = {}
     for name in sorted(os.listdir(source)):
@@ -94,14 +210,14 @@ def textures_from(source, folder, prefix):
     return found
 
 
-def character(source, folder, mesh_file, animations, textures):
+def character(source, folder, mesh_file, animations, textures, drawn=False):
     target = f"{ROOT}/{folder}"
-    mesh = [a for a in import_file(os.path.join(source, mesh_file), target, mesh_options(True)) if isinstance(a, unreal.SkeletalMesh)][0]
+    mesh = [a for a in import_file(os.path.join(source, mesh_file), target, mesh_options(True, drawn)) if isinstance(a, unreal.SkeletalMesh)][0]
     # Each entry comes out of the array as a copy, so the array is rebuilt rather than edited in place.
     slots = []
     for entry in mesh.get_editor_property("materials"):
         name = str(entry.get_editor_property("material_slot_name")).split(".")[0]
-        entry.set_editor_property("material_interface", plain_material(name if name.startswith("M_") else "M_" + name, folder, textures))
+        entry.set_editor_property("material_interface", (drawn_material if drawn else plain_material)(name if name.startswith("M_") else "M_" + name, folder, textures))
         slots.append(entry)
     mesh.set_editor_property("materials", slots)
     unreal.log(f"CHARACTER materials {[e.get_editor_property('material_interface').get_name() for e in mesh.get_editor_property('materials')]}")
@@ -117,10 +233,11 @@ def character(source, folder, mesh_file, animations, textures):
 mira = os.path.join(ART, "characters", "mira")
 skins = textures_from(mira, "Characters/Mira", "T_Mira")
 character(mira, "Characters/Mira", "SK_Mira.fbx",
-          ["A_Mira_Idle", "A_Mira_Walk", "A_Mira_Run", "A_Mira_Lance_Attack"], skins)
-spear = [a for a in import_file(os.path.join(mira, "SM_Mira_Spear.fbx"), f"{ROOT}/Characters/Mira", mesh_options(False)) if isinstance(a, unreal.StaticMesh)][0]
+          ["A_Mira_Idle", "A_Mira_Walk", "A_Mira_Run", "A_Mira_Lance_Attack"], skins, drawn=True)
+outline_material("Characters/Mira")
+spear = [a for a in import_file(os.path.join(mira, "SM_Mira_Spear.fbx"), f"{ROOT}/Characters/Mira", mesh_options(False, True)) if isinstance(a, unreal.StaticMesh)][0]
 for index, entry in enumerate(spear.static_materials):
-    spear.set_material(index, plain_material("M_Mira_Spear", "Characters/Mira", skins))
+    spear.set_material(index, drawn_material("M_Mira_Spear", "Characters/Mira", skins))
 library.save_loaded_asset(spear)
 
 town = os.path.join(ART, "environment", "town")

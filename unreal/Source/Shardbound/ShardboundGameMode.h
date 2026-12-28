@@ -11,6 +11,9 @@ class AShardboundGameMode : public AGameModeBase
 	GENERATED_BODY()
 
 public:
+	/** Where the sun shines from. The hero's flat shading works it out from the same angle. */
+	static inline const FRotator SunAngle{ -42.f, 30.f, 0.f };
+
 	AShardboundGameMode();
 
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;

@@ -96,7 +96,9 @@ with open(os.path.join(SOURCE, "README.md"), encoding="utf-8") as notes:
 # Flat drawn clouds are painted onto the sky in the same pass. View is the direction the camera looks through the pixel.
 LAST = "return lerp(col, float3(0.024, 0.016, 0.012), edge * 0.9);"
 assert LAST in code
-code = code.replace(LAST, """float3 inked = lerp(col, float3(0.024, 0.016, 0.012), edge * 0.9);
+code = code.replace(LAST, """// Mira draws her own lines, so the ink leaves her alone wherever she is the thing in front.
+if (Stencil.r > 0.5 && Mask.r < d + 5.0) return col;
+float3 inked = lerp(col, float3(0.024, 0.016, 0.012), edge * 0.9);
 float3 v = -normalize(View_);
 if (d < 100000.0 || v.z < 0.02) return inked;
 float2 p = v.xy / (v.z + 0.22) * float2(1.5, 2.4);
@@ -122,7 +124,7 @@ ink.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS
 ink.set_editor_property("blendable_location", unreal.BlendableLocation.BL_SCENE_COLOR_BEFORE_BLOOM)
 custom = editing.create_material_expression(ink, unreal.MaterialExpressionCustom, -300, 0)
 inputs = []
-for name in ("UV", "Width", "Colour", "Depth", "Normal", "View_"):
+for name in ("UV", "Width", "Colour", "Depth", "Normal", "View_", "Stencil", "Mask"):
     entry = unreal.CustomInput()
     entry.set_editor_property("input_name", name)
     inputs.append(entry)
@@ -139,8 +141,10 @@ editing.connect_material_expressions(look, "", custom, "View_")
 # The code reads these by number; wiring the nodes in makes the engine bind them.
 for row, (name, which) in enumerate((("Colour", unreal.SceneTextureId.PPI_POST_PROCESS_INPUT0),
                                      ("Depth", unreal.SceneTextureId.PPI_SCENE_DEPTH),
-                                     ("Normal", unreal.SceneTextureId.PPI_WORLD_NORMAL))):
-    node = editing.create_material_expression(ink, unreal.MaterialExpressionSceneTexture, -700, 300 + 200 * row)
+                                     ("Normal", unreal.SceneTextureId.PPI_WORLD_NORMAL),
+                                     ("Stencil", unreal.SceneTextureId.PPI_CUSTOM_STENCIL),
+                                     ("Mask", unreal.SceneTextureId.PPI_CUSTOM_DEPTH))):
+    node = editing.create_material_expression(ink, unreal.MaterialExpressionSceneTexture, -700, 300 + 200 * row + 600 * (row > 2))
     node.set_editor_property("scene_texture_id", which)
     editing.connect_material_expressions(node, "Color", custom, name)
 editing.connect_material_property(custom, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)

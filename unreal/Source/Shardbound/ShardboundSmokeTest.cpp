@@ -232,7 +232,7 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 			Wait = 2.f;
 		}
 	}
-	else if (Step >= 28 && Step <= 39 && TActorIterator<AShardboundGuardian>(GetWorld()))
+	else if (Step >= 28 && Step <= 38 && TActorIterator<AShardboundGuardian>(GetWorld()))
 	{
 		AShardboundGuardian* Stone = *TActorIterator<AShardboundGuardian>(GetWorld());
 		const auto Face = [Player, Hero, Stone]()
@@ -323,6 +323,30 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		{
 			Check(TEXT("both start again after a loss"), Hero->GetHealth() >= AShardboundCharacter::MaxHealth
 				&& FVector::Dist2D(At, FVector::ZeroVector) < 50.0 && Stone->GetHealth() >= AShardboundGuardian::MaxHealth && !Stone->IsEngaged());
+		}
+	}
+	else if (Step >= 39 && Step <= 42 && Hero->Playing())
+	{
+		// Close views of Mira in the sun and then behind the house, for judging her shading by eye.
+		if (Step == 39 || Step == 41)
+		{
+			Hero->SetActorLocation(Step == 39 ? FVector(300.0, 100.0, At.Z) : FVector(1550.0, -130.0, At.Z));
+			Player->SetControlRotation(FRotator(0.f, 180.f, 0.f));
+			Wait = 0.5f;
+			ACameraActor* Close = GetWorld()->SpawnActor<ACameraActor>();
+			const FVector Spot = Step == 39 ? FVector(300.0, 100.0, At.Z) : FVector(1550.0, -130.0, At.Z);
+			const FVector From = Spot + FVector(-240.0, -70.0, 30.0);
+			Close->SetActorLocationAndRotation(From, (Spot + FVector(0.0, 0.0, 10.0) - From).Rotation());
+			Close->GetCameraComponent()->SetConstraintAspectRatio(false);
+			Close->GetCameraComponent()->SetFieldOfView(55.f);
+			Player->SetViewTarget(Close);
+			Wait = 3.f;
+		}
+		else
+		{
+			Check(Step == 40 ? TEXT("sunlit in the open") : TEXT("shaded behind the house"), Hero->IsInShade() == (Step == 42));
+			FScreenshotRequest::RequestScreenshot(Step == 40 ? TEXT("sun") : TEXT("shade"), false, false);
+			Wait = 2.f;
 		}
 	}
 	else
