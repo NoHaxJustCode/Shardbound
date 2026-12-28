@@ -1,26 +1,29 @@
 """Mira, the Lancer. `python mira.py` builds build/mira.blend; render.py then makes the pictures."""
-import os
+import os, pickle
 from base import *
 import cv2, time
 HERE = os.path.dirname(os.path.abspath(__file__)) + "/"; OUT = os.environ.get("OUT", HERE + "build/"); os.makedirs(OUT, exist_ok=True)
 B = Body(HERE + "source/HairSample_Female.glb"); J = B.j; BN = B.bones
-POSE = dict(move=(-.05, 0, -.20), hips=(0, 6, -24), spine=(0, 4, 4), chest=(0, 5, -10), neck=(0, -14, 0), head=(-4, -24, -6), shaft=((-.02, -.16, .87), (1, .10, .20)), gripR=-.17, grip=.32,
-            elbowR=(-.9, -.7, .15), elbow=(.25, .8, -.8), foot=(.40, .17, .115), footR=(-.52, -.13, .155), step=(-6, 0, 0), stepR=(-50, 26, -26), knee=(1, .16, 0), kneeR=(1, -.62, .1))
-M = solve(J, POSE); PIECES = []
+M = {b: np.eye(4) for b in BN}; PIECES = []   # everything is built in the rest pose; game.py puts it on a skeleton
+CH = {}   # hanging parts: chain name -> (parent bone, joints), filled in by wear.py and hair.py
 def rgb(h): return lin(h)
 def put(name, v, f, mat, W=None, bone=None, n=None, uv=None, rest=None, posed=False, sub=0, solid=0):
     """Pose a rest-space mesh and hand it to Blender. `rest` keeps textures stuck to the cloth."""
     v = np.asarray(v, float)
-    if not posed:
-        if bone: q = xf(M[bone], v)
-        else: q = skinned(v, B.weigh(v) if W is None else W, M, BN)
-    else: q = v
-    o = obj((q, f), mat, name=name); me = o.data; a = me.attributes.new("rest", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", np.asarray(v if rest is None else rest, np.float32).ravel())
+    if not posed and W is None and not bone: W = B.weigh(v)
+    q = v; o = obj((q, f), mat, name=name); me = o.data; a = me.attributes.new("rest", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", np.asarray(v if rest is None else rest, np.float32).ravel())
     if uv is not None:
         l = me.uv_layers.new(name="UV"); li = np.empty(len(me.loops), int); me.loops.foreach_get("vertex_index", li); l.data.foreach_set("uv", (uv[li] if isinstance(uv, np.ndarray) else np.concatenate(uv)).astype(np.float32).ravel())
     if solid: s = o.modifiers.new("t", "SOLIDIFY"); s.thickness = solid; s.offset = 0
     if sub: s = o.modifiers.new("s", "SUBSURF"); s.levels = s.render_levels = sub
+    if bone: g = o.vertex_groups.new(name=bone); g.add(range(len(v)), 1., "REPLACE")
+    elif isinstance(W, dict): [vgroup(o, k, w) for k, w in W.items()]
+    elif W is not None: [vgroup(o, k, W[:, i]) for i, k in enumerate(BN)]
     PIECES.append(o); return o
+def vgroup(o, name, w):
+    if w.max() > .004:
+        g = o.vertex_groups.new(name=name); r = np.round(w, 3)
+        for x in np.unique(r[r > .003]): g.add(np.nonzero(r == x)[0].tolist(), float(x), "REPLACE")
 # ------------------------------------------------------------------ materials
 def material(name, col, rough=.75, metal=0., weave=0., grain=0., wear=None, vary=.16, dirt=.5, img=None, alpha=False, spec=.3, streak=False, emit=0., tint=None, bump=.4, scale=1.):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; N, L = t.nodes, t.links; b = [n for n in N if n.type == "BSDF_PRINCIPLED"][0]
@@ -129,6 +132,6 @@ def simulate(sheets, colliders, frames=46, wind=(0, 0, 0)):
 def cloth(name, G, img, nu, nv, W=None, bone=None):
     """Control grid in rest space -> posed sheet with a painted texture."""
     v, f = sheet(G, nu, nv); uv = np.c_[np.tile(np.linspace(0, 1, nv), nu), np.repeat(np.linspace(1, 0, nu), nv)]
-    m = material(name, "#ffffff", .85, img=img, weave=.35, vary=.22, dirt=.6); m.use_backface_culling = False
+    m = material(name, "#ffffff", .85, img=img, weave=.35, vary=.22, dirt=.15 if name == "cape" else .5); m.use_backface_culling = False
     return put(name, v, f, m, W=None if W is None else W(v), bone=bone, uv=uv)
-exec(open(HERE + "wear.py").read()); exec(open(HERE + "hair.py").read()); bpy.ops.wm.save_as_mainfile(filepath=OUT + "mira.blend", compress=True); np.savez(OUT + "pose.npz", **{k: v for k, v in M.items()})
+exec(open(HERE + "wear.py").read()); exec(open(HERE + "hair.py").read()); bpy.ops.wm.save_as_mainfile(filepath=OUT + "mira.blend", compress=True); pickle.dump(dict(j=J, chains=CH, bones=BN, keys=B.keys), open(OUT + "rig.pkl", "wb"))

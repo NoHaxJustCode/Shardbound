@@ -1,12 +1,14 @@
 """A posed character built on the CC0 pixiv 'HairSample' body. Metres; faces +X, left +Y, up +Z. Everything is skinned in numpy, so any pose or cloth step gives plain meshes."""
 from kit import *
+import json, struct
 from scipy.spatial import cKDTree
+from scipy.spatial.transform import Rotation, Slerp
 from scipy.ndimage import gaussian_filter, map_coordinates
-VRM = {"J_Bip_C_Hips": "hips", "J_Bip_C_Spine": "spine", "J_Bip_C_Chest": "chest", "J_Bip_C_UpperChest": "chest", "J_Bip_C_Neck": "neck", "J_Bip_C_Head": "head", "J_Adj_L_FaceEye": "head", "J_Adj_R_FaceEye": "head"}
+VRM = {"J_Bip_C_Hips": "hips", "J_Bip_C_Spine": "spine", "J_Bip_C_Chest": "chest", "J_Bip_C_UpperChest": "chest2", "J_Bip_C_Neck": "neck", "J_Bip_C_Head": "head", "J_Adj_L_FaceEye": "head", "J_Adj_R_FaceEye": "head"}
 FING = ["Thumb", "Index", "Middle", "Ring", "Little"]
 for s, r in (("L", ""), ("R", "R")):
-    VRM.update({f"J_Bip_{s}_Shoulder": "chest", f"J_Bip_{s}_UpperArm": "arm" + r, f"J_Bip_{s}_LowerArm": "fore" + r, f"J_Bip_{s}_Hand": "hand" + r, f"J_Bip_{s}_UpperLeg": "thigh" + r, f"J_Bip_{s}_LowerLeg": "shin" + r, f"J_Bip_{s}_Foot": "foot" + r, f"J_Bip_{s}_ToeBase": "toe" + r,
-                f"J_Sec_{s}_Bust1": "chest", f"J_Sec_{s}_Bust2": "chest", f"J_Sec_{s}_LowerSleeve": "fore" + r, f"J_Sec_{s}_TipSleeve": "hand" + r})
+    VRM.update({f"J_Bip_{s}_Shoulder": "clav" + r, f"J_Bip_{s}_UpperArm": "arm" + r, f"J_Bip_{s}_LowerArm": "fore" + r, f"J_Bip_{s}_Hand": "hand" + r, f"J_Bip_{s}_UpperLeg": "thigh" + r, f"J_Bip_{s}_LowerLeg": "shin" + r, f"J_Bip_{s}_Foot": "foot" + r, f"J_Bip_{s}_ToeBase": "toe" + r,
+                f"J_Sec_{s}_Bust1": "chest2", f"J_Sec_{s}_Bust2": "chest2", f"J_Sec_{s}_LowerSleeve": "fore" + r, f"J_Sec_{s}_TipSleeve": "hand" + r})
     for f in FING:
         for i in (1, 2, 3): VRM[f"J_Bip_{s}_{f}{i}"] = f"{f}{i}{r}"
 def vnorm(v, f):
@@ -19,30 +21,33 @@ def vnorm(v, f):
         for i in range(k): np.add.at(n, q[:, i], c)
     return unit(n)
 class Body:
-    def __init__(s, path, head=.94):
+    def __init__(s, path, head=.90):
         bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=path)
         rot = lambda v: np.c_[v[:, 1], -v[:, 0], v[:, 2]]
         arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]; s.J = {}
         for b in arm.data.bones: s.J[b.name] = rot(np.array([b.head_local]))[0]
-        s.m = {}
+        s.m = {}; raw = open(path, "rb").read(); js = json.loads(raw[20:20 + struct.unpack("<I", raw[12:16])[0]]); s.keys = next(p["extras"]["targetNames"] for m in js["meshes"] for p in m["primitives"] if p.get("extras", {}).get("targetNames"))
         for name in ("Body", "Face"):
             o = bpy.data.objects[name]; me = o.data; V = rot(np.array([v.co for v in me.vertices])); g = {x.index: x.name for x in o.vertex_groups}
             W = [{} for _ in V]
             for i, v in enumerate(me.vertices):
-                for e in v.groups: b = VRM.get(g[e.group], "hips" if "Skirt" in g[e.group] else "chest"); W[i][b] = W[i].get(b, 0) + e.weight
+                for e in v.groups: b = VRM.get(g[e.group], "hips" if "Skirt" in g[e.group] else "chest2"); W[i][b] = W[i].get(b, 0) + e.weight
             uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 2); mi = [m.name for m in me.materials]
+            sk = me.shape_keys; SK = [rot(np.array([q.co for q in b.data])) for b in sk.key_blocks][1:] if sk else []
             for k, mn in enumerate(mi):
                 if "CLOTH" in mn: continue
                 P = [p for p in me.polygons if p.material_index == k]; idx = sorted({i for p in P for i in p.vertices}); re = {j: i for i, j in enumerate(idx)}
-                s.m[mn] = dict(v=V[idx], f=[tuple(re[i] for i in p.vertices) for p in P], w=[W[i] for i in idx], uv=[uv[list(p.loop_indices)] for p in P], img=[n.image for n in me.materials[k].node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.outputs[0].links][0])
+                s.m[mn] = dict(shapes=[q[idx] for q in SK], v=V[idx], f=[tuple(re[i] for i in p.vertices) for p in P], w=[W[i] for i in idx], uv=[uv[list(p.loop_indices)] for p in P], img=[n.image for n in me.materials[k].node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.outputs[0].links][0])
         for o in list(bpy.data.objects): bpy.data.objects.remove(o)
         c = s.J["J_Bip_C_Head"] + A(0, 0, .0)
-        for m in s.m.values():   # slightly smaller head for an older, more heroic build
-            k = np.array([w.get("head", 0) for w in m["w"]])[:, None]; m["v"] = m["v"] * (1 - k) + (c + (m["v"] - c) * head) * k
+        def warp(v):   # calmer, narrower eyes for a grown fighter; the same bend for skin, lashes and every expression
+            w = np.exp(-(((np.abs(v[:, 1]) - .040) / .034) ** 2 + ((v[:, 2] - 1.482) / .030) ** 2) ** 2) * (v[:, 0] > .03); v = v.copy(); v[:, 2] += (1.476 - v[:, 2]) * .13 * w; return v
+        for q, m in s.m.items():   # smaller head for an adult, heroic build
+            k = np.array([w.get("head", 0) for w in m["w"]])[:, None]; fit = lambda v: (lambda u: u * (1 - k) + (c + (u - c) * head) * k)(warp(v) if m["shapes"] else v); m["v"], m["shapes"] = fit(m["v"]), [fit(q) for q in m["shapes"]]
         J = s.J; g = lambda n: J["J_Bip_" + n]
-        s.j = dict(hips=g("C_Hips"), spine=g("C_Spine"), chest=g("C_Chest"), neck=g("C_Neck"), head=g("C_Head"))
+        s.j = dict(hips=g("C_Hips"), spine=g("C_Spine"), chest=g("C_Chest"), chest2=g("C_UpperChest"), neck=g("C_Neck"), head=g("C_Head"))
         for a, r in (("L", ""), ("R", "R")):
-            s.j.update({"sho" + r: g(a + "_UpperArm"), "elb" + r: g(a + "_LowerArm"), "wri" + r: g(a + "_Hand"), "hip" + r: g(a + "_UpperLeg"), "kne" + r: g(a + "_LowerLeg"), "ank" + r: g(a + "_Foot"), "toe" + r: g(a + "_ToeBase")})
+            s.j.update({"clav" + r: g(a + "_Shoulder"), "sho" + r: g(a + "_UpperArm"), "elb" + r: g(a + "_LowerArm"), "wri" + r: g(a + "_Hand"), "hip" + r: g(a + "_UpperLeg"), "kne" + r: g(a + "_LowerLeg"), "ank" + r: g(a + "_Foot"), "toe" + r: g(a + "_ToeBase")})
             for f in FING:
                 for i in (1, 2, 3): s.j[f"{f}{i}{r}"] = g(f"{a}_{f}{i}")
         # Dense surface samples: weights and distance for everything that is worn.
@@ -71,11 +76,14 @@ class Body:
         P, d = s.field(lo, hi, res, blur); f = fn(P, d); v, q, _, _ = marching_cubes(f.astype(np.float32), 0, spacing=(res,) * 3); g = np.stack(np.gradient(f, res), -1)
         n = unit(np.stack([map_coordinates(g[..., i], (v / res).T, order=1) for i in range(3)], 1)); return v + np.asarray(lo), [tuple(x) for x in q.tolist()], n
     def weigh(s, v, k=6, only=None):
-        """Skin weights for worn points; `only` limits which bones may pull on them."""
-        key = tuple(only) if only else None; s.wt = getattr(s, "wt", {})
-        if key not in s.wt:
-            W = s.W * (np.array([b in only for b in s.bones]) if only else 1); g = np.nonzero(W.sum(1) > .35)[0]; s.wt[key] = W[g] / W[g].sum(1, keepdims=True), cKDTree(s.skin["v"][g])
-        W, t = s.wt[key]; d, i = t.query(v, k=k); w = 1 / (d + .004) ** 2; W = (W[i] * w[..., None]).sum(1); return W / W.sum(1, keepdims=True)
+        """Skin weights for worn points; `only` limits which bones may pull on them. Below the hips each leg keeps to itself."""
+        only = None if not only else tuple(only) + (("chest2", "clav", "clavR") if "chest" in only else ()); s.wt = getattr(s, "wt", {}); out = np.zeros((len(v), len(s.bones))); low = v[:, 2] < .80
+        for side, pick in ((0, ~low), (1, low & (v[:, 1] >= 0)), (-1, low & (v[:, 1] < 0))):
+            if not pick.any(): continue
+            if (only, side) not in s.wt:
+                W = s.W * (np.array([b in only for b in s.bones]) if only else 1); y = s.skin["v"][:, 1]; g = np.nonzero((W.sum(1) > .35) & ((y * side > .001) if side else True))[0]; s.wt[only, side] = W[g] / W[g].sum(1, keepdims=True), cKDTree(s.skin["v"][g])
+            W, t = s.wt[only, side]; d, i = t.query(v[pick], k=k); w = 1 / (d + .004) ** 2; W = (W[i] * w[..., None]).sum(1); out[pick] = W / W.sum(1, keepdims=True)
+        return out
 def euler(r): return R("z", r[2]) @ R("y", r[1]) @ R("x", r[0])
 def turn(pivot, r): return T(*pivot) @ euler(r) @ T(*-np.asarray(pivot))
 def seg(a0, b0, a1, b1, s0, s1): return frame(a1, np.asarray(b1) - a1, s1) @ np.linalg.inv(frame(a0, np.asarray(b0) - a0, s0))
@@ -83,23 +91,25 @@ PALM = .078, .020   # along the fingers, out of the palm
 def solve(J, p):
     """Pose -> matrix per bone. `shaft` = (point, direction); `grip`/`gripR` = distance along it of each hand."""
     M = {}; g = lambda k, d=(0, 0, 0): p.get(k, d); X = A(1, 0, 0)
-    M["hips"] = T(*g("move")) @ turn(J["hips"], g("hips")); M["spine"] = M["hips"] @ turn(J["spine"], g("spine")); M["chest"] = M["spine"] @ turn(J["chest"], g("chest")); M["neck"] = M["chest"] @ turn(J["neck"], g("neck")); M["head"] = M["neck"] @ turn(J["head"], g("head"))
-    s0, sd = np.asarray(p["shaft"][0], float), unit(A(*p["shaft"][1]))
+    M["hips"] = T(*g("move")) @ turn(J["hips"], g("hips")); M["spine"] = M["hips"] @ turn(J["spine"], g("spine")); M["chest"] = M["spine"] @ turn(J["chest"], g("chest")); M["chest2"] = M["chest"] @ turn(J["chest2"], g("chest2")); M["neck"] = M["chest2"] @ turn(J["neck"], g("neck")); M["head"] = M["neck"] @ turn(J["head"], g("head"))
+    s0, sd = np.asarray(g("shaft", ((0, 0, 0), X))[0], float), unit(A(*g("shaft", ((0, 0, 0), X))[1]))
     for r, s in (("", 1), ("R", -1)):
-        a, e0, w0 = J["sho" + r], J["elb" + r], J["wri" + r]; L1, L2 = np.linalg.norm(e0 - a), np.linalg.norm(w0 - e0); a1 = xf(M["chest"], a + A(*g("shrug" + r)))
-        tgt = s0 + sd * p["grip" + r] if "grip" + r in p else None; w = A(*p["hand" + r]) if tgt is None else tgt.copy(); f = unit(w - a1)
-        for _ in range(8):
-            if tgt is not None: palm = unit(np.cross(f, sd)) * s; w = tgt - f * PALM[0] - palm * PALM[1]
+        a, e0, w0 = J["sho" + r], J["elb" + r], J["wri" + r]; L1, L2 = np.linalg.norm(e0 - a), np.linalg.norm(w0 - e0); M["clav" + r] = M["chest2"] @ turn(J["clav" + r], g("shrug" + r)); a1 = xf(M["clav" + r], a)
+        tgt = s0 + sd * p["grip" + r] if "grip" + r in p else None; hold = g("hold" + r, 1. if tgt is not None else 0.); free = A(*g("hand" + r, tuple(w0))); w = free if tgt is None else tgt.copy(); f = unit(w - a1)
+        for _ in range(8):   # hold: 1 grips the shaft, 0 is a free hand, between is reaching for it
+            if tgt is not None: palm = unit(np.cross(f, sd)) * s; w = free * (1 - hold) + (tgt - f * PALM[0] - palm * PALM[1]) * hold
             e, w1 = ik(a1, w, L1, L2, g("elbow" + r, (-.5, s * .7, -.7))); f = unit(.75 * unit(w1 - e) + .25 * f)
-        w = w1; q = unit(np.cross(e0 - a, X)); n = np.cross(e - a1, w - e); n = unit(n)
-        M["arm" + r] = seg(a, e0, a1, e, q, n); M["fore" + r] = seg(e0, w0, e, w, q, n)
-        G = frame(w0, X, A(0, s, 0)); M["hand" + r] = (frame(w, sd, f) if tgt is not None else M["fore" + r] @ G) @ np.linalg.inv(G)
+        w = w1; q = unit(np.cross(e0 - a, X)); n = unit(np.cross(e - a1, w - e))
+        M["arm" + r] = seg(a, e0, a1, e, q, n); M["fore" + r] = seg(e0, w0, e, w, q, n); H = M["fore" + r]
+        if tgt is not None and hold > 0:
+            G = frame(w0, X, A(0, s, 0)); K = frame(w, sd, f) @ np.linalg.inv(G); sl = Slerp([0, 1], Rotation.from_matrix([H[:3, :3], K[:3, :3]])); H = np.eye(4); H[:3, :3] = sl(hold).as_matrix(); H[:3, 3] = w - H[:3, :3] @ w0
+        M["hand" + r] = H
         curl = g("curl" + r, (62, 84, 58)); 
         for i, fn in enumerate(FING[1:]):
             P = M["hand" + r]
             for k in (1, 2, 3): P = P @ turn(J[f"{fn}{k}{r}"], (-s * (curl[k - 1] + i * 3), 0, 0)); M[f"{fn}{k}{r}"] = P
         P = M["hand" + r]
-        for k, an in ((1, (-s * 38, 42, s * 10)), (2, (-s * 10, 10, s * 28)), (3, (0, 5, s * 34))): P = P @ turn(J[f"Thumb{k}{r}"], an); M[f"Thumb{k}{r}"] = P
+        for k, an in ((1, (-s * 38, 42, s * 10)), (2, (-s * 10, 10, s * 28)), (3, (0, 5, s * 34))): P = P @ turn(J[f"Thumb{k}{r}"], np.array(an) * g("thumb" + r, 1.)); M[f"Thumb{k}{r}"] = P
         h, k0, f0, t0 = J["hip" + r], J["kne" + r], J["ank" + r], J["toe" + r]; h1 = xf(M["hips"], h); pole = A(*g("knee" + r, (1, s * .1, 0)))
         k1, f1 = ik(h1, A(*g("foot" + r, tuple(f0))), np.linalg.norm(k0 - h), np.linalg.norm(f0 - k0), pole); q = A(0, -1, 0); sd2 = unit(np.cross(unit(f1 - h1), pole)); 
         M["thigh" + r] = seg(h, k0, h1, k1, unit(np.cross(k0 - h, X)), sd2); M["shin" + r] = seg(k0, f0, k1, f1, unit(np.cross(f0 - k0, X)), sd2)
