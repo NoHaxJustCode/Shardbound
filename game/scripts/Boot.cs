@@ -31,6 +31,10 @@ public partial class Boot : Node2D
 
         var lost = _player.GetNode<Vitals>("Vitals").IsDead;
         var won = _brute.GetNode<Vitals>("Vitals").IsDead;
+        // A lance still in flight must not turn a defeat into a double knockout.
+        if (lost)
+            ClearProjectiles();
+
         _outcome.Visible = lost || won;
         _outcome.Text = lost ? "Defeated. Press Enter to try again." : "Victory. Press Enter to fight again.";
     }
@@ -41,11 +45,16 @@ public partial class Boot : Node2D
             Restart();
     }
 
-    /// <summary>Puts both fighters back with full health and no leftover orders or projectiles.</summary>
-    public void Restart()
+    private void ClearProjectiles()
     {
         foreach (var projectile in GetTree().GetNodesInGroup("projectiles"))
             projectile.QueueFree();
+    }
+
+    /// <summary>Puts both fighters back with full health and no leftover orders or projectiles.</summary>
+    public void Restart()
+    {
+        ClearProjectiles();
 
         _player.Position = _playerStart;
         _brute.Position = _bruteStart;

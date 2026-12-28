@@ -231,8 +231,8 @@ public partial class Player : CharacterBody2D
         if (CombatRules.Use(_vitals.Actor, Dodge) != ActionResult.Ok)
             return;
 
+        // A still-held move button keeps steering after the dodge; only the current orders are dropped.
         _attackTarget = null;
-        _steering.Cancel();
         Stop();
         _dodgeDirection = direction;
         _dodgeLeft = DodgeSeconds;

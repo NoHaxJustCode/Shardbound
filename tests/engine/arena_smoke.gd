@@ -79,6 +79,17 @@ func _run() -> void:
 	await wait(0.3)
 	check("dodge does not pass through walls", p.position.x <= 560.5, "x %.1f" % p.position.x)
 
+	await restart_at(Vector2(600, 900), Vector2(1600, 900), false)
+	var s := screen_of(p.position) + Vector2(250, 0)
+	hold(s)
+	await wait(0.3)
+	press(KEY_SPACE)
+	await wait(0.5)
+	var after_dodge := p.position.x
+	await wait(0.5)
+	check("held button keeps steering after a dodge", p.position.x > after_dodge + 100, "x %.0f then %.0f" % [after_dodge, p.position.x])
+	button(false, s)
+
 	# Enemy warning and strike.
 	await restart_at(Vector2(900, 900), Vector2(1150, 900), true)
 	var telegraph: Node2D = n.get_node("Telegraph")

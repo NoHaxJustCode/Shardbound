@@ -59,6 +59,8 @@ public partial class Brute : Node2D
             // The spot is fixed when the warning appears, so moving away works.
             SlamCenter = _target.GlobalPosition;
             _telegraph.GlobalPosition = SlamCenter;
+            // Otherwise the warning would visibly slide over from the previous spot.
+            _telegraph.ResetPhysicsInterpolation();
         }
         else if (order == EnemyOrder.Strike && CombatRules.Use(_vitals.Actor, Slam) == ActionResult.Ok
                  && _target.GlobalPosition.DistanceTo(SlamCenter) <= SlamRadius)
