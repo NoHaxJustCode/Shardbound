@@ -93,10 +93,10 @@ def cobbles(n=130):
     return shade.astype(np.float32), ink
 
 
-def plaster():
+def plaster(patches=4):
     shade = 1 + (tnoise(256, 4) - .5) * .22 + (tnoise(64, 5) - .5) * .12 + (tnoise(4, 6) - .5) * .09
     ink = np.zeros((N, N), np.uint8)
-    for _ in range(4):  # patches where the bricks show
+    for _ in range(patches):  # patches where the bricks show
         c = rng.uniform(0, N, 2); t = np.linspace(0, 6.3, 18)
         r = rng.uniform(60, 120); blob = c + np.c_[np.cos(t) * r * 1.4, np.sin(t) * r] * rng.uniform(.6, 1.2, (18, 1))
         blob[-1] = blob[0]

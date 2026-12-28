@@ -6,7 +6,7 @@ import os, sys, math
 import numpy as np, bpy, cv2
 from PIL import Image
 from mathutils import Matrix, Vector
-import kit as K, arena, town, guardian
+import kit as K, arena, town, guardian, drawn, dress
 from kit import rng, rot
 
 FLAT = {"ivy": "M_Leaf", "blade": "M_LeafLight", "dark": "M_LeafDark", "lit": "M_LampGlow", "crystal": "M_CrystalGlow", "amber": "M_Amber", "eye": "M_Eye"}
@@ -109,25 +109,10 @@ def export(path, objs, **kw):
 
 
 # ------------------------------------------------------------ shared tiling textures
-# slot: (scan, four tones dark to light, metres per repeat, grain follows the longest edge, relief strength)
+# The textures themselves are drawn by drawn.py. slot: (metres per repeat, grain follows the longest edge)
 TILES = {
-    "Plaster": ("painted_plaster_wall", ("#c2a883", "#dcc79f", "#ecdab4", "#f8eccc"), 2.4, False, 2.0),
-    "Plank": ("rough_wood", ("#54371f", "#7d5835", "#9f764b", "#c59c6c"), 1.2, True, 2.0),
-    "Timber": ("rough_wood", ("#33201a", "#4f3424", "#6d4a31", "#916a48"), 1.0, True, 2.2),
-    "TealWood": ("rough_wood", ("#173f46", "#266068", "#3b8488", "#66aaa2"), 1.0, True, 1.8),
-    "Stone": ("rock_boulder_dry", ("#65636f", "#8d898f", "#b3aba4", "#dbd0bb"), 1.4, False, 2.2),
-    "StoneTrim": ("rock_boulder_dry", ("#7a7780", "#a39d9c", "#c7beb0", "#e8decb"), 1.2, False, 1.8),
-    "Cobble": ("rock_boulder_dry", ("#6b6570", "#928a8a", "#b2a794", "#d6c8ab"), 1.1, False, 2.4),
-    "Shingle": ("seaside_rock", ("#70292a", "#9d4238", "#bf5f44", "#db825a"), 0.9, False, 2.0),
-    "ClothRed": ("rough_linen", ("#6a2130", "#8f303a", "#aa4446", "#c4625a"), 0.7, False, 1.6),
-    "ClothTeal": ("rough_linen", ("#17555c", "#217176", "#30908f", "#55b0a8"), 0.7, False, 1.6),
-    "ClothCream": ("rough_linen", ("#c3ab7c", "#dcc799", "#ecdcb4", "#f8eed2"), 0.7, False, 1.6),
-    "ClothSheet": ("rough_linen", ("#c6c2ba", "#dbd7ce", "#eae6dd", "#f8f5ee"), 0.7, False, 1.6),
-    "Grass": ("leafy_grass", ("#415c29", "#5d7a33", "#7f9a41", "#a9b856"), 3.0, False, 1.5),
+    "Plaster": (3.8, False), "Plank": (1.2, True), "Timber": (1.0, True), "TealWood": (1.0, True), "Stone": (1.4, False), "StoneTrim": (1.2, False), "Cobble": (1.1, False), "Shingle": (0.9, False), "ClothRed": (0.7, False), "ClothTeal": (0.7, False), "ClothCream": (0.7, False), "ClothSheet": (0.7, False), "Grass": (3.0, False),
 }
-PLAIN = {"Iron": "#2c2b33", "Glass": "#35506e", "Clay": "#b06a44", "Straw": "#d9b463", "Goat": "#e9e2d2", "Horn": "#6b5a48",
-         "Bread": "#d08a3c", "Apple": "#c43b2e", "Cabbage": "#8cae4a", "Ink": "#1a1410", "Petal": "#fffbe8", "Gold": "#d9a441",
-         "Leaf": "#578534", "LeafLight": "#86a63e", "LeafDark": "#355e3b"}
 SLOT = {"plaster": "Plaster", "plank": "Plank", "wood": "Plank", "timber": "Timber", "tealwood": "TealWood", "wall": "Stone", "floor": "Stone",
         "ring": "Stone", "trim": "StoneTrim", "cobble": "Cobble", "shingle": "Shingle", "red2": "ClothRed", "cloth": "ClothRed",
         "teal": "ClothTeal", "cream": "ClothCream", "sheet": "ClothSheet", "mossground": "Grass", "iron": "Iron", "glass": "Glass",
@@ -136,30 +121,8 @@ SLOT = {"plaster": "Plaster", "plank": "Plank", "wood": "Plank", "timber": "Timb
 GLOWSLOT = {"lit": "M_LampGlow", "crystal": "M_CrystalGlow"}
 
 
-def hexbgr(h):
-    return [int(h[i:i + 2], 16) for i in (5, 3, 1)]
-
-
 def textures(out):
-    for slot, (scan, tones, _, _, relief) in TILES.items():
-        g = cv2.cvtColor(cv2.resize(cv2.imread(f"{K.TEX}/{scan}_diff.jpg"), (1024, 1024), interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2GRAY)
-        wrap = lambda im, n: cv2.copyMakeBorder(im, n, n, n, n, cv2.BORDER_WRAP)
-        g = g.astype(np.float32)
-        g = g - cv2.GaussianBlur(wrap(g, 256), (0, 0), 90)[256:-256, 256:-256]  # no large blotches that would show the repeat
-        g = np.clip(.5 + g / (g.std() + 1e-3) * .17, 0, 1)
-        soft = cv2.cvtColor(wrap((g * 255).astype(np.uint8), 32), cv2.COLOR_GRAY2BGR)
-        soft = cv2.medianBlur(cv2.pyrMeanShiftFiltering(soft, 8, 22), 5)[32:-32, 32:-32, 0] / 255.0
-        t = soft * .65 + g * .35
-        stops = np.array([hexbgr(c) for c in tones], np.float32)
-        col = np.dstack([np.interp(t, [.15, .4, .6, .85], stops[:, c]) for c in range(3)]).astype(np.uint8)
-        Image.fromarray(col[..., ::-1]).quantize(256, method=Image.Quantize.MEDIANCUT).save(f"{out}/T_{slot}_D.png", optimize=True)
-        n = cv2.resize(cv2.imread(f"{K.TEX}/{scan}_nor_gl.jpg"), (1024, 1024), interpolation=cv2.INTER_AREA)[..., ::-1].astype(np.float32) / 127.5 - 1
-        n[..., :2] *= relief; n[..., 1] *= -1  # Unreal reads green downwards
-        n /= np.linalg.norm(n, axis=2, keepdims=True)
-        n = ((n * .5 + .5) * 255 + .5).astype(np.uint8) & 0xFC
-        Image.fromarray(n).save(f"{out}/T_{slot}_N.png", optimize=True)
-    for slot, c in PLAIN.items():
-        Image.new("RGB", (32, 32), c).save(f"{out}/T_{slot}_D.png")
+    drawn.textures(out, set(TILES))
 
 
 def slot_material(out, name):
@@ -182,7 +145,7 @@ def slot_material(out, name):
 def unwrap(o, slot):
     """UVs measured in metres, so every surface is equally sharp whatever its size."""
     me = o.data
-    tile, grain = (TILES[slot][2], TILES[slot][3]) if slot in TILES else (1.0, False)
+    tile, grain = TILES[slot] if slot in TILES else (1.0, False)
     co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
     uv = np.zeros((len(me.loops), 2), np.float32)
     for p in me.polygons:
@@ -221,7 +184,8 @@ def paving(M, P):
             w = min(rng.uniform(.34, .62), 2 - x)
             if 2 - x - w < .2: w = 2 - x
             c = np.array([x + w / 2, y + h / 2]); a = np.linspace(0, 2 * math.pi, 9)[:-1] + .39
-            ring = c + np.c_[np.cos(a) * w * .56, np.sin(a) * h * .56] * rng.uniform(.93, 1.06, (8, 1))
+            a = a + rng.uniform(-.25, .25, 8)
+            ring = c + np.c_[np.cos(a) * w * .58, np.sin(a) * h * .58] * rng.uniform(.82, 1.12, (8, 1))
             arena.slab(S, Polygon(ring).intersection(box(x + .006, y + .006, x + w - .006, y + h - .006)), rng.normal(0, .004), .008, .01)
             x += w
         y += h
@@ -575,6 +539,7 @@ def build(name, out):
         for part, fn in (("House_Shell", shell), ("House_Roof", None), ("House_Interior", interior)):
             K.reset(); M = mats(); P = town.Parts(); S = Solid(P)
             fn(M, P, S) if fn else roof(M, P)
+            if fn is shell: dress.shell(M, P, S)
             P.build(M, smooth=("bread", "clay", "cream", "apple", "green"))
             o = combine(part, out)
             if part == "House_Shell": shell_collision(o.name, S)
@@ -584,7 +549,9 @@ def build(name, out):
         return
     K.reset(); M = mats(); P = town.Parts()
     fn, cols = PROPS[name]
-    fn(M, P); P.build(M, smooth=("bread", "apple", "green", "goat", "horn", "clay", "dark_eye", "moss"))
+    fn(M, P)
+    if name in dress.PIECES: dress.PIECES[name](M, P)
+    P.build(M, smooth=("bread", "apple", "green", "goat", "horn", "clay", "dark_eye", "moss"))
     o = combine(name, out)
     for c, s in cols: ucx(o.name, boxv(c, s), BOXF)
     export(f"{out}/{o.name}.fbx", [o] + [u for u in bpy.context.scene.objects if u.name.startswith("UCX_")])
@@ -644,5 +611,5 @@ def golem(out):
 if __name__ == "__main__":
     out = os.path.abspath(sys.argv[1]); os.makedirs(out, exist_ok=True)
     for name in sys.argv[2:]:
-        textures(out) if name == "Textures" else golem(out) if name == "Guardian" else build(name, out)
+        textures(out) if name == "Textures" else (golem(out), drawn.repaint(f"{out}/T_Guardian_D.png")) if name == "Guardian" else build(name, out)
         print("DONE", name, flush=True)
