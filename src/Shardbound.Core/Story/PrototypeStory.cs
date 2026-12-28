@@ -62,7 +62,7 @@ public static class PrototypeStory
     {
         "The market", "The gateway", "The guardian", "Teacher", "Children", "A woman's voice",
         "Tamsin", "Old ledger", "Cael", "Mira", "The wild gate", "Ilse", "The envoy",
-    }.Union(BrokenStories.Speakers).Union(LastChapters.Speakers).Union(SideStories.Speakers).ToHashSet();
+    }.Union(BrokenStories.Speakers).Union(LastChapters.Speakers).Union(SideStories.Speakers).Union(FirstDay.Speakers).ToHashSet();
 
     /// <summary>What differs between the two playable tellings. Origin "a" is Mira, "b" is Cael.</summary>
     private sealed record Voicing(
