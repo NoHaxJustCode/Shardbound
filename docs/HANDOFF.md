@@ -62,7 +62,7 @@ World art: draft 3D models, a town-corner render and their source are in [art3d]
 
 **Owner's reaction, 2026-12-28 19:14 UTC:** "Much better", sent right after seeing the new Lancer and the town-corner render. We read this as approval of the **direction** of both, **not** of finished art.
 
-The cutscene work stopped on a usage limit before reporting. Voice options and the cutscene plan are in [design/cutscenes-and-voices.md](design/cutscenes-and-voices.md): **no cutscene code exists yet**, the owner picked Cael's voice (cael-1), and Mira's is still open (the first takes sounded too childish; three adult takes are waiting for a pick). The script to build from is [story/first-day.md](story/first-day.md).
+The cutscene work stopped on a usage limit before reporting. Voice options and the cutscene plan are in [design/cutscenes-and-voices.md](design/cutscenes-and-voices.md): **no cutscene code exists yet**, the owner picked both voices (Mira: mira-5, Cael: cael-1); `tools/voices/voices.py` makes new lines from their reference clips. The script to build from is [story/first-day.md](story/first-day.md).
 
 ## Unmerged branches
 
