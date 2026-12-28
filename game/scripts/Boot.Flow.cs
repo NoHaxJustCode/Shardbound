@@ -20,12 +20,14 @@ public partial class Boot
     /// <summary>True in town, once, after the first victory over the Warden. <see cref="EndingShown"/> settles it.</summary>
     public bool EndingDue => _zone == Zone.Town && MainRoad.EndingDue(Story);
 
+    public (string Title, string Text) EndingWords => MainRoad.EndingWords(Story);
+
     public void EndingShown()
     {
         if (!EndingDue)
             return;
 
-        Reached(MainRoad.EndingSeen);
+        MainRoad.EndingShown(Story);
         Save();
     }
 
