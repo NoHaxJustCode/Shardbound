@@ -1,5 +1,6 @@
 """The street rebuilt from simple solids, with the Lancer, rendered as passes: what each point is (role), its light,
-depth, facing and height.    python geo.py <town|dream|slant> <out_dir> [width]
+depth, facing and height.    python geo.py <town|dream|slant|day|face> <out_dir> [width]
+"day" is the town with its doors, shutters, plants and belongings; "face" is that with the camera close on the Lancer.
 """
 import sys, os, math
 import numpy as np, bpy
@@ -10,7 +11,7 @@ kind, out = sys.argv[1], sys.argv[2]; width = int(sys.argv[3]) if len(sys.argv) 
 os.makedirs(out, exist_ok=True)
 rng = np.random.default_rng(5)
 ROLES = ["sky", "ground", "ground2", "wall", "wall2", "wall3", "roof", "trim", "hole", "accent", "stair", "leaf", "trunk",
-         "glow", "stone", "crystal", "far", "hskin", "hhair", "hcloth", "hgear", "hspear", "path"]
+         "glow", "stone", "crystal", "far", "hskin", "hhair", "hcloth", "hgear", "hspear", "path", "wood", "frame", "shutter", "flower", "linen", "metal", "pot", "sack"]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 soups = {}
@@ -105,6 +106,7 @@ def windows(face, at, us, z, w, into, lit=False, lean=0.0):
 
 def round_tree(x, y, h=2.2, r=.8):
     prism("trunk", x, y, 0, h, .12, .08, 8)
+    if rich: return
     dome("leaf", x, y, h + r * .7, r, 16); 
     for i in range(7):
         a, b = -i / 7 * math.pi / 2, -(i + 1) / 7 * math.pi / 2
@@ -112,7 +114,8 @@ def round_tree(x, y, h=2.2, r=.8):
 
 
 def cone_tree(x, y, h=3.0):
-    prism("trunk", x, y, 0, .5, .1, .1, 6); prism("leaf", x, y, .45, h, .65, 0, 7, 0)
+    prism("trunk", x, y, 0, .5, .1, .1, 6)
+    if not rich: prism("leaf", x, y, .45, h, .65, 0, 7, 0)
 
 
 def lamp(x, y):
@@ -133,6 +136,7 @@ def guardian(x, y, s=1.0):
 
 # ------------------------------------------------------------ the street
 dream = kind == "dream"
+rich = kind in ("day", "face")
 # Paving: big square slabs, and a path leading to the gate.
 for i in range(-9, 9):
     for j in range(-14, 6):
@@ -223,6 +227,149 @@ if dream:
     for x in (-7.5, 7.8):
         for y in (-9, -3, 3): prism("wall3", x, y, -12, -.2, .5, .7, 4); box("trim", (x, y, -.1), (1.3, 1.3, .2))
 
+
+# ------------------------------------------------------------ belongings and wear, for the detailed pictures
+def quad(role, pts, t=(0, 0, .012)):
+    p = np.array(pts, float); add(role, np.r_[p, p + t], [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]])
+
+
+def leaves(c, rad, n, size=.09, role="leaf"):
+    c = np.array(c, float)
+    for _ in range(n):
+        d = rng.normal(size=3); d /= np.linalg.norm(d); p = c + d * np.array(rad) * rng.uniform(.55, 1.0)
+        a = rng.normal(size=3); a /= np.linalg.norm(a); b = np.cross(a, d); b /= np.linalg.norm(b) + 1e-6
+        k = size * rng.uniform(.7, 1.3)
+        add(role, [p + a * k, p + b * k * .55, p - a * k, p - b * k * .55], [[0, 1, 2, 3]])
+
+
+def fp(face, at, u, z, d):  # a point on a wall: u along it, d out from it
+    return np.array((u, at + d, z) if face == "x" else (at + d, u, z), float)
+
+
+def wbox(role, face, at, u, z, d, w, h, t):
+    box(role, fp(face, at, u, z, d), (w, t, h) if face == "x" else (t, w, h))
+
+
+def dressing(face, at, m, z, w, out):  # shutters, sill, flower box under a window
+    for sx in (-1, 1):
+        wbox("shutter", face, at, m + sx * w * .86, z + w * .12, out * .05, w * .55, w * 1.55, .05)
+        for k in (-.45, 0, .45): wbox("wood", face, at, m + sx * w * .86, z + w * (.12 + k), out * .085, w * .5, .03, .02)
+    wbox("frame", face, at, m, z + w * .02, out * .06, .035, w * 1.3, .04); wbox("frame", face, at, m, z + w * .1, out * .06, w, .035, .04)
+    wbox("wood", face, at, m, z - w * .95, out * .16, w * 1.25, .17, .2)
+    for i in range(5):
+        u = m + (i - 2) * w * .24
+        leaves(fp(face, at, u, z - w * .76, out * .18), (.11, .11, .1), 26, .045)
+        leaves(fp(face, at, u, z - w * .68, out * .2), (.09, .09, .07), 6, .03, "flower")
+
+
+def voussoirs(face, at, m, spring, r, out, n=11, t=.2):  # the cut stones round an arch
+    for i in range(n):
+        a0, a1 = math.pi * i / n + .012, math.pi * (i + 1) / n - .012
+        ring = [(r, a0), (r + t, a0), (r + t, a1), (r, a1)]
+        p = [fp(face, at, m + q * math.cos(a), spring + q * math.sin(a), out) for q, a in ring]
+        off = np.array((0, .06 * np.sign(out), 0) if face == "x" else (.06 * np.sign(out), 0, 0), float)
+        quad("trim", p, off)
+    for sx in (-1, 1):
+        for k in range(int(spring / .3)):
+            wbox("trim", face, at, m + sx * (r + t / 2), .15 + k * .3, out * 1.1, t * (1.25 if k % 2 else .9), .28, .06)
+
+
+def door(face, at, m, w, spring, inset):
+    wbox("wood", face, at, m, spring / 2, inset, w, spring, .06)
+    for i in range(1, 5): wbox("trunk", face, at, m - w / 2 + w * i / 5, spring / 2, inset + .035 * np.sign(-inset), .018, spring, .012)
+    for z in (.35, spring - .3): wbox("metal", face, at, m, z, inset + .045 * np.sign(-inset), w * .85, .07, .012)
+    prism("metal", *fp(face, at, m + w * .3, 0, inset + .08 * np.sign(-inset))[:2], 1.0, 1.08, .045, .045, 8)
+
+
+def barrel(x, y, s=1.0):
+    for z0, z1, r0, r1 in ((0, .3, .24, .3), (.3, .6, .3, .3), (.6, .9, .3, .24)):
+        prism("wood", x, y, z0 * s, z1 * s, r0 * s, r1 * s, 14)
+    for z in (.14, .45, .76): prism("metal", x, y, z * s, (z + .045) * s, .312 * s, .312 * s, 14)
+
+
+def crate(x, y, z, s, rz):
+    box("wood", (x, y, z + s / 2), (s, s, s), 0, rz)
+    ca, sa = math.cos(rz), math.sin(rz)
+    for dz in (.04, s - .04):
+        box("trunk", (x, y, z + dz), (s + .04, s + .04, .06), 0, rz)
+
+
+def pot(x, y, s=1.0, bloom=True):
+    prism("pot", x, y, 0, .34 * s, .14 * s, .22 * s, 10); prism("pot", x, y, .34 * s, .4 * s, .24 * s, .24 * s, 10)
+    leaves((x, y, .56 * s), (.24 * s, .24 * s, .2 * s), 70, .075 * s)
+    if bloom: leaves((x, y, .66 * s), (.2 * s, .2 * s, .12 * s), 14, .035, "flower")
+
+
+def grass(x, y, n=12, h=.13):
+    for _ in range(n):
+        px, py = x + rng.uniform(-.18, .18), y + rng.uniform(-.18, .18); a = rng.uniform(0, 6.3); w = .018
+        add("leaf", [(px - w * math.cos(a), py - w * math.sin(a), 0), (px + w * math.cos(a), py + w * math.sin(a), 0),
+                     (px + rng.uniform(-.07, .07), py + rng.uniform(-.07, .07), h * rng.uniform(.5, 1.3))], [[0, 1, 2]])
+
+
+if rich:
+    lx, rx = -4.6, 4.9
+    for m in (-9.6, -8.0, -6.4): dressing("y", lx + .22, m, 4.3, .62, 1)
+    door("y", lx, -8.0, 1.3, 1.8, -.22); voussoirs("y", lx, -8.0, 1.8, .65, .22)
+    door("x", -3.0, -5.6, 1.1, 1.7, .22); voussoirs("x", -3.0, -5.6, 1.7, .55, -.22)
+    for m in (-8.6, -6.5, -4.4): voussoirs("y", rx, m, 1.45, .75, -.22)
+    door("y", rx, -4.4, 1.5, 1.45, .3)
+    for m, w, z in ((-6.0, 1.0, 4.5), (-4.6, .8, 4.5)): voussoirs("y", rx + 1.2, m, z, w / 2, -.22, 9, .14)
+    voussoirs("x", gy - .62, 0, 3.0, 1.6, -.1, 17, .34)
+    # Stone footings, corner stones, roof eaves and chimneys.
+    box("stone", (lx + .08, -9.65, .28), (.5, 1.9, .56)); box("stone", (lx + .08, -6.35, .28), (.5, 1.9, .56))
+    for k in range(20):
+        box("trim", (lx + .2, -5.45, .16 + k * .31), (.1, .5 if k % 2 else .3, .28), .05)
+    for y in np.arange(-10.5, -5.4, .42): box("wood", (lx + .28, y, 6.12), (.5, .1, .12), .05)
+    for x, y, z in ((lx - 1.3, -7.0, 8.0), (rx + 2.3, -5.4, 7.6)):
+        box("wall2", (x, y, z), (.42, .42, 1.5)); box("trim", (x, y, z + .8), (.56, .56, .12))
+    # Timber frame on the upper house.
+    for y in (-9.35, -7.0, -5.1, -3.65): box("wood", (rx + .97, y, 4.6), (.08, .13, 3.0), -.04)
+    for z in (3.25, 6.0): box("wood", (rx + .96, -6.5, z), (.08, 5.8, .13), -.04)
+    for a, b in ((-7.0, -5.1), (-5.1, -3.65)):
+        quad("wood", [(rx + .9, a, 5.2), (rx + .9, a + .12, 5.2), (rx + .9, b, 6.0), (rx + .9, b - .12, 6.0)], (.05, 0, 0))
+    # A hanging shop sign.
+    box("metal", (rx - .45, -9.55, 2.75), (.9, .05, .05)); box("metal", (rx - .7, -9.55, 2.62), (.03, .03, .22)); box("metal", (rx - .25, -9.55, 2.62), (.03, .03, .22))
+    box("wood", (rx - .47, -9.55, 2.27), (.72, .06, .5)); prism("metal", rx - .47, -9.6, 2.14, 2.4, .13, 0, 4)
+    # Washing across the street, high up.
+    for i in range(22):
+        t0, t1 = i / 22, (i + 1) / 22
+        pz = lambda t: 5.0 - .35 * math.sin(math.pi * t)
+        quad("trunk", [(-4.6 + 10.7 * t0, -4.4, pz(t0)), (-4.6 + 10.7 * t1, -4.4, pz(t1)), (-4.6 + 10.7 * t1, -4.4, pz(t1) - .015), (-4.6 + 10.7 * t0, -4.4, pz(t0) - .015)])
+    for t, w, h, role in ((.14, .7, 1.0, "linen"), (.25, .5, .6, "sack"), (.74, .8, .75, "linen"), (.86, .5, 1.05, "shutter")):
+        x, z = -4.4 + 9.2 * t, 5.0 - .35 * math.sin(math.pi * t)
+        for i in range(6):
+            u0, u1 = x - w / 2 + w * i / 6, x - w / 2 + w * (i + 1) / 6
+            f = lambda u: -4.4 + .07 * math.sin(u * 17)
+            add(role, [(u0, f(u0), z), (u1, f(u1), z), (u1, f(u1) + .03, z - h - .05 * math.sin(u1 * 9)), (u0, f(u0) + .03, z - h - .05 * math.sin(u0 * 9))], [[0, 1, 2, 3]])
+    # Ivy up the tower and along the arcade.
+    for k in range(120):
+        t = k / 120
+        leaves((-6.65 + .5 * math.sin(t * 9) + rng.uniform(-.25, .25), -3.24, .3 + t * 5.8), (.28 * (1.2 - t * .7), .1, .25), 14, .075)
+    for y in np.arange(-10.1, -3.2, .22):
+        leaves((rx - .3, y, 3.05 - abs(math.sin(y * 2.3)) * .3), (.14, .18, .2 + .18 * abs(math.sin(y * 1.7))), 20, .065)
+    # Things people leave about.
+    barrel(-4.0, -10.2); barrel(-4.05, -9.5, .85); barrel(3.95, -7.7)
+    crate(-3.9, -5.4, 0, .6, .2); crate(-3.95, -5.35, .6, .42, -.3); crate(-1.9, -5.5, 0, .45, .5); crate(3.8, -6.0, 0, .5, -.15)
+    for x, y, r in ((-4.15, -6.3, .26), (-3.75, -6.55, .22), (3.6, -7.05, .24)):
+        dome("sack", x, y, .22, r, 10); prism("sack", x, y, 0, .22, r * .8, r, 10); prism("sack", x, y, .2 + r, .36 + r, .07, .11, 8)
+    for x, y, s in ((-4.1, -8.95, 1.0), (-4.15, -7.05, .85), (4.35, -8.75, .9), (-3.7, -2.9, 1.1), (4.3, -4.0, .8), (-2.3, 1.0, .9), (2.0, .9, .7)): pot(x, y, s)
+    for i in range(46):  # fruit and loaves on the stall
+        x, y = -3.1 + rng.uniform(-.85, .85), -6.2 + rng.uniform(-.4, .35)
+        dome(("flower", "glow", "leaf", "pot")[int((x + 4) * 3) % 4], x, y, .85 + rng.uniform(0, .06), .075, 8)
+    # Grass in the joints, thickest where nobody walks.
+    for _ in range(170):
+        x = rng.choice([-1, 1]) * rng.uniform(1.5, 4.7); y = rng.uniform(-12.5, 1.0)
+        if abs(x) > 3.4 or rng.random() < .25: grass(x, y, int(rng.integers(5, 16)))
+    # Leaves on the trees, and fallen ones.
+    for x, y, z, r in ((-3.5, -3.9, 2.6, .95), (3.9, -3.0, 1.9, .65)): leaves((x, y, z), (r, r, r * .9), int(900 * r), .1)
+    for x, y, h in ((4.3, -10.6, 2.4), (4.55, -9.9, 1.7), (-4.2, -4.6, 2.0), (-4.4, -11.2, 2.2)):
+        for k in range(9):
+            t = k / 9; leaves((x, y, .55 + t * (h - .5)), (.6 * (1 - t) + .06,) * 2 + (.2,), 46, .08)
+    for _ in range(90):
+        x, y = rng.uniform(-4.4, 4.4), rng.uniform(-11, -1); a = rng.uniform(0, 6.3); c, sn = .05 * math.cos(a), .05 * math.sin(a)
+        add("sack", [(x + c, y + sn, .006), (x - sn * .5, y + c * .5, .008), (x - c, y - sn, .006), (x + sn * .5, y - c * .5, .008)], [[0, 1, 2, 3]])
+
 for role, (vs, fs, _) in soups.items():
     me = bpy.data.meshes.new(role); me.from_pydata(np.concatenate(vs), [], fs); me.validate()
     ob = bpy.data.objects.new(role, me); sc.collection.objects.link(ob)
@@ -289,13 +436,19 @@ for o in mira:
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.view_settings.view_transform = "Standard"; sc.render.film_transparent = True
 cam = bpy.data.cameras.new("c"); cam.lens = 24; co = bpy.data.objects.new("c", cam); sc.collection.objects.link(co); sc.camera = co
 pos, look = Vector((.15, -14.3, 2.6)), Vector((.15, -5.0, 1.9))
+if kind == "face":
+    holder.rotation_euler.z = math.radians(-58); bpy.context.view_layer.update()
+    head = arm.matrix_world @ arm.pose.bones["head"].head
+    look = head + Vector((.17, 0, .03)); pos = look + Vector((0, -1.55, .0)); cam.lens = 66
+    for o in mira:  # no spear while talking
+        if o.name.startswith("SM_"): o.hide_render = True
 co.location = pos; co.rotation_euler = (look - pos).to_track_quat("-Z", "Y").to_euler()
 sc.render.resolution_x, sc.render.resolution_y = width, width * 9 // 16
 w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
 bg = w.node_tree.nodes["Background"]; bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = .45
 L = bpy.data.lights.new("s", "SUN"); L.energy = 3.0; L.angle = math.radians(.3)
 so = bpy.data.objects.new("s", L); sc.collection.objects.link(so)
-so.rotation_euler = Vector((-.62, -.5, .6) if kind != "slant" else (-.36, -.8, .5)).to_track_quat("Z", "Y").to_euler()
+so.rotation_euler = Vector((-.3, -.75, .55) if kind == "face" else (-.62, -.5, .6) if kind != "slant" else (-.36, -.8, .5)).to_track_quat("Z", "Y").to_euler()
 vl = sc.view_layers[0]; vl.use_pass_z = True
 for name, t in (("role", "VALUE"), ("ident", "VALUE"), ("pos", "COLOR"), ("nrm", "COLOR")):
     a = vl.aovs.add(); a.name, a.type = name, t

@@ -19,3 +19,11 @@ How each step would run in Unreal:
 | Sunburst, moon, stars, torn shapes | Sky material |
 | Cracks | Decals |
 | Paper grain, print misalignment | Post-process |
+
+## Detailed version (owner's feedback: more texture and detail, realistic colours)
+
+    python geo.py day <passes>; python geo.py face <passes>
+    python rich.py <passes> <out>      # ordinary day, danger, close-up of the Lancer
+
+In Unreal the stone, plaster, tile and wood drawings would be world-aligned textures, the plants and belongings real
+meshes, the soft background depth of field. The strokes on the Lancer would be painted onto her own textures.

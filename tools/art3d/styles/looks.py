@@ -8,7 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 cv2.setNumThreads(0)  # worker processes are forked; a thread pool here would hang them
 W, H = 3200, 1800
 ROLES = ["sky", "ground", "ground2", "wall", "wall2", "wall3", "roof", "trim", "hole", "accent", "stair", "leaf", "trunk",
-         "glow", "stone", "crystal", "far", "hskin", "hhair", "hcloth", "hgear", "hspear", "path"]
+         "glow", "stone", "crystal", "far", "hskin", "hhair", "hcloth", "hgear", "hspear", "path", "wood", "frame", "shutter", "flower", "linen", "metal", "pot", "sack"]
 R = {n: i for i, n in enumerate(ROLES)}
 HERO = [R[n] for n in ROLES if n.startswith("h") and n != "hole"]
 
