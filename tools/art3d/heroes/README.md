@@ -1,26 +1,29 @@
-# Hero models: Mira, the Lancer (version 5)
+# Hero models: Mira, the Lancer
 
-**Status: unfinished, and the owner has not approved the look.** This is the first version whose face and body hold up close. Pictures: [face](pictures/lancer-v5-face.png), [full figure](pictures/lancer-v5-full.png).
+**Status: rigged, animated and exported.** Game files and import notes: [art-source/characters/mira](../../../art-source/characters/mira/README.md). The owner liked the direction ("Much better", 2026-12-28); they have not judged the animations yet. Pictures: [moves](pictures/mira-moves.jpg), [expressions](pictures/mira-expressions.png).
 
 ## Build
 
-Python 3.13 with `bpy` 5.3.1, numpy, scipy, scikit-image, opencv-python and OpenEXR. No GPU needed.
+Python 3.13 with `bpy` 5.3.1, numpy, scipy, scikit-image, opencv-python and OpenEXR. No GPU needed; about 4 minutes in all.
 
 ```
-python mira.py                 # about 1 minute; writes build/mira.blend and build/pose.npz
-python render.py face full     # about 3 minutes; also accepts body. SPP=samples, PX=size
+python mira.py            # builds her in the rest pose: build/mira.blend
+python game.py model      # light meshes, baked textures, skeleton: build/game.blend
+python game.py export     # animations and FBX files into art-source/characters/mira
+python check.py sheet Run 0 5 10    # loads the FBX files back in and draws those frames
 ```
 
-`source/mira-v5.blend` is that same result, to open directly in Blender.
+`check.py` reads `VIEW=turn,height,width` (195,10,1.6 is close behind her), `AT=x,y,z`, `PX`, `SPP` and `FACE=ALL_Joy`. `source/mira.blend` is the finished rig, to open directly.
 
 | File | What it does |
 |---|---|
 | `kit.py` | Small mesh toolkit |
-| `base.py` | Loads the base body, its skeleton weights and distance field; pose solver with two-handed weapon grip |
-| `wear.py` | Clothes grown outward from the skin, armour, belts, boots, simulated cape and tunic panels, spear |
-| `hair.py` | Hair locks laid over the skull, ponytail |
-| `mira.py` | Pose, materials, embroidery textures, cloth simulation; runs the files above |
-| `render.py` | Cycles light passes, then two-tone light, violet shade and brown ink lines |
+| `base.py` | Loads the base body, its weights, expressions and distance field; pose solver with weapon grip |
+| `wear.py`, `hair.py` | Clothes, armour, simulated cloth, spear; hair |
+| `mira.py` | Materials and embroidery; runs the two above |
+| `anim.py` | Skeleton, hanging-cloth movement, and the four animations as poses in code |
+| `game.py` | Mesh reduction, texture baking, FBX export |
+| `render.py`, `check.py` | Painted-anime pictures: two-tone light, violet shade, brown ink |
 
 ## Base models and licence
 
@@ -44,22 +47,21 @@ So: never sculpt faces or bodies from scratch, and check the face close up befor
 ## Rules for the look
 
 - Direction: the owner's concept picture (painted anime, clean outlines). It is a guide only; never use its pixels or copy its characters.
-- Sun (-0.42, 0.80, 0.42), Y up and Z towards the camera; warm light, blue-violet shade. Camera about 40 degrees above the ground. Agreed with the world art work.
+- Sun (-0.42, 0.80, 0.42), Y up and Z towards the camera; warm light, blue-violet shade. Agreed with the world art work. The camera is now third person, close behind the hero (owner, 2026-12-28), so the back view matters most.
 - Thin warm brown outline (about #2A2230), heavier on the silhouette than inside.
-- From the game camera the face must show: head tipped up, fringe above the eyes.
+- Keep the fringe above the eyes, for cutscenes.
 - Weapon and armour must visibly change the character. Keep them as separate pieces on one skeleton.
 
-## Known faults in version 5
+## Known limits
 
-- Boots: broken bits at the toe tips, worst on the back foot. Leggings poke out in spikes at the boot cuffs.
-- Hands: a thumb of the glove sticks out; the grip needs checking close up.
-- Tunic front crumples at the hem, right side panel bunches up. Cape is mostly hidden behind her.
-- Stray line on the chest left of the strap. Hair is cut roughly around the ears.
-- `mira.py` bakes the pose into the meshes, so the `.blend` has **no skeleton, no face shapes and no animation**.
+- The painted shading and ink lines in the pictures come from `render.py`. Unreal needs its own toon material and outline to look like them.
+- Cloth is baked per animation, so it does not react to turning or wind. Small overlaps can show in fast moves.
+- Gear swapping is prepared (separate outfit mesh and spear) but there is only one outfit.
+- 133,000 triangles, one level of detail.
 
 ## Next steps
 
-1. Fix the faults above, then show the owner the face close up and the full figure beside their picture. Get a yes before making anyone else.
-2. Export the rest pose for Unreal: keep the skeleton, weights and 41 face shapes, bake the materials to textures, reduce triangles (hair alone is about 81,000 faces). Settle skeleton, scale and file format with the Unreal work first.
-3. Animations for Mira and Cael: idle, walk, run, Q, W, E, R, hit, fall, talk, plus gestures for cutscenes.
-4. Cael from the male base, then gear sets.
+1. Import into Unreal, make the toon material, see her from the third-person camera.
+2. Cael, the Blade, from the male base with the same scripts.
+3. The rest of both kits (W, E, R), dodge, jump, hit, fall, talk, and gestures for cutscenes.
+4. A second outfit and spear for gear changes.

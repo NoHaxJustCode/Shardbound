@@ -1,0 +1,102 @@
+"""Turns build/mira.blend into game files: one skeleton with Unreal's mannequin bone names, light meshes, baked textures, expressions and animations.
+`python game.py model` makes the mesh and textures (build/game.blend); `python game.py export` writes the FBX files."""
+import bpy, numpy as np, math, os, pickle, sys, cv2
+from mathutils import Matrix
+from base import *
+from anim import *
+HERE = os.path.dirname(os.path.abspath(__file__)) + "/"; OUT = os.environ.get("OUT", HERE + "build/"); DST = os.environ.get("DST", HERE + "../../../art-source/characters/mira/"); os.makedirs(DST, exist_ok=True)
+rig = pickle.load(open(OUT + "rig.pkl", "rb")); SK = Skeleton(rig["j"], rig["chains"])
+def sel(objs, act=None):
+    bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in objs]; bpy.context.view_layer.objects.active = act or objs[0]
+def joined(objs, name):
+    sel(objs); bpy.ops.object.join() if len(objs) > 1 else None; o = bpy.context.view_layer.objects.active; o.name = o.data.name = name; return o
+def coords(o): v = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", v); return v.reshape(-1, 3)
+def bake(o, tex, kind, size, socket=None, margin=12):
+    """Bake one channel of the painted materials into a single picture."""
+    im = bpy.data.images.new("bake", size, size, float_buffer=False); im.colorspace_settings.name = "sRGB" if kind == "D" else "Non-Color"; undo = []
+    for m in {s.material for s in o.material_slots}:
+        t = m.node_tree; n = t.nodes.new("ShaderNodeTexImage"); n.image = im; t.nodes.active = n; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); out = next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL"); e = t.nodes.new("ShaderNodeEmission")
+        if kind == "D":
+            q = b.inputs["Base Color"]; t.links.new(q.links[0].from_socket, e.inputs[0]) if q.links else setattr(e.inputs[0], "default_value", q.default_value)
+        elif kind == "ORM":
+            a = t.nodes.new("ShaderNodeAmbientOcclusion"); a.inputs["Distance"].default_value = .06; a.samples = 8; c = t.nodes.new("ShaderNodeCombineColor"); t.links.new(a.outputs["AO"], c.inputs[0]); c.inputs[1].default_value = b.inputs["Roughness"].default_value; c.inputs[2].default_value = b.inputs["Metallic"].default_value; t.links.new(c.outputs[0], e.inputs[0])
+        if kind != "N": t.links.new(e.outputs[0], out.inputs["Surface"])
+        undo.append((t, b, out))
+    sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = 6 if kind != "N" else 2; sc.render.bake.margin = margin; sel([o])
+    if kind == "N": sc.render.bake.normal_g = "NEG_Y"   # Unreal reads green downwards
+    bpy.ops.object.bake(type="NORMAL" if kind == "N" else "EMIT")
+    for t, b, out in undo: t.links.new(b.outputs[0], out.inputs["Surface"])
+    im.filepath_raw = DST + f"T_Mira_{tex}_{kind}.png"; im.file_format = "PNG"; im.save(); return im
+def simple(name, base, alpha=False, normal=None, rough=.7):
+    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); n = t.nodes.new("ShaderNodeTexImage"); n.image = bpy.data.images.load(base, check_existing=True); t.links.new(n.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = rough
+    if alpha: t.links.new(n.outputs[1], b.inputs["Alpha"])
+    if normal: i = t.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(normal, check_existing=True); i.image.colorspace_settings.name = "Non-Color"; q = t.nodes.new("ShaderNodeNormalMap"); t.links.new(i.outputs[0], q.inputs["Color"]); t.links.new(q.outputs[0], b.inputs["Normal"])
+    return m
+def texture_of(o): return next(n.image for n in o.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE")
+def write(im, path, size=None):
+    a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); a = (np.clip(a.reshape(im.size[1], im.size[0], 4)[::-1], 0, 1) * 255).astype(np.uint8); a = cv2.resize(a, size, interpolation=cv2.INTER_AREA) if size else a; cv2.imwrite(path, cv2.cvtColor(a, cv2.COLOR_RGBA2BGRA)) if path else None; return a
+CLOTHY = ("ivory", "teal", "dteal", "charcoal", "tails", "front", "back", "side", "cape")
+def model():
+    bpy.ops.wm.open_mainfile(filepath=OUT + "mira.blend"); sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); O = [o for o in bpy.data.objects if o.type == "MESH"]
+    skin = [o for o in O if o.name.startswith("skin_")]; hair = [o for o in O if o.name.split(".")[0] in ("hair", "scalp")]; spear = [o for o in O if o.name.startswith("spear_")]; wear = [o for o in O if o not in skin + hair + spear]
+    # lighter meshes: merge away what the 3-4 mm working grid does not need
+    for o in wear + spear:
+        k = o.name.split(".")[0]; [o.modifiers.remove(m) for m in list(o.modifiers) if m.type == "SUBSURF"]; n = len(o.data.vertices)
+        if n > 900 and k not in ("cape", "front", "back", "side", "sideR"):
+            d = o.modifiers.new("d", "DECIMATE"); d.ratio = max(.05, min(1, {"tunic": 3600, "corset": 2600, "leggings": 3400, "boot": 3200, "bootR": 3200, "hood": 2200, "glove": 1500, "gloveR": 1500, "sleeve": 1000, "sleeveR": 1000}.get(k, 700) / (2 * n)))
+        elif k in ("cape", "front", "back", "side", "sideR"): o.modifiers.new("d", "DECIMATE").ratio = .42; o.modifiers.move(len(o.modifiers) - 1, 0)
+        sel([o]); [bpy.ops.object.modifier_apply(modifier=m.name) for m in list(o.modifiers)]
+        if k in ("cape", "front", "back", "side", "sideR"): o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+    face = [o for o in skin if o["face"]]; body = [o for o in skin if not o["face"]][0]
+    # skin that clothes always cover is removed so it can never poke through
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(body.data); hid = lambda p: (p.z < 1.285 and abs(p.y) < .165 and not (p.z > 1.26 and p.x > .0 and abs(p.y) < .07)) or (abs(p.y) < .165 and abs(p.y) > .085 and p.z < 1.34) or p.z < .80 or .372 < abs(p.y) < .535
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(hid(v.co) for v in f.verts)], context="FACES"); bm.to_mesh(body.data); bm.free()
+    # eyes, lashes, brows and mouth share one picture
+    parts = [o for o in face if "Face_00" not in o.data.materials[0].name]; skinface = [o for o in face if o not in parts][0]; cell = 1024; at = np.zeros((2 * cell, 4 * cell, 4), np.uint8); keep = {}
+    for i, o in enumerate(parts):
+        a = write(texture_of(o), None, (cell, cell)); r, c = divmod(i, 4); 
+        if "Mouth" in o.data.materials[0].name or "White" in o.data.materials[0].name: a[..., 3] = 255
+        at[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] = a; l = o.data.uv_layers[0].data; uv = np.empty(len(l) * 2, np.float32); l.foreach_get("uv", uv); uv = np.clip(uv.reshape(-1, 2), .002, .998); uv = np.c_[(uv[:, 0] + c) / 4, (uv[:, 1] + 1 - r) / 2]; l.foreach_set("uv", uv.astype(np.float32).ravel())
+    cv2.imwrite(DST + "T_Mira_Eyes_D.png", cv2.cvtColor(cv2.resize(at, (2048, 1024), interpolation=cv2.INTER_AREA), cv2.COLOR_RGBA2BGRA)); write(texture_of(skinface), DST + "T_Mira_Face_D.png"); write(texture_of(body), DST + "T_Mira_Body_D.png", (1024, 1024)); write(next(n.image for n in hair[0].data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE") if hair[0].name.startswith("hair") else texture_of(hair[1]), DST + "T_Mira_Hair_D.png")
+    for o in hair:
+        if o.name.startswith("scalp"): l = o.data.uv_layers.new(name="UV"); l.data.foreach_set("uv", np.tile([.5, .97], len(o.data.loops)).astype(np.float32))
+    # painted materials into pictures
+    big = {"Cloth": [], "Gear": [], "Spear": spear}
+    for o in wear: big["Cloth" if o.data.materials[0].name.split(".")[0] in CLOTHY else "Gear"].append(o)
+    done = {}
+    for k, L in big.items():
+        for o in L:
+            if not o.data.uv_layers: o.data.uv_layers.new(name="UV")
+            o.data.uv_layers[0].name = "UV"
+        o = joined(L, k); o.data.uv_layers.new(name="Atlas"); o.data.uv_layers["Atlas"].active = True; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0015, area_weight=.4); bpy.ops.object.mode_set(mode="OBJECT")
+        for m in {s.material for s in o.material_slots}:   # old pictures keep reading their own layout
+            for n in [n for n in m.node_tree.nodes if n.type == "TEX_IMAGE"]:
+                if not n.inputs[0].links: u = m.node_tree.nodes.new("ShaderNodeUVMap"); u.uv_map = "UV"; m.node_tree.links.new(u.outputs[0], n.inputs[0])
+        done[k] = o
+    for k, o in done.items():
+        for x in done.values(): x.hide_render = False
+        size = {"Cloth": 2048, "Gear": 2048, "Spear": 1024}[k]; bake(o, k, "D", size); bake(o, k, "N", size); bake(o, k, "ORM", size); print("baked", k, len(o.data.polygons), flush=True)
+    for k, o in done.items():
+        o.data.uv_layers.remove(o.data.uv_layers["UV"]); o.data.materials.clear(); o.data.materials.append(simple("M_Mira_" + k, DST + f"T_Mira_{k}_D.png", normal=DST + f"T_Mira_{k}_N.png")); o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
+    def dress(L, name, mat): 
+        for o in L: o.data.uv_layers[0].name = "Atlas"; o.data.materials.clear(); o.data.materials.append(mat)
+        return joined(L, name)
+    F = dress([skinface], "Face", simple("M_Mira_Face", DST + "T_Mira_Face_D.png")); E = dress(parts, "Eyes", simple("M_Mira_Eyes", DST + "T_Mira_Eyes_D.png", alpha=True, rough=.3)); H = dress(hair, "Hair", simple("M_Mira_Hair", DST + "T_Mira_Hair_D.png", rough=.45)); Bd = dress([body], "Body", simple("M_Mira_Body", DST + "T_Mira_Body_D.png"))
+    head = joined([F, E], "SK_Mira_Head"); outfit = joined([Bd, done["Cloth"], done["Gear"]], "SK_Mira_Outfit"); H.name = H.data.name = "SK_Mira_Hair"; sp = done["Spear"]; sp.name = sp.data.name = "SM_Mira_Spear"
+    # skeleton in centimetres, arms lowered into an A pose, adult height
+    for o in (head, outfit, H): SK.dress(o)
+    sp.data.transform(Matrix.Scale(100 * SK.scale, 4)); [sp.vertex_groups.remove(g) for g in list(sp.vertex_groups)]
+    arm = SK.build(); 
+    for o in (head, outfit, H): o.parent = arm; m = o.modifiers.new("Armature", "ARMATURE"); m.object = arm
+    sc.unit_settings.scale_length = .01
+    for o in (head, outfit, H, sp): o.data.calc_loop_triangles(); z = coords(o)[:, 2]; print(o.name, "tris", len(o.data.loop_triangles), "z", z.min().round(1), z.max().round(1), flush=True)
+    bpy.ops.wm.save_as_mainfile(filepath=OUT + "game.blend", compress=True)
+def fbx(path, objs, anim=False):
+    sel(objs); bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"ARMATURE", "MESH"}, global_scale=1, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", axis_forward="-Y", axis_up="Z", bake_space_transform=False, mesh_smooth_type="FACE", use_tspace=False, add_leaf_bones=False, primary_bone_axis="X", secondary_bone_axis="Y", use_armature_deform_only=False, bake_anim=anim, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0, path_mode="STRIP")
+def export():
+    bpy.ops.wm.open_mainfile(filepath=OUT + "game.blend"); sc = bpy.context.scene; sc.render.fps = FPS; g = bpy.data.objects.get; arm = g("Armature"); fbx(DST + "SK_Mira.fbx", [arm, g("SK_Mira_Head"), g("SK_Mira_Hair"), g("SK_Mira_Outfit")]); fbx(DST + "SM_Mira_Spear.fbx", [g("SM_Mira_Spear")])
+    for name, fn in ANIMS.items():
+        frames = SK.bake(fn); SK.key(arm, frames, name); sc.frame_start, sc.frame_end = 0, len(frames) - 1; fbx(DST + f"A_Mira_{name}.fbx", [arm], True); print(name, len(frames), flush=True)
+    bpy.ops.wm.save_as_mainfile(filepath=OUT + "game_anim.blend", compress=True)
+if __name__ == "__main__": {"model": model, "export": export}[sys.argv[1]]()
