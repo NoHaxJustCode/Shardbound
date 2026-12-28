@@ -51,6 +51,7 @@ func _run() -> void:
 	calm()
 	check("no story fight before the place is quiet", not n.StartFight("clockwork") and enemies().size() == 1)
 	await win()
+	check("nor before the last one is settled", not n.StartFight("clockwork"))
 	await press(KEY_ENTER)
 
 	n.AddFind("dominion.lamp", "A lamp key", "test.lamp_key")
@@ -68,6 +69,8 @@ func _run() -> void:
 	check("not on top of the party", brute.position.distance_to(p.position) > 200.0)
 	await wait(0.2)
 	check("it comes for the party", brute.Phase != 0 and n.HudText.contains("Runaway Clockwork"), n.HudText)
+	await press(KEY_F2)
+	check("the party and its gear are fixed until it ends", not n.HasPartner and not n.CanChangeBuild and enemies().size() == 2)
 	hero.Harm(10000.0)
 	await wait(0.2)
 	await press(KEY_ENTER)
@@ -76,7 +79,7 @@ func _run() -> void:
 	calm()
 	var xp: int = n.Xp
 	await win()
-	check("winning pays", outcome.visible and n.Xp == xp + 60, "xp %d" % (n.Xp - xp))
+	check("winning pays", outcome.visible and n.Xp == xp + 60 and not n.HudText.contains("Defeat the Runaway"), "xp %d" % (n.Xp - xp))
 	await press(KEY_ENTER)
 	check("and it is quiet again, for good", enemies().is_empty() and n.CanChangeBuild and not n.StartFight("clockwork"))
 

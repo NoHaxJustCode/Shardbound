@@ -15,6 +15,8 @@ public partial class Boot
     private Node2D? _walker;
     private bool _following;
 
+    private bool StoryFightOn => _fight is not null && !Story.Flags.Contains(_fight.Won);
+
     private Foe PlaceFoe => _fight?.Foe ?? _place.Foe;
 
     // Read by the engine smoke tests.
@@ -51,7 +53,7 @@ public partial class Boot
     public bool StartFight(string id)
     {
         var fight = StoryFight.Find(id);
-        if (PlaceId != fight.Place || !Quiet || Story.Flags.Contains(fight.Won))
+        if (PlaceId != fight.Place || !Quiet || FightOver || Story.Flags.Contains(fight.Won))
             return false;
 
         ClearProjectiles();

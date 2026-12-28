@@ -49,7 +49,7 @@ public partial class Boot : Node2D
     public bool FightOver => _outcome.Visible;
 
     /// <summary>Only between fights: after one ends, or before anyone has been hurt.</summary>
-    public bool CanChangeBuild => _zone != Zone.Wilderness && (Quiet || FightOver
+    public bool CanChangeBuild => _zone != Zone.Wilderness && !StoryFightOn && (Quiet || FightOver
         || (Untouched(_player.Vitals) && (!HasPartner || Untouched(_partner.Vitals)) && Untouched(BruteVitals)));
 
     public double Roll() => _rolls.NextDouble();
@@ -143,7 +143,7 @@ public partial class Boot : Node2D
     public void TogglePartner()
     {
         // Re-forming the party restarts and heals, which would undo the risk of an expedition.
-        if (_outcome.Visible || _zone == Zone.Wilderness)
+        if (_outcome.Visible || _zone == Zone.Wilderness || StoryFightOn)
             return;
 
         // Someone who left over the story only comes back through the story.

@@ -35,7 +35,7 @@ public partial class Boot
     private static Vector2 At((float X, float Y) point) => new(point.X, point.Y);
 
     /// <summary>Somewhere with no fight to start over.</summary>
-    private bool Quiet => _zone == Zone.Town || (_zone == Zone.Place && _fight is null && _place.IsQuiet(Story));
+    private bool Quiet => _zone == Zone.Town || (_zone == Zone.Place && !StoryFightOn && _place.IsQuiet(Story));
 
     private void BuildPlace()
     {
