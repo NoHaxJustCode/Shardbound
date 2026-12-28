@@ -63,7 +63,7 @@ The character art, world art and cutscene work stopped on a usage limit before r
 | Branch | Holds | Note |
 |---|---|---|
 | `claude/project-thread-964k3t` | New hero model source, `tools/art3d/heroes/` | Work in progress; look not approved |
-| `claude/project-thread-9d94jh` | Arena kit and stone guardian Blender source, `tools/art3d/world/` | Work in progress; look not approved |
+| on `main` | World models and source, `art3d/` (read `art3d/README.md`) and `tools/art3d/world/` | Draft; look not approved, not tested in Unreal |
 | `claude/project-thread-x8fk7g` | Three side stories (its story documents are already on `main`) | Unit tests passed; engine checks not run to the end. Paused |
 | `claude/project-thread-ant2od` | Rejected vector art | Do not merge |
 | `codex/nar-01-opening-draft` (PR 15), `codex/ui-01-dialogue-journal` (PR 16), `codex/s07-06-audio-director` (PR 17) | Earlier drafts | Superseded; left open for the owner |
