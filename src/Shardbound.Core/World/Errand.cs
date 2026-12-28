@@ -14,7 +14,7 @@ public sealed record StoryFight(string Id, string Place, Foe Foe)
     // The stories' own list. This first one is an example for them to keep, change or replace.
     public static readonly IReadOnlyList<StoryFight> All = new StoryFight[]
     {
-        new("clockwork", "dominion", new Foe("Runaway Clockwork", 300f, 100f, 0.6f, 1,
+        new("clockwork", "dominion", new Foe("Runaway Clockwork", 300f, 100f, 0.6f, new[] { EnemyKind.Shardling },
             new BossStrike[] { new(BossAttack.Circle, 80, 14, 0.7f), new(BossAttack.Circle, 80, 14, 0.7f) })),
     };
 }

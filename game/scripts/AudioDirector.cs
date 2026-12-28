@@ -353,6 +353,9 @@ public partial class AudioDirector : Node
         if (now.Phase == before.Phase)
             return;
 
+        if (brute.Harmless)
+            return;
+
         if (now.Phase == (int)EnemyPhase.Windup)
             _heard.Add(brute.Lesser ? "small_warning" : brute.Inverted ? "ring_warning" : "circle_warning");
         else if (before.Phase == (int)EnemyPhase.Windup && now.Phase == (int)EnemyPhase.Recover)

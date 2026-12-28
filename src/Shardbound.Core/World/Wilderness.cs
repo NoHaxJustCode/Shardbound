@@ -20,15 +20,15 @@ public sealed record Wilderness(IReadOnlyList<Cell> Camps, Cell Lair, IReadOnlyL
     private const int RockCount = 14;
 
     /// <summary>
-    /// How many shardlings stand with the guardian of a camp, or of the lair, which comes after the last camp.
-    /// The first camp has none, so the wild starts gently. Provisional.
+    /// Who stands with the guardian of a camp, or of the lair, which comes after the last camp. The first camp
+    /// has nobody, so the wild starts gently, and each later one shows something new. Provisional.
     /// </summary>
-    public static int PackSize(int camp) => camp switch
+    public static IReadOnlyList<EnemyKind> Pack(int camp) => camp switch
     {
-        0 => 0,
-        1 => 2,
-        2 => 3,
-        _ => 2,
+        0 => Array.Empty<EnemyKind>(),
+        1 => new[] { EnemyKind.Shardling, EnemyKind.Shardling },
+        2 => new[] { EnemyKind.Shardling, EnemyKind.Spitter, EnemyKind.Burster },
+        _ => new[] { EnemyKind.Shardling, EnemyKind.Mender },
     };
 
     public static readonly Cell Gate = new(1, 5);

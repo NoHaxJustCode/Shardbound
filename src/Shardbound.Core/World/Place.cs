@@ -15,9 +15,9 @@ public sealed record Block(float X, float Y, float Width, float Height, string L
 /// The fighter that holds a place. It repeats its strikes in order, so its rhythm can be learned.
 /// </summary>
 /// <param name="Reach">How near it comes before it strikes.</param>
-/// <param name="Shardlings">How many stand with it.</param>
+/// <param name="Pack">Who stands with it.</param>
 /// <param name="Phases">The strikes of each phase. Only a boss has more than one phase.</param>
-public sealed record Foe(string Name, float Health, float Reach, float Recovery, int Shardlings, params BossStrike[][] Phases)
+public sealed record Foe(string Name, float Health, float Reach, float Recovery, IReadOnlyList<EnemyKind> Pack, params BossStrike[][] Phases)
 {
     public bool IsBoss => Phases.Length > 1;
 }
@@ -55,6 +55,8 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
     public static Place Find(string id) =>
         All.FirstOrDefault(place => place.Id == id) ?? throw new ArgumentException($"Unknown place: {id}", nameof(id));
 
+    private static readonly EnemyKind[] Alone = Array.Empty<EnemyKind>();
+
     private static BossStrike Circle(float radius, float damage, float windup) => new(BossAttack.Circle, radius, damage, windup);
 
     private static BossStrike Ring(float radius, float damage, float windup) => new(BossAttack.Ring, radius, damage, windup);
@@ -67,7 +69,7 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
     {
         // Two quick taps, then a wide one.
         new("dominion", "Dominion street",
-            new Foe("Lamplit Sentry", 550f, 140f, 0.8f, 0, new[] { Circle(70, 18, 0.6f), Circle(70, 18, 0.6f), Circle(160, 32, 1.3f) }),
+            new Foe("Lamplit Sentry", 550f, 140f, 0.8f, Alone, new[] { Circle(70, 18, 0.6f), Circle(70, 18, 0.6f), Circle(160, 32, 1.3f) }),
             new Block[]
             {
                 new(400, 300, 240, 160, "house"), new(1520, 300, 240, 160, "house"), new(960, 120, 360, 120, "hall"),
@@ -84,7 +86,7 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
         },
         // Slow and very wide, with others to keep you busy.
         new("covenant", "Covenant forest",
-            new Foe("Forgetful Heartwood", 500f, 180f, 1.3f, 2, new[] { Circle(180, 30, 1.5f), Circle(120, 24, 1.1f) }),
+            new Foe("Forgetful Heartwood", 500f, 180f, 1.3f, new[] { EnemyKind.Spitter, EnemyKind.Mender }, new[] { Circle(180, 30, 1.5f), Circle(120, 24, 1.1f) }),
             new Block[]
             {
                 new(280, 300, 120, 120, "rock"), new(580, 400, 120, 120, "rock"), new(1380, 360, 120, 120, "rock"),
@@ -93,7 +95,7 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
             }),
         // A plain fighter who is never alone.
         new("legion", "Legion camp",
-            new Foe("Banner Sergeant", 400f, 100f, 0.9f, 4, new[] { Circle(90, 22, 0.9f) }),
+            new Foe("Banner Sergeant", 400f, 100f, 0.9f, new[] { EnemyKind.Shardling, EnemyKind.Shardling, EnemyKind.Spitter, EnemyKind.Burster }, new[] { Circle(90, 22, 0.9f) }),
             new Block[]
             {
                 new(480, 440, 320, 40, "ledge"), new(1440, 440, 320, 40, "ledge"),
@@ -101,7 +103,7 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
             }),
         // Mostly rings: stand where it is allowed.
         new("court", "Sealed library",
-            new Foe("Silent Archivist", 550f, 240f, 1.1f, 0, new[] { Ring(150, 28, 1.8f), Circle(110, 24, 1f), Ring(130, 28, 1.7f) }),
+            new Foe("Silent Archivist", 550f, 240f, 1.1f, Alone, new[] { Ring(150, 28, 1.8f), Circle(110, 24, 1f), Ring(130, 28, 1.7f) }),
             new Block[]
             {
                 new(420, 340, 360, 120, "hall"), new(1500, 340, 360, 120, "hall"),
@@ -109,7 +111,7 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
             }),
         // Out of the circle, into the ring, and out again.
         new("freebound", "Bridge town",
-            new Foe("Toll Breaker", 550f, 160f, 0.9f, 1, new[] { Circle(120, 24, 1f), Ring(150, 26, 1.8f) }),
+            new Foe("Toll Breaker", 550f, 160f, 0.9f, new[] { EnemyKind.Burster }, new[] { Circle(120, 24, 1f), Ring(150, 26, 1.8f) }),
             new Block[]
             {
                 new(300, 240, 240, 160, "house"), new(660, 200, 240, 160, "house"), new(1260, 200, 240, 160, "house"),
@@ -117,7 +119,7 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
             }),
         // Holds the evening still. Someone caught needs the dodge to get out of what follows.
         new("unwritten", "Evening street",
-            new Foe("Doorkeeper", 1300f, 250f, 1.1f, 0,
+            new Foe("Doorkeeper", 1300f, 250f, 1.1f, Alone,
                 new[] { Hold(120, 1.1f), Circle(130, 30, 1f) },
                 new[] { Hold(140, 1f), Ring(140, 35, 1.7f), Circle(140, 30, 0.9f) },
                 new[] { Hold(150, 0.95f), Circle(150, 34, 0.85f), Circle(150, 34, 0.85f), Ring(130, 40, 1.6f) }),
