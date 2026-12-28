@@ -29,6 +29,8 @@ public partial class Vitals : Node2D
     // Read by the engine smoke tests.
     public float Health => Actor.Health;
     public bool IsDead => Actor.IsDead;
+    public float Shield => Actor.Shield;
+    public float SpeedFactor => Actor.SpeedFactor;
     public float Resource => Actor.Resource?.Current ?? 0f;
 
     public override void _Ready() => ResetActor();
@@ -99,6 +101,16 @@ public partial class Vitals : Node2D
         DrawRect(new Rect2(top, new Vector2(width, 6)), new Color(0.1f, 0.1f, 0.1f));
         var fill = IsEnemy ? new Color(0.9f, 0.3f, 0.3f) : new Color(0.35f, 0.85f, 0.4f);
         DrawRect(new Rect2(top, new Vector2(width * Actor.Health / Actor.MaxHealth, 6)), fill);
+
+        // A shield sits over the right-hand end of the bar.
+        if (Actor.Shield > 0f)
+        {
+            var shield = width * Mathf.Min(1f, Actor.Shield / Actor.MaxHealth);
+            DrawRect(new Rect2(top + new Vector2(width - shield, 0), new Vector2(shield, 6)), new Color(0.85f, 0.95f, 1f));
+        }
+
+        if (Actor.SpeedFactor < 1f && !Actor.IsDead)
+            DrawArc(Vector2.Zero, Radius + 5f, 0, Mathf.Tau, 32, new Color(0.45f, 0.75f, 1f), 3f);
 
         if (Actor.Resource is { } resource)
         {

@@ -7,7 +7,10 @@ namespace Shardbound.Game;
 public partial class SettingsPanel : CanvasLayer
 {
     private static readonly (string Action, string Label)[] Actions =
-        { ("ability_q", "Skill"), ("dodge", "Dodge"), ("stop", "Stop") };
+        {
+            ("ability_q", "Ability 1"), ("ability_w", "Ability 2"), ("ability_e", "Ability 3"), ("ability_r", "Ability 4"),
+            ("dodge", "Dodge"), ("stop", "Stop"),
+        };
 
     private readonly Boot _boot;
     private readonly UiPage _page = new();
@@ -89,17 +92,17 @@ public partial class SettingsPanel : CanvasLayer
                     Visible = false;
                     GetTree().Paused = false;
                     break;
-                case Key.Key1 or Key.Key2 or Key.Key3:
+                case >= Key.Key1 and <= Key.Key6:
                     _waiting = Actions[(int)(pressed - Key.Key1)].Action;
                     _message = "";
                     break;
-                case Key.Key4:
+                case Key.Key7:
                     settings.LargeText = !settings.LargeText;
                     break;
-                case Key.Key5:
+                case Key.Key8:
                     settings.StrongTelegraphs = !settings.StrongTelegraphs;
                     break;
-                case Key.Key6:
+                case Key.Key9:
                     settings.Restore();
                     _message = "Defaults restored.";
                     break;
@@ -130,24 +133,24 @@ public partial class SettingsPanel : CanvasLayer
             Row(ref y, Key.Key1 + i, $"{label} key:", _waiting == action ? "press a key..." : settings.Keys[action], _waiting == action, extra);
         }
 
-        Row(ref y, Key.Key4, "Large text:", settings.LargeText ? "on" : "off", settings.LargeText, extra);
-        Row(ref y, Key.Key5, "Stronger warnings:", settings.StrongTelegraphs ? "on" : "off", settings.StrongTelegraphs, extra);
-        Row(ref y, Key.Key6, "Restore defaults", "", false, extra);
+        Row(ref y, Key.Key7, "Large text:", settings.LargeText ? "on" : "off", settings.LargeText, extra);
+        Row(ref y, Key.Key8, "Stronger warnings:", settings.StrongTelegraphs ? "on" : "off", settings.StrongTelegraphs, extra);
+        Row(ref y, Key.Key9, "Restore defaults", "", false, extra);
 
         _page.Text(Ui.Bold, _message, new Vector2(362, y + 2), 16 + extra, Ui.Amber, 556);
-        y += 34;
+        y += 26;
         _page.Text(Ui.Title, "Controls", new Vector2(362, y), 21, Ui.Brass);
         _page.Wrapped(Ui.Body, "Right mouse button moves and attacks. " +
-            $"{settings.Keys["ability_q"]} skill, {settings.Keys["dodge"]} dodge, {settings.Keys["stop"]} stop, Tab switch fighter, " +
+            $"{settings.Keys["ability_q"]}, {settings.Keys["ability_w"]}, {settings.Keys["ability_e"]}, {settings.Keys["ability_r"]} abilities, {settings.Keys["dodge"]} dodge, {settings.Keys["stop"]} stop, Tab switch fighter, " +
             "F interact, T talk to partner, I gear, J journal.",
             new Vector2(362, y + 32), 16 + extra, Ui.Ivory, 556);
     }
 
     private void Row(ref float y, Key key, string label, string value, bool lit, int extra)
     {
-        var row = new Rect2(360, y, 560, 42);
+        var row = new Rect2(360, y, 560, 38);
         _page.Button(row, ((int)(key - Key.Key0)).ToString(), () => Press(key), label, 17 + extra, lit: lit);
-        _page.Text(Ui.Bold, value, row.Position + new Vector2(300, 9), 17 + extra, lit ? Ui.Jade : Ui.Ivory, 244, HorizontalAlignment.Right);
-        y += 50;
+        _page.Text(Ui.Bold, value, row.Position + new Vector2(300, 7), 17 + extra, lit ? Ui.Jade : Ui.Ivory, 244, HorizontalAlignment.Right);
+        y += 42;
     }
 }
