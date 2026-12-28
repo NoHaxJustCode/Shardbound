@@ -29,7 +29,8 @@ public partial class AudioDirector : Node
     // Loudness in the mix. Warnings sit on top because the player has to act on them.
     private static readonly Dictionary<string, float> Cues = new()
     {
-        ["impact"] = -10f,
+        ["lance_hit"] = -8f,
+        ["sword_hit"] = -8f,
         ["hero_hurt"] = -5f,
         ["lance_cast"] = -9f,
         ["cleave_cast"] = -8f,
@@ -48,7 +49,9 @@ public partial class AudioDirector : Node
     };
 
     // Repeated often enough that an identical sound each time would grate.
-    private static readonly HashSet<string> Varied = new() { "impact", "hero_hurt", "lance_cast", "cleave_cast", "dodge", "slam" };
+    private static readonly HashSet<string> Varied = new() { "lance_hit", "sword_hit", "hero_hurt", "lance_cast", "cleave_cast", "dodge", "slam" };
+
+    private static readonly HashSet<string> Thrown = new() { "lance_hit" };
 
     private sealed class Fighter(Player player)
     {
@@ -56,6 +59,7 @@ public partial class AudioDirector : Node
         public Actor? Actor { get; set; }
         public float Health { get; set; }
         public float Skill { get; set; }
+        public float Basic { get; set; }
         public float Dodge { get; set; }
     }
 
@@ -77,6 +81,7 @@ public partial class AudioDirector : Node
     private bool _swapped;
     private bool _over;
     private float _calmIn;
+    private readonly HashSet<string> _swings = new();
     private float _levelUpIn;
     private float _duckIn;
     private bool _listening;
@@ -107,7 +112,7 @@ public partial class AudioDirector : Node
         AddBus("SFX");
         foreach (var (cue, volume) in Cues)
         {
-            if (Load($"sfx/{cue}.wav") is not { } stream)
+            if (LoadCue(cue) is not { } stream)
                 continue;
 
             // One player each, so a burst of hits can never cut off a warning.
@@ -137,6 +142,18 @@ public partial class AudioDirector : Node
             player.Stop();
         foreach (var player in _tracks.Values)
             player.Stop();
+    }
+
+    /// <summary>One file, or several takes named cue_0, cue_1 and so on, which then never play twice in a row.</summary>
+    private static AudioStream? LoadCue(string cue)
+    {
+        if (Load($"sfx/{cue}.wav") is { } single)
+            return single;
+
+        var takes = new AudioStreamRandomizer { PlaybackMode = AudioStreamRandomizer.PlaybackModeEnum.RandomNoRepeats };
+        while (Load($"sfx/{cue}_{takes.StreamsCount}.wav") is { } take)
+            takes.AddStream(-1, take);
+        return takes.StreamsCount > 0 ? takes : null;
     }
 
     private static AudioStream? Load(string file) =>
@@ -174,7 +191,7 @@ public partial class AudioDirector : Node
 
         player.VolumeDb = Cues[cue] + offsetDb;
         // The engine's own randomness: the game's seeded dice must not be used up by sound.
-        player.PitchScale = Varied.Contains(cue) ? (float)GD.RandRange(0.94, 1.06) : 1f;
+        player.PitchScale = Varied.Contains(cue) ? (float)GD.RandRange(0.97, 1.03) : 1f;
         player.Play();
     }
 
@@ -194,6 +211,7 @@ public partial class AudioDirector : Node
 
         // A restart hands control back to the protagonist, which is not a swap.
         var restarted = _heroes[0].Actor != _heroes[0].Player.Vitals.Actor;
+        _swings.Clear();
         foreach (var hero in _heroes)
             Listen(hero);
         ListenToEnemy();
@@ -207,11 +225,16 @@ public partial class AudioDirector : Node
     {
         var actor = hero.Player.Vitals.Actor;
         var skill = actor.CooldownRemaining(hero.Player.Kit.Skill.Id);
+        var basic = actor.CooldownRemaining(hero.Player.Kit.Basic.Id);
         var dodge = actor.CooldownRemaining(Player.Dodge.Id);
         // A new actor is a restart, not an event.
         if (hero.Actor == actor)
         {
             var offset = hero.Player.Controlled ? 0f : PartnerDb;
+            // Everything but a thrown lance lands in the step it is used.
+            var sword = hero.Player.Kit.Shape != SkillShape.Line;
+            if (basic > hero.Basic || (sword && skill > hero.Skill))
+                _swings.Add(sword ? "sword_hit" : "lance_hit");
             if (skill > hero.Skill)
                 Play(hero.Player.Kit.Shape == SkillShape.Line ? "lance_cast" : "cleave_cast", offset);
             if (dodge > hero.Dodge)
@@ -220,7 +243,7 @@ public partial class AudioDirector : Node
                 Play("hero_hurt", offset);
         }
 
-        (hero.Actor, hero.Health, hero.Skill, hero.Dodge) = (actor, actor.Health, skill, dodge);
+        (hero.Actor, hero.Health, hero.Skill, hero.Basic, hero.Dodge) = (actor, actor.Health, skill, basic, dodge);
     }
 
     private void ListenToEnemy()
@@ -230,7 +253,14 @@ public partial class AudioDirector : Node
         if (_enemyActor == actor)
         {
             if (actor.Health < _enemyHealth)
-                Play(actor.IsDead ? "enemy_down" : "impact");
+            {
+                // With no swing in this step, it was a lance in flight.
+                foreach (var hit in _swings.Count > 0 ? _swings : Thrown)
+                    Play(hit);
+                if (actor.IsDead)
+                    Play("enemy_down");
+            }
+
             if (_enemy.Resonances > _resonances)
                 Play("resonance");
             if (phase != _enemyPhase && phase == (int)EnemyPhase.Windup)

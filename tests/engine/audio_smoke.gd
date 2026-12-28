@@ -2,7 +2,7 @@
 extends "res://../tests/engine/smoke_base.gd"
 
 const CALM := 3.2
-const CUES := ["impact", "hero_hurt", "lance_cast", "cleave_cast", "dodge", "circle_warning", "ring_warning", "slam",
+const CUES := ["lance_hit", "sword_hit", "hero_hurt", "lance_cast", "cleave_cast", "dodge", "circle_warning", "ring_warning", "slam",
 	"resonance", "enemy_down", "boss_phase", "swap", "gate", "victory", "defeat", "level_up"]
 
 var audio
@@ -62,7 +62,7 @@ func _run() -> void:
 	# Being hunted.
 	enemy.Harm(10.0)
 	await wait(0.1)
-	check("a hit on the enemy sounds once", audio.Played("impact") == 1 and audio.Played("hero_hurt") == 0)
+	check("a hit on the enemy sounds once", audio.Played("lance_hit") == 1 and audio.Played("hero_hurt") == 0)
 	p.position = brute.position + Vector2(-80, 0)
 	brute.set("Aggressive", true)
 	await until(func(): return brute.Phase == 2, 6.0)
