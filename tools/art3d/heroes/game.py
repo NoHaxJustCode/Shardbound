@@ -35,6 +35,16 @@ def simple(name, base, alpha=False, normal=None, rough=.7):
 def texture_of(o): return next(n.image for n in o.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE")
 def write(im, path, size=None):
     a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); a = (np.clip(a.reshape(im.size[1], im.size[0], 4)[::-1], 0, 1) * 255).astype(np.uint8); a = cv2.resize(a, size, interpolation=cv2.INTER_AREA) if size else a; cv2.imwrite(path, cv2.cvtColor(a, cv2.COLOR_RGBA2BGRA)) if path else None; return a
+def line_width(o):
+    """Vertex colour, red = how thick the outline is there: none on the drawn eyes, thinner on the face, fading out with the tips of the hair."""
+    v = coords(o); w = np.ones(len(v)); names = [m.name for m in o.data.materials]; ec = {}
+    for p in o.data.polygons:
+        k = names[p.material_index]
+        if "Eyes" in k: w[list(p.vertices)] = 0
+        elif "Face" in k: w[list(p.vertices)] = .7; [ec.__setitem__(q, ec.get(q, 0) + 1) for q in p.edge_keys]
+    w[[i for q, c in ec.items() if c == 1 for i in q]] = 0
+    if "Hair" in o.name: e = np.array([q.vertices[:] for q in o.data.edges]); l = np.full(len(v), 9.); d = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1); [np.minimum.at(l, e[:, j], d) for j in (0, 1)]; w = np.clip(l / .2, .08, 1)
+    a = o.data.color_attributes.new("Line", "BYTE_COLOR", "CORNER"); li = np.empty(len(o.data.loops), int); o.data.loops.foreach_get("vertex_index", li); a.data.foreach_set("color_srgb", np.c_[np.repeat(w[li][:, None], 3, 1), np.ones(len(li))].astype(np.float32).ravel()); o.data.color_attributes.active_color = a
 CLOTHY = ("ivory", "teal", "ink", "charcoal", "tails", "front", "back", "side", "cape")
 def model():   # ONLY=Cloth bakes just that one and keeps the others already in DST
     bpy.ops.wm.open_mainfile(filepath=OUT + "mira.blend"); sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); O = [o for o in bpy.data.objects if o.type == "MESH"]
@@ -87,13 +97,14 @@ def model():   # ONLY=Cloth bakes just that one and keeps the others already in 
     sp.data.transform(Matrix.Scale(100 * SK.scale, 4)); [sp.vertex_groups.remove(g) for g in list(sp.vertex_groups)]
     # The shader draws one hard shadow, so the front of the tunic is lit like a plain curved torso: no small islands of shade.
     v, n = coords(outfit), np.array([q.vector for q in outfit.data.vertex_normals]); st = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1); w = (st(0, 3, v[:, 0]) * st(15, 12, np.abs(v[:, 1])) * st(116, 121, v[:, 2]) * st(143, 138, v[:, 2]))[:, None]; c = unit(np.c_[v[:, 0] + 3, v[:, 1] * 1.1, np.full(len(v), 1.)]); outfit.data.normals_split_custom_set_from_vertices(unit(n * (1 - .8 * w) + c * .8 * w).tolist())
+    for o in (head, outfit, H, sp): line_width(o)
     arm = SK.build(); 
     for o in (head, outfit, H): o.parent = arm; m = o.modifiers.new("Armature", "ARMATURE"); m.object = arm
     sc.unit_settings.scale_length = .01
     for o in (head, outfit, H, sp): o.data.calc_loop_triangles(); z = coords(o)[:, 2]; print(o.name, "tris", len(o.data.loop_triangles), "z", z.min().round(1), z.max().round(1), flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=OUT + "game.blend", compress=True)
 def fbx(path, objs, anim=False):
-    sel(objs); bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"ARMATURE", "MESH"}, global_scale=1, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", axis_forward="-Y", axis_up="Z", bake_space_transform=False, mesh_smooth_type="FACE", use_tspace=False, add_leaf_bones=False, primary_bone_axis="X", secondary_bone_axis="Y", use_armature_deform_only=False, bake_anim=anim, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0, path_mode="STRIP")
+    sel(objs); bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"ARMATURE", "MESH"}, global_scale=1, apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", axis_forward="-Y", axis_up="Z", bake_space_transform=False, mesh_smooth_type="FACE", use_tspace=False, add_leaf_bones=False, primary_bone_axis="X", secondary_bone_axis="Y", use_armature_deform_only=False, bake_anim=anim, bake_anim_use_all_bones=True, bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0, path_mode="STRIP", colors_type="SRGB")
 def export():
     bpy.ops.wm.open_mainfile(filepath=OUT + "game.blend"); sc = bpy.context.scene; sc.render.fps = FPS; g = bpy.data.objects.get; arm = g("Armature"); fbx(DST + "SK_Mira.fbx", [arm, g("SK_Mira_Head"), g("SK_Mira_Hair"), g("SK_Mira_Outfit")]); fbx(DST + "SM_Mira_Spear.fbx", [g("SM_Mira_Spear")])
     for name, fn in ANIMS.items():

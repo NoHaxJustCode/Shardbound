@@ -53,11 +53,11 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 | 3D effects | [design/effects-3d.md](design/effects-3d.md), `art-source/vfx/` | Designed, source art made, nothing built in Unreal |
 | Sound and music | `game/assets/audio/`, `tools/audio/` | In the Godot game. Claude cannot hear; levels only measured |
 | Interface | `game/scripts/ui/`, `game/shaders/glass.gdshader` | Approved look, to be rebuilt in Unreal |
-| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (2026-12-28), including the guardian fight. The town is in the approved drawn style; the Lancer still needs restyling |
+| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (2026-12-28), including the guardian fight. The town is in the approved drawn style; the restyled Lancer is exported but not yet in the project |
 
 ## Unfinished team work
 
-Character art: the Lancer (Mira) is fixed, rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. Imported into Unreal; the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Next is Cael.
+Character art: the Lancer (Mira) has her final look, approved by the owner ("perfect", 2026-12-28: smooth and sharp, in the direction of Persona 5), and is rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. This version still has to be imported, with the flat shader and outlines described there; the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Next is Cael, in the same look.
 
 World art: draft 3D models, a town-corner render and their source are in [art3d](../art3d/README.md) and `tools/art3d/world/`. It is on `main` (PR 43). Nothing is import-tested in Unreal.
 
@@ -82,7 +82,7 @@ A macOS export preset exists (`game/export_presets.cfg`); the owner also plays o
 ## Next steps, in order
 
 1. The owner plays the test yard (`unreal/Play.cmd`) and says how movement and the camera feel.
-2. Restyle the Lancer to match the drawn town, and tune the lighting with the owner.
+2. Import the restyled Lancer with her flat shader and outlines, and tune the lighting with the owner.
 3. Settle large-file storage before the first binary asset, then finish the 3D hero and one real fight.
 4. Import the effect art; give Mira's lance and the guardian's slam real effects; show the owner a clip.
 5. Show one still of a character and of the town for approval before making more.

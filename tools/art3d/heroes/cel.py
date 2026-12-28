@@ -12,6 +12,8 @@ def hero(at=(0, 0, 0), yaw=0, line=.0022, sun=(-.3, -.75, .55), spear=True):
         if b.name in clip.pose.bones: c = b.constraints.new("COPY_TRANSFORMS"); c.target, c.subtarget = clip, b.name
     bpy.context.scene.frame_set(int(os.environ.get("FRAME", 1))); h = bpy.data.objects.new("holder", None); bpy.context.scene.collection.objects.link(h); h.location = at; h.rotation_euler.z = math.radians(yaw)
     for o in (arm, clip): o.parent = h
+    for o in O:
+        for k in (o.data.shape_keys.key_blocks if o.type == "MESH" and o.data.shape_keys else ()): k.value = float(k.name in os.environ.get("FACE", "").split(","))
     bpy.context.view_layer.update(); L = Vector(sun).normalized()
     if spear:
         before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=DST + "SM_Mira_Spear.fbx"); o = next(o for o in bpy.data.objects if o not in before and o.type == "MESH"); sc = o.matrix_world.to_scale().x; loc, q, _ = (arm.matrix_world @ arm.pose.bones["weapon_r"].matrix).decompose(); o.matrix_world = Matrix.Translation(loc) @ q.to_matrix().to_4x4() @ Matrix.Scale(sc, 4); M = o.matrix_world.copy(); o.parent = h; o.matrix_world = M; O.append(o)
@@ -24,15 +26,7 @@ def hero(at=(0, 0, 0), yaw=0, line=.0022, sun=(-.3, -.75, .55), spear=True):
         if names == ["Eyes"]: continue
         n = len(names)
         for _ in names: o.data.materials.append(ink)
-        g = o.vertex_groups.new(name="hull"); w = np.ones(len(o.data.vertices))
-        for p in o.data.polygons:
-            k = names[p.material_index]
-            if k in ("Eyes", "Face"): w[list(p.vertices)] = 0 if k == "Eyes" else .7
-        e = np.array([q.vertices[:] for q in o.data.edges]); co = np.array([v.co for v in o.data.vertices]) * o.matrix_world.to_scale().x
-        if names == ["Face"]:   # no lines round the eye openings and the mouth
-            ec = {}; [ec.__setitem__(q, ec.get(q, 0) + 1) for p in o.data.polygons for q in p.edge_keys]; b = {i for q, c in ec.items() if c == 1 for i in q}; w[list(b)] = 0
-        if names == ["Hair"]:   # lines thin out with the hair, so tips stay sharp
-            l = np.full(len(co), 1.); d = np.linalg.norm(co[e[:, 0]] - co[e[:, 1]], axis=1); [np.minimum.at(l, e[:, j], d) for j in (0, 1)]; w = np.round(np.clip(l / (.9 * line), .08, 1), 2)
+        g = o.vertex_groups.new(name="hull"); w = np.ones(len(o.data.vertices)); li = np.empty(len(o.data.loops), int); o.data.loops.foreach_get("vertex_index", li); at = o.data.color_attributes[0].data; c = np.empty(len(li) * 4, np.float32); at.foreach_get("color_srgb", c); w[li] = np.round(c[::4], 2)
         for x in np.unique(w): g.add(np.nonzero(w == x)[0].tolist(), float(x), "REPLACE")
         s = o.modifiers.new("hull", "SOLIDIFY"); s.thickness = line / o.matrix_world.to_scale().x; s.offset = 1; s.use_rim = False; s.use_flip_normals = True; s.material_offset = n; s.vertex_group = "hull"
     return arm, h
