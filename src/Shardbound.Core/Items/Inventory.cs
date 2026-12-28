@@ -41,11 +41,13 @@ public sealed class Inventory
     }
 
     /// <summary>How many unequipped items fit.</summary>
-    public int Capacity { get; }
+    public int Capacity { get; private set; }
 
     public int BagCount => _items.Count - _equipped.Count;
 
     public IReadOnlyList<ItemInstance> Items => _items;
+
+    internal void Enlarge(int slots) => Capacity += slots;
 
     public ItemInstance? Find(int id) => _items.Find(item => item.Id == id);
 

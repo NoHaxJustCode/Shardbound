@@ -17,6 +17,8 @@ public partial class DialoguePanel : CanvasLayer
     private Conversation? _talk;
     private Line? _line;
     private IReadOnlyList<Choice> _choices = new List<Choice>();
+    private System.Func<(string Text, IReadOnlyList<(string Label, System.Action Do)> Actions)>? _menu;
+    private IReadOnlyList<(string Label, System.Action Do)> _actions = new List<(string, System.Action)>();
 
     public DialoguePanel(Boot boot)
     {
@@ -46,8 +48,28 @@ public partial class DialoguePanel : CanvasLayer
         Visible = false;
     }
 
+    /// <summary>A board of actions. The page is rebuilt after each one, so it always shows current state.</summary>
+    public void OpenMenu(System.Func<(string Text, IReadOnlyList<(string Label, System.Action Do)> Actions)> page)
+    {
+        _talk = null;
+        _menu = page;
+        _portrait.Visible = false;
+        ShowMenu();
+        Visible = true;
+        GetTree().Paused = true;
+    }
+
+    private void ShowMenu()
+    {
+        var (text, actions) = _menu!();
+        _actions = actions;
+        var options = actions.Select((a, i) => $"{i + 1}. {a.Label}");
+        _label.Text = $"{text}\n\n{string.Join('\n', options)}\n\n(Esc closes)";
+    }
+
     public void Open(Conversation talk)
     {
+        _menu = null;
         _talk = talk;
         Show(talk.Start);
         Visible = true;
@@ -89,6 +111,7 @@ public partial class DialoguePanel : CanvasLayer
             parts.Add($"\nYour former partner left as: {stance}. They are following their own trail.");
 
         _talk = null;
+        _menu = null;
         _line = null;
         _portrait.Visible = false;
         _label.Text = string.Join('\n', parts);
@@ -116,13 +139,20 @@ public partial class DialoguePanel : CanvasLayer
 
             OpenJournal();
         }
-        else if (key.Keycode == Key.Escape || (key.Keycode == Key.J && _talk is null))
+        else if (key.Keycode == Key.Escape || (key.Keycode == Key.J && _talk is null && _menu is null))
         {
             Close();
         }
         else if (_talk is not null && key.Keycode >= Key.Key1 && key.Keycode - Key.Key1 < _choices.Count)
         {
             Pick(_choices[(int)(key.Keycode - Key.Key1)]);
+        }
+
+        else if (_menu is not null && key.Keycode >= Key.Key1 && key.Keycode - Key.Key1 < _actions.Count)
+        {
+            _actions[(int)(key.Keycode - Key.Key1)].Do();
+            _boot.Save();
+            ShowMenu();
         }
 
         GetViewport().SetInputAsHandled();

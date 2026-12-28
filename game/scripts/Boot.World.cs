@@ -44,6 +44,16 @@ public partial class Boot
 
     public string DialogueText => _dialogue.Text;
 
+    private Realm _realm = null!;
+    private CanvasModulate _sky = null!;
+    private bool _courierShownInSquare;
+    private string _boardNews = "";
+
+    // Read by the engine smoke tests.
+    public int Minutes => _realm.Minutes;
+    public Color SkyColor => _sky.Color;
+    public void PassTime(int minutes) => _realm.Pass(minutes);
+
     // Read by the engine smoke tests.
     public int CurrentZone => (int)_zone;
     public int PouchCount => _pouch.Count;
@@ -63,6 +73,9 @@ public partial class Boot
         // Above the floor, below the fighters.
         MoveChild(_padLayer, _arena.GetIndex() + 1);
         _spawn = _playerStart;
+        _realm = new Realm(_worldSeed);
+        _sky = new CanvasModulate();
+        AddChild(_sky);
         _dialogue = new DialoguePanel(this);
         AddChild(_dialogue);
         AddPad("town", new Vector2(120, 1080), "To town (F)");
@@ -145,6 +158,11 @@ public partial class Boot
                 AddPad("wilderness", new Vector2(320, 600), "Wilderness (F)");
                 AddPad("witness", new Vector2(700, 760), "Witness (F)");
                 AddPad("record", new Vector2(1220, 760), "Old record (F)");
+                AddPad("board", new Vector2(700, 500), "Faction board (F)");
+                AddPad("guild", new Vector2(1220, 500), "Guild hall (F)");
+                AddPad("fire", new Vector2(960, 760), "Campfire (F)");
+                _courierShownInSquare = _realm.CourierInSquare;
+                AddPad("courier", _courierShownInSquare ? new Vector2(960, 420) : new Vector2(320, 860), "Courier (F)");
                 if (Story.With(Companion.Id).Former is not null)
                     AddPad("former", new Vector2(1600, 1000), "Former partner (F)");
                 break;
@@ -246,6 +264,24 @@ public partial class Boot
             case "outpost":
                 Rest();
                 break;
+            case "board":
+                _boardNews = "";
+                _dialogue.OpenMenu(BoardPage);
+                break;
+            case "guild":
+                _boardNews = "";
+                _dialogue.OpenMenu(GuildPage);
+                break;
+            case "fire":
+                _boardNews = "";
+                _dialogue.OpenMenu(FirePage);
+                break;
+            case "courier":
+                _boardNews = _realm.ClaimRainSupplies() == RealmResult.Ok
+                    ? $"Supplies washed loose in the rain. Take these: +{Realm.ShardsPerWin} shards."
+                    : "";
+                _dialogue.OpenMenu(CourierPage);
+                break;
             case "witness":
                 _dialogue.Open(PrototypeStory.Witness);
                 break;
@@ -259,6 +295,88 @@ public partial class Boot
                 _notice = "Not while someone else travels with you.";
                 break;
         }
+    }
+
+    /// <summary>Game time runs only while the game does, and tints the world.</summary>
+    private void TickRealm(float delta)
+    {
+        _realm.Advance(delta);
+        var light = _realm.IsNight ? new Color(0.55f, 0.58f, 0.8f) : Colors.White;
+        light *= _realm.Weather switch
+        {
+            Weather.Rain => new Color(0.82f, 0.88f, 1f),
+            Weather.Fog => new Color(0.92f, 0.92f, 0.9f),
+            _ => Colors.White,
+        };
+        _sky.Color = light;
+        if (_zone == Zone.Town && _courierShownInSquare != _realm.CourierInSquare)
+            BuildPads();
+    }
+
+    private string Clock =>
+        $"Day {_realm.Day + 1} {_realm.Hour:00}:{_realm.Minutes % 60:00} {_realm.Weather}";
+
+    private (string, IReadOnlyList<(string, System.Action)>) BoardPage()
+    {
+        var holder = _realm.Holder is { } h ? Realm.Name(h) : "nobody yet";
+        var lines = new List<string> { "FACTION BOARD   (placeholder factions)", $"{Clock}", $"The crossing is held by {holder}." };
+        var actions = new List<(string, System.Action)>();
+        foreach (var faction in Realm.Factions)
+        {
+            var rank = _realm.Rank(faction.Id);
+            lines.Add($"{faction.Name}: your standing {_realm.Reputation[faction.Id]}" +
+                (rank > 0 ? $", member, rank {rank}" : "") + $". Their strength {_realm.Strength[faction.Id]}.");
+            var id = faction.Id;
+            if (_realm.Member is null)
+                actions.Add(($"Join {faction.Name} (for good)", () => _realm.Join(id)));
+            if (_realm.Contract is null && !_realm.Awarded.Contains(Realm.ContractId(id)))
+                actions.Add(($"Take {faction.Name}'s contract: +{Realm.ContractReputation} with them, -{Realm.RivalPenalty} with the other",
+                    () => _realm.Accept(id)));
+            if (_realm.SkirmishOpen && _realm.Pledge is null)
+                actions.Add(($"Fight for {faction.Name} in today's skirmish", () => _realm.Back(id)));
+        }
+
+        if (_realm.Contract is { } client)
+            lines.Add($"Open contract: win one fight in the wilderness for {Realm.Name(client)}.");
+        if (_realm.Pledge is { } side)
+            lines.Add($"You are pledged to {Realm.Name(side)}. Win a wilderness fight before midnight.");
+        if (!_realm.SkirmishOpen)
+            lines.Add("Today's skirmish is over.");
+        return (string.Join('\n', lines), actions);
+    }
+
+    private (string, IReadOnlyList<(string, System.Action)>) GuildPage()
+    {
+        var text = $"GUILD HALL\nShards: {_realm.Shards}   (earned by wilderness wins and contracts)\n" +
+            $"Smith: {(_realm.Smith ? "hired" : "none")}   Storeroom: {(_realm.Storage ? "built" : "not built")}   " +
+            $"Bag space: {Loadout.Inventory.Capacity}\n{_boardNews}";
+        var actions = new List<(string, System.Action)>();
+        if (!_realm.Smith)
+            actions.Add(($"Hire a smith ({Realm.SmithCost} shards, rank 2)", () => _boardNews = _realm.HireSmith() switch
+            {
+                RealmResult.Ok => "The smith moves in. They do not travel with you.",
+                RealmResult.RankTooLow => "You need rank 2 in your faction.",
+                _ => "Not enough shards.",
+            }));
+        else if (!_realm.Storage)
+            actions.Add(($"Build a storeroom ({Realm.StorageCost} shards, +{Realm.StorageBonus} bag space)",
+                () => _boardNews = _realm.BuildStorage(Loadout.Inventory) == RealmResult.Ok
+                    ? "The storeroom is ready."
+                    : "Not enough shards."));
+        return (text, actions);
+    }
+
+    private (string, IReadOnlyList<(string, System.Action)>) FirePage() =>
+        ($"CAMPFIRE\n{Clock}\nNothing ever needs waiting for, but you can.",
+            new List<(string, System.Action)> { ("Rest for six hours", () => _realm.Pass(360)) });
+
+    private (string, IReadOnlyList<(string, System.Action)>) CourierPage()
+    {
+        var hint = _realm.SkirmishOpen
+            ? "Both sides meet at the crossing today. The board takes pledges."
+            : "The crossing is quiet until tomorrow.";
+        return ($"COURIER   (placeholder)\n{hint}\nWhen it rains, find me: things wash loose.\n{_boardNews}",
+            new List<(string, System.Action)>());
     }
 
     /// <summary>T: a word with the partner, which only happens in town.</summary>
@@ -349,6 +467,7 @@ public partial class Boot
         save.Checkpoint = _checkpoint;
         save.ClearedCamps = _cleared.ToList();
         save.CaptureStory(Story);
+        save.CaptureRealm(_realm);
         try
         {
             _store.Save(save);
@@ -384,6 +503,7 @@ public partial class Boot
 
         (Loadout, _pouch) = save.Restore();
         Story = save.RestoreStory();
+        _realm = save.RestoreRealm();
         _worldSeed = save.WorldSeed;
         _rewards = new Rewards(save.LootState);
         _rolls = new SeededRandom(save.RollState);
