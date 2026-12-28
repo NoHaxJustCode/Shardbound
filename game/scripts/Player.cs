@@ -276,6 +276,24 @@ public partial class Player : CharacterBody2D
         _moving = true;
     }
 
+    /// <summary>The item worn in each filled slot, for drawing. Rules use the kit instead.</summary>
+    public IReadOnlyDictionary<GearSlot, StableId> Worn { get; private set; } = new Dictionary<GearSlot, StableId>();
+
+    /// <summary>Raised when <see cref="Worn"/> has changed.</summary>
+    public event System.Action? WornChanged;
+
+    public void Wear(IReadOnlyDictionary<GearSlot, StableId> worn)
+    {
+        if (worn.Count == Worn.Count && worn.All(piece => Worn.TryGetValue(piece.Key, out var id) && id == piece.Value))
+            return;
+
+        Worn = worn;
+        WornChanged?.Invoke();
+    }
+
+    // Read by the engine smoke tests.
+    public string WornIn(int slot) => Worn.TryGetValue((GearSlot)slot, out var id) ? id.Value : "";
+
     /// <summary>Takes a kit and restores the fighter to full. Starting a new fight only.</summary>
     public void Configure(Kit kit, Procs? procs = null)
     {

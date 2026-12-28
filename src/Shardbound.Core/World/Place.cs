@@ -34,6 +34,16 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
     public static readonly (float X, float Y) WayOut = (120, 1080);
     public static readonly IReadOnlyList<(float X, float Y)> Spots = new[] { (420f, 680f), (1500f, 680f) };
 
+    /// <summary>
+    /// Free points with names, such as "dominion.bakery", for whoever and whatever the stories put there. Some
+    /// are in sight of the fighter, so they are for a place that is already quiet.
+    /// </summary>
+    public IReadOnlyDictionary<string, (float X, float Y)> Named { get; init; } = new Dictionary<string, (float X, float Y)>();
+
+    public static (float X, float Y) Spot(string name) =>
+        All.SelectMany(place => place.Named).Where(spot => spot.Key == name).Select(spot => ((float X, float Y)?)spot.Value).FirstOrDefault()
+        ?? throw new ArgumentException($"Unknown spot: {name}", nameof(name));
+
     /// <summary>How far a place's fighter sees. Someone at a spot, there only to talk, is left alone.</summary>
     public const float Sight = 500f;
 
@@ -61,8 +71,17 @@ public sealed record Place(string Id, string Name, Foe Foe, IReadOnlyList<Block>
             new Block[]
             {
                 new(400, 300, 240, 160, "house"), new(1520, 300, 240, 160, "house"), new(960, 120, 360, 120, "hall"),
-                new(620, 880, 120, 120, "pillar"), new(1300, 880, 120, 120, "pillar"),
-            }),
+                new(620, 880, 120, 120, "pillar"), new(260, 880, 120, 120, "pillar"), new(1720, 900, 240, 160, "house"),
+            })
+        {
+            Named = new Dictionary<string, (float X, float Y)>
+            {
+                ["dominion.bakery"] = (320, 450), ["dominion.lamp"] = (520, 490), ["dominion.nine"] = (1520, 450),
+                ["dominion.claims"] = (1720, 1060), ["dominion.bench_right"] = (1520, 1060), ["dominion.bench_left"] = (1260, 1060),
+                // The street clock is the pillar at 260, 880.
+                ["dominion.clock"] = (260, 1010), ["dominion.clockwork"] = (260, 750),
+            },
+        },
         // Slow and very wide, with others to keep you busy.
         new("covenant", "Covenant forest",
             new Foe("Forgetful Heartwood", 500f, 180f, 1.3f, 2, new[] { Circle(180, 30, 1.5f), Circle(120, 24, 1.1f) }),

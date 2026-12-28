@@ -237,12 +237,12 @@ public partial class Boot
 
         _brute.Position = _zone == Zone.Wilderness && present
             ? Center(_camp == lair ? _wild.Lair : _wild.Camps[_camp])
-            : _zone == Zone.Boss ? BossStart : _zone == Zone.Place ? At(Place.Guard) : _bruteStart;
+            : _zone == Zone.Boss ? BossStart : _zone == Zone.Place ? (_fight is null ? At(Place.Guard) : FightStart()) : _bruteStart;
         var miniboss = _zone == Zone.Wilderness ? _camp == lair : _miniboss;
         if (_zone == Zone.Boss)
             _brute.BecomeBoss();
         else if (_zone == Zone.Place)
-            _brute.BecomeFoe(_place.Foe);
+            _brute.BecomeFoe(PlaceFoe);
         else
             _brute.Become(miniboss, Difficulty.Scale(_zone, Loadout.Journey.Level));
         PlacePack(Difficulty.Scale(_zone, Loadout.Journey.Level));
@@ -289,6 +289,9 @@ public partial class Boot
         var pad = NearestPad(hero);
         switch (pad)
         {
+            case not null when pad.StartsWith(FindPad):
+                PickUp(pad);
+                break;
             case "door":
                 EnterZone(Zone.Boss, notice: "The Warden waits. Read the ground: move out of circles, and into rings.");
                 break;
@@ -473,7 +476,7 @@ public partial class Boot
             if (change == PartyChange.Reunite)
                 Story.Reunited(companion);
             _party.Recruit(companion);
-            _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+            Outfit(_partner, Companion);
             _partner.Position = _player.Position + new Vector2(-70, 0);
             _partner.ResetPhysicsInterpolation();
             _notice = change == PartyChange.Reunite ? "You travel together again." : $"{CompanionName} travels with you." + (_zone == Zone.Story ? " " + FindTamsin : "");
@@ -503,8 +506,8 @@ public partial class Boot
         if (_pouch.IsEmpty)
             _spoils = _spoils.Replace("(unbanked)", "(banked)");
         _checkpoint = Checkpoint.Outpost;
-        _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
-        _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+        Outfit(_player, _hero);
+        Outfit(_partner, Companion);
         _notice = $"Rested. Banked {moved}." + (_pouch.IsEmpty ? "" : $" Bag full: {_pouch.Count} still unbanked.");
         Save();
     }

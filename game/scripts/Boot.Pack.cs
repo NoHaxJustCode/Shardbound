@@ -30,7 +30,7 @@ public partial class Boot
 
         _pack.Clear();
         var size = _zone == Zone.Wilderness && _camp >= 0 ? Wilderness.PackSize(_camp)
-            : _zone == Zone.Place && !Quiet ? _place.Foe.Shardlings : 0;
+            : _zone == Zone.Place && !Quiet ? PlaceFoe.Shardlings : 0;
 
         for (var i = 0; i < size; i++)
         {

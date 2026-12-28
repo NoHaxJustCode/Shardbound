@@ -49,7 +49,7 @@ public partial class Boot : Node2D
     public bool FightOver => _outcome.Visible;
 
     /// <summary>Only between fights: after one ends, or before anyone has been hurt.</summary>
-    public bool CanChangeBuild => _zone != Zone.Wilderness && (Quiet || FightOver
+    public bool CanChangeBuild => _zone != Zone.Wilderness && !StoryFightOn && (Quiet || FightOver
         || (Untouched(_player.Vitals) && (!HasPartner || Untouched(_partner.Vitals)) && Untouched(BruteVitals)));
 
     public double Roll() => _rolls.NextDouble();
@@ -143,7 +143,7 @@ public partial class Boot : Node2D
     public void TogglePartner()
     {
         // Re-forming the party restarts and heals, which would undo the risk of an expedition.
-        if (_outcome.Visible || _zone == Zone.Wilderness)
+        if (_outcome.Visible || _zone == Zone.Wilderness || StoryFightOn)
             return;
 
         // Someone who left over the story only comes back through the story.
@@ -222,6 +222,7 @@ public partial class Boot : Node2D
         TickSlice((float)delta);
         TickPack();
         TickStory((float)delta);
+        TickWalk((float)delta);
 
         // If the controlled fighter falls, control passes to the survivor without waiting.
         var active = ControllingPartner ? _partner : _player;
@@ -276,7 +277,7 @@ public partial class Boot : Node2D
     /// <summary>Pays out this fight, once however many frames see the victory.</summary>
     private void Reward()
     {
-        if (_rewards.Claim(_encounter, _brute.Miniboss || _zone == Zone.Place) is not { } reward)
+        if (_rewards.Claim(_encounter, _brute.Miniboss || (_zone == Zone.Place && _fight is null)) is not { } reward)
             return;
 
         var content = PrototypeContent.Registry;
@@ -294,7 +295,7 @@ public partial class Boot : Node2D
         else
         {
             kept = Loadout.Take(reward);
-            Reached(_zone == Zone.Place ? _place.Won : MainRoad.TrialWon);
+            Reached(_zone == Zone.Place ? _fight?.Won ?? _place.Won : MainRoad.TrialWon);
             // A place pays only once, so what does not fit waits with the unbanked finds.
             if (!kept && _zone == Zone.Place)
                 _pouch.Add(new Reward(0, reward.Item, null, false));
@@ -372,11 +373,12 @@ public partial class Boot : Node2D
 
         _player.Position = _spawn;
         _partner.Position = _spawn + new Vector2(-70, 0);
+        _fight = null;
         _encounter++;
         _deathHandled = false;
         _bossPaid = false;
-        _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
-        _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+        Outfit(_player, _hero);
+        Outfit(_partner, Companion);
         PlaceEnemy();
         ShowPartner();
         ApplyControl();

@@ -106,7 +106,7 @@ public partial class Boot
         if (BruteVitals.IsDead)
             return new HudEnemy($"Shardlings left: {pack.Count}", pack.Sum(v => v.Health), pack.Sum(v => v.MaxHealthNow), 0);
 
-        var name = _zone == Zone.Place ? _place.Foe.Name : _brute.IsBoss ? "The Warden" : _brute.Miniboss ? "Elder Guardian" : "Stone Guardian";
+        var name = _zone == Zone.Place ? PlaceFoe.Name : _brute.IsBoss ? "The Warden" : _brute.Miniboss ? "Elder Guardian" : "Stone Guardian";
         if (pack.Count > 0)
             name += $" + {pack.Count}";
         return new HudEnemy(name, BruteVitals.Health, BruteVitals.MaxHealthNow, _brute.BossPhase);
@@ -115,7 +115,7 @@ public partial class Boot
     private (string, bool) Goal() => _zone switch
     {
         Zone.Story when !BruteVitals.IsDead => ("Defeat the guardian", false),
-        Zone.Place when !Quiet => ($"Defeat the {_place.Foe.Name}", false),
+        Zone.Place when !Quiet => ($"Defeat the {PlaceFoe.Name}", false),
         Zone.Boss => ("Defeat the Warden", BruteVitals.IsDead),
         _ => (Objective, false),
     };
@@ -142,6 +142,7 @@ public partial class Boot
         "former" => "Talk to your former partner",
         "satchel" => "Look at the satchel",
         "envoy" => "Talk to the envoy",
+        _ when pad.StartsWith(FindPad) => "Take it",
         _ => "Touch the weathered stone",
     };
 }
