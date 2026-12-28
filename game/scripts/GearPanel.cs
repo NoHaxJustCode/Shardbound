@@ -23,6 +23,8 @@ public partial class GearPanel : CanvasLayer
     private int? _discarding;
     private int _character;
     private bool _ward;
+    private bool _spare;
+    private bool _risking;
     private bool _changed;
     private string _message = "";
 
@@ -111,6 +113,9 @@ public partial class GearPanel : CanvasLayer
         // A discard is confirmed only by pressing X twice in a row.
         if (key != Key.X)
             _discarding = null;
+        // Risking gear is confirmed the same way with F.
+        if (key != Key.F)
+            _risking = false;
         switch (key)
         {
             case Key.I or Key.Escape:
@@ -127,10 +132,15 @@ public partial class GearPanel : CanvasLayer
                 break;
             case Key.R:
                 NextRune();
+                _spare = false;
                 break;
             case Key.P:
                 _ward = !_ward && Loadout.Materials.Wards > 0;
-                _message = _ward || Loadout.Materials.Wards > 0 ? "" : "You have no ward.";
+                _message = _ward || Loadout.Materials.Wards > 0 ? "" : "You have no protection rune.";
+                break;
+            case Key.B:
+                _spare = !_spare && Rune is { } picked && Loadout.Materials.Runes(picked.Id) > 1;
+                _message = _spare || Rune is { } r && Loadout.Materials.Runes(r.Id) > 1 ? "" : "You need a second copy of this rune.";
                 break;
             case Key.E or Key.V or Key.X or Key.F or Key.Key1 or Key.Key2 or Key.Key0:
                 if (!_boot.CanChangeBuild)
@@ -156,20 +166,34 @@ public partial class GearPanel : CanvasLayer
                 Discard(item);
                 break;
             case Key.F when Selected is { } item && Rune is { } rune:
+                var odds = Inscribing.Odds(Content, item, rune.Id, _ward, _spare);
+                if (!_risking && odds.GearLoss > 0 && Inscribing.Refusal(
+                    Content, Loadout.Inventory, Loadout.Materials, item.Id, rune.Id, _ward, _spare) is null)
+                {
+                    _risking = true;
+                    _message = $"{odds.GearLoss * 100:0.#}% chance to destroy {item.Def.Name}. Press F again to risk it.";
+                    break;
+                }
+
+                _risking = false;
                 var result = Inscribing.Apply(
-                    Content, Loadout.Inventory, Loadout.Materials, item.Id, rune.Id, _ward, _boot.Roll());
+                    Content, Loadout.Inventory, Loadout.Materials, item.Id, rune.Id, _ward, _boot.Roll(), _spare);
                 _message = result switch
                 {
                     InscribeResult.Success => $"{rune.Name} is now on {item.Def.Name}.",
-                    InscribeResult.Failed => $"Failed. The {rune.Name} rune is gone; {item.Def.Name} is unharmed.",
-                    InscribeResult.Protected => "Failed, but the ward saved the rune. The ward is gone.",
+                    InscribeResult.Failed => $"Failed. {(_spare ? "Both runes are" : "The rune is")} gone; {item.Def.Name} is unharmed.",
+                    InscribeResult.Protected => $"Failed. The protection rune saved {item.Def.Name} and is used up.",
+                    InscribeResult.Destroyed => $"Failed. {item.Def.Name} is destroyed.",
+                    InscribeResult.NoSpare => "You need a second copy of this rune.",
                     InscribeResult.NoCapacity => $"{item.Def.Name} has no room for it.",
                     InscribeResult.AlreadyInscribed => $"{item.Def.Name} already has it.",
-                    InscribeResult.NoWard => "You have no ward. Press P to go without.",
+                    InscribeResult.NoWard => "You have no protection rune. Press P to go without.",
                     _ => "Nothing happened.",
                 };
-                _changed |= result == InscribeResult.Success;
+                _changed |= result is InscribeResult.Success or InscribeResult.Destroyed;
                 _ward &= Loadout.Materials.Wards > 0;
+                _spare &= Loadout.Materials.Runes(rune.Id) > 1;
+                _item = Math.Max(0, Math.Min(_item, Loadout.Inventory.Items.Count - 1));
                 _boot.Save();
                 break;
             case Key.F:
@@ -264,10 +288,16 @@ public partial class GearPanel : CanvasLayer
             text.AppendLine($"Rune   (R switches): {rune.Name} ({rune.Rarity}) x{Loadout.Materials.Runes(rune.Id)}" +
                 $"   room needed {rune.Cost}");
             text.AppendLine($"  {rune.Describe()}");
-            text.AppendLine($"  Chance {rune.Chance:P0}.  Ward (P): {(_ward ? "ON" : "off")}, you have {Loadout.Materials.Wards}.");
+            var odds = Selected is { } target
+                ? Inscribing.Odds(Content, target, rune.Id, _ward, _spare)
+                : new InscribeOdds(rune.Chance, 0);
+            var runes = _spare ? "both copies of the rune" : "the rune";
+            text.AppendLine($"  Chance {odds.Success * 100:0.#}%.  Gear destroyed {odds.GearLoss * 100:0.#}%.  " +
+                $"Protection rune (P): {(_ward ? "ON" : "off")}, you have {Loadout.Materials.Wards}.  " +
+                $"Feed a spare copy (B): {(_spare ? "ON" : "off")}.");
             text.AppendLine(_ward
-                ? "  If it fails you lose the ward and keep the rune."
-                : "  If it fails you lose the rune. Your gear is never lost.");
+                ? $"  If it fails you lose {runes} and the protection rune, and your gear is safe."
+                : $"  If it fails you lose {runes} and may lose the gear.");
             text.AppendLine("  F inscribes the picked item.");
         }
         else
