@@ -21,7 +21,7 @@ from run_engine_smoke import ROOT, evaluate  # noqa: E402
 
 # One list of stages per game, each with its number of checks. Update the number together with the script.
 GAMES = [
-    [("first_launch", 8), ("story", 7), ("wilderness", 7), ("guild", 6), ("trail", 3), ("warden", 5), ("after", 6)],
+    [("first_launch", 8), ("story", 7), ("chapter_two", 6), ("wilderness", 7), ("guild", 6), ("trail", 3), ("warden", 5), ("after", 6)],
     [("alone", 5)],
 ]
 OUT = ROOT / "build" / "playthrough"

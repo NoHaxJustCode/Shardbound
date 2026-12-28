@@ -60,9 +60,11 @@ public partial class Boot
         if (_zone != Zone.Wilderness || _brute.Phase != 0 || hero.Vitals.IsDead)
             return null;
 
-        // Finds at risk come first, as the objective says.
+        // In the objective's order: finds at risk, then the mystery, then the camps.
+        var lead = MainRoad.FollowsLead(Story);
         var (name, goal) = !_pouch.IsEmpty ? ("Outpost", Center(Wilderness.Outpost))
-            : _camp < 0 ? ("Town", Center(Wilderness.Gate))
+            : lead && _pads.TryGetValue("satchel", out var satchel) ? ("Satchel", satchel)
+            : lead || _camp < 0 ? ("Town", Center(Wilderness.Gate))
             : _camp == Wilderness.CampCount ? ("Elder guardian", _brute.GlobalPosition)
             : ("Next camp", _brute.GlobalPosition);
         var way = goal - hero.GlobalPosition;

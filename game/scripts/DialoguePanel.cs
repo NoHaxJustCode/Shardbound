@@ -182,7 +182,9 @@ public partial class DialoguePanel : CanvasLayer
         _speaker.Text = speaker;
         _speaker.Visible = speaker.Length > 0;
         _portrait.Visible = _speaker.Visible;
-        _monogram.Text = speaker.Length > 0 ? speaker[..1].ToUpperInvariant() : "";
+        // "The envoy" is an E.
+        var initial = speaker.StartsWith("The ") ? speaker[4..] : speaker;
+        _monogram.Text = initial.Length > 0 ? initial[..1].ToUpperInvariant() : "";
         _body.Text = body;
         _footer.Text = footer;
         _title.AddThemeFontSizeOverride("font_size", 26 + extra);
