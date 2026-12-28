@@ -14,6 +14,8 @@ public partial class DialoguePanel : CanvasLayer
     private readonly Boot _boot;
     // The plain-text representation is also the stable engine-smoke interface.
     private string _text = "";
+    private ColorRect _back = null!;
+    private VBoxContainer _page = null!;
     private Label _title = null!;
     private Label _speaker = null!;
     private Label _body = null!;
@@ -40,6 +42,11 @@ public partial class DialoguePanel : CanvasLayer
     public string Text => Visible ? _text : "";
 
     // An original, restrained fantasy palette; no borrowed interface art.
+    private const float FrameInset = 40f;
+    private const float CardInset = 24f;
+    private const float PortraitWidth = 132f;
+    private const int PortraitGap = 24;
+
     private static readonly Color Ink = new(0.055f, 0.075f, 0.105f);
     private static readonly Color Slate = new(0.085f, 0.12f, 0.16f);
     private static readonly Color Ivory = new(0.94f, 0.92f, 0.85f);
@@ -48,16 +55,21 @@ public partial class DialoguePanel : CanvasLayer
 
     public override void _Ready()
     {
-        var back = new ColorRect { Color = Ink };
-        AddChild(back);
-        back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        _back = new ColorRect
+        {
+            Color = Ink,
+            MouseFilter = Control.MouseFilterEnum.Stop,
+            MouseForcePassScrollEvents = false,
+        };
+        AddChild(_back);
+        _back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
         var card = new PanelContainer();
-        back.AddChild(card);
+        _back.AddChild(card);
         card.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-        card.OffsetLeft = 40;
+        card.OffsetLeft = FrameInset;
         card.OffsetTop = 32;
-        card.OffsetRight = -40;
+        card.OffsetRight = -FrameInset;
         card.OffsetBottom = -32;
         card.AddThemeStyleboxOverride("panel", CardStyle(Slate, Brass));
 
@@ -75,26 +87,28 @@ public partial class DialoguePanel : CanvasLayer
         {
             SizeFlagsVertical = Control.SizeFlags.ExpandFill,
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Reserve,
         };
         layout.AddChild(_scroll);
 
-        var page = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        page.AddThemeConstantOverride("separation", 20);
-        _scroll.AddChild(page);
+        _page = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        _page.AddThemeConstantOverride("separation", 20);
+        _scroll.AddChild(_page);
 
         var row = new HBoxContainer();
-        row.AddThemeConstantOverride("separation", 24);
-        page.AddChild(row);
+        row.AddThemeConstantOverride("separation", PortraitGap);
+        _page.AddChild(row);
 
         // A compact monogram is a readable temporary portrait, not a new character design.
         _portrait = new ColorRect
         {
             Color = Slate,
-            CustomMinimumSize = new Vector2(132, 152),
+            CustomMinimumSize = new Vector2(PortraitWidth, 152),
             SizeFlagsVertical = Control.SizeFlags.ShrinkBegin,
         };
         row.AddChild(_portrait);
         _monogram = MakeLabel(48, Ivory);
+        _monogram.AutowrapMode = TextServer.AutowrapMode.Off;
         _monogram.HorizontalAlignment = HorizontalAlignment.Center;
         _monogram.VerticalAlignment = VerticalAlignment.Center;
         _portrait.AddChild(_monogram);
@@ -110,13 +124,16 @@ public partial class DialoguePanel : CanvasLayer
 
         _choiceCard = new PanelContainer();
         _choiceCard.AddThemeStyleboxOverride("panel", CardStyle(Ink, Jade));
-        page.AddChild(_choiceCard);
+        _page.AddChild(_choiceCard);
         _choiceLabel = MakeLabel(18, Ivory);
         _choiceCard.AddChild(_choiceLabel);
 
         layout.AddChild(new HSeparator());
         _footer = MakeLabel(15, Jade);
         layout.AddChild(_footer);
+
+        _back.Resized += UpdateWrapWidths;
+        UpdateWrapWidths();
         Visible = false;
     }
 
@@ -132,9 +149,9 @@ public partial class DialoguePanel : CanvasLayer
         CornerRadiusTopRight = 5,
         CornerRadiusBottomLeft = 5,
         CornerRadiusBottomRight = 5,
-        ContentMarginLeft = 24,
+        ContentMarginLeft = CardInset,
         ContentMarginTop = 18,
-        ContentMarginRight = 24,
+        ContentMarginRight = CardInset,
         ContentMarginBottom = 18,
     };
 
@@ -144,6 +161,24 @@ public partial class DialoguePanel : CanvasLayer
         label.AddThemeFontSizeOverride("font_size", size);
         label.AddThemeColorOverride("font_color", color);
         return label;
+    }
+
+    // Godot 4.8 wrapping Labels require an explicit maximum width (or a propagated maximum).
+    // Derive that width from the anchored modal, not from its content; reserve scrollbar space so
+    // wrapping and vertical scrollbar visibility cannot feed back into each other.
+    private void UpdateWrapWidths()
+    {
+        var viewportWidth = _back.Size.X > 0 ? _back.Size.X : GetViewport().GetVisibleRect().Size.X;
+        var frameWidth = Mathf.Max(1f, viewportWidth - 2 * (FrameInset + CardInset));
+        var scrollReserve = _scroll.GetVScrollBar().GetCombinedMinimumSize().X + 8f;
+        var pageWidth = Mathf.Max(1f, frameWidth - scrollReserve);
+        var proseWidth = Mathf.Max(1f, pageWidth - (_portrait.Visible ? PortraitWidth + PortraitGap : 0));
+        _page.CustomMaximumSize = new Vector2(pageWidth, -1);
+        _title.CustomMaximumSize = new Vector2(frameWidth, -1);
+        _footer.CustomMaximumSize = new Vector2(frameWidth, -1);
+        _speaker.CustomMaximumSize = new Vector2(proseWidth, -1);
+        _body.CustomMaximumSize = new Vector2(proseWidth, -1);
+        _choiceLabel.CustomMaximumSize = new Vector2(Mathf.Max(1f, pageWidth - 2 * CardInset), -1);
     }
 
     private void Render(string title, string body, string footer, string speaker = "", string options = "")
@@ -169,7 +204,8 @@ public partial class DialoguePanel : CanvasLayer
         _body.AddThemeFontSizeOverride("font_size", large ? 22 : 18);
         _choiceLabel.AddThemeFontSizeOverride("font_size", large ? 22 : 18);
         _footer.AddThemeFontSizeOverride("font_size", large ? 18 : 15);
-        _scroll.ScrollVertical = 0;
+        UpdateWrapWidths();
+        _scroll.SetDeferred("scroll_vertical", 0);
     }
 
     /// <summary>A board of actions. The page is rebuilt after each one, so it always shows current state.</summary>
