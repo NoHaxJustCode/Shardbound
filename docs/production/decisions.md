@@ -5,7 +5,7 @@ Last updated: 2026-12-27. Labels: CONFIRMED = directly selected by game owner; P
 | ID | Status | Decision |
 |---|---|---|
 | D001 | CONFIRMED | Single-player 2D top-down action RPG targeting Windows PC; original universe, stylized anime art; colorful adventure with darker undertones. |
-| D002 | CONFIRMED | MOBA-inspired skillshots/cooldowns, WASD/mouse control, challenging but fair, both cinematic and humanoid bosses. |
+| D002 | CONFIRMED (controls superseded by D030) | MOBA-inspired skillshots/cooldowns, WASD/mouse control, challenging but fair, both cinematic and humanoid bosses. |
 | D003 | CONFIRMED | Eight total selectable established characters; choose one as MC, remaining seven encountered in story. Supersedes the two-protagonist concept and larger recruitable cast. |
 | D004 | CONFIRMED | Active party maximum two: MC plus zero or one partner; solo allowed, significantly harder. Supersedes all three-character party designs. |
 | D005 | CONFIRMED | Partner AI uses abilities automatically; switch controlled character with short cooldown; character-specific resources. |
@@ -23,7 +23,7 @@ Last updated: 2026-12-27. Labels: CONFIRMED = directly selected by game owner; P
 | D017 | PROPOSED | Shardbound working name; Sundering/Archive and five faction names, leaders, realms, actual history, specific endings. |
 | D018 | PROPOSED | Roster: Cael, Mira, Seris, Rovan, Liora, Nyx, Eren, Vesper; origins, kits, racial traits and relationship patterns in characters.md. |
 | D019 | PROPOSED | Godot 4 .NET/C#, typed modules, data-driven effects/quests, versioned JSON save; ADR 0001. |
-| D020 | PROPOSED | Resonance tag interaction table; two standard abilities/passive/basic/ultimate initially, short swap cooldown; role-equivalent duo benefits for friendships and romance. |
+| D020 | PROPOSED | Resonance tag interaction table; three standard abilities (D030)/passive/basic/ultimate initially, short swap cooldown; role-equivalent duo benefits for friendships and romance. |
 | D021 | PROPOSED | Five simplified gear slots, six rarity names, inscription capacity, deterministic loot, gear-safe engraving failure. |
 | D022 | OPEN | Exact real history mechanism and final resolution/ending requirements; faction/character names and identities pending owner review. |
 | D023 | OPEN | Whether faction membership can change, exact defection rules/reputation thresholds, final faction territory structure. |
@@ -33,6 +33,7 @@ Last updated: 2026-12-27. Labels: CONFIRMED = directly selected by game owner; P
 | D027 | OPEN | Relationship numeric thresholds and disclosure UI; pair-specific combo/ultimate investment; exact character encounter order; accessible romance arc design. |
 | D028 | PROPOSED | Narrow first slice: one opening region, two factions, two or three authored characters (only one active partner), one small Warfront and a boss. Full eight-origin game remains long-term goal. |
 | D029 | CONFIRMED | (2026-12-27) Godot 4.8 .NET editor with C# on .NET 10. Settles the engine choice in D019 and the version question in D026. |
+| D030 | CONFIRMED | (2026-12-27) League of Legends style controls: the mouse moves the character and Q, W, E, R are abilities. No WASD movement. Supersedes the WASD part of D002 and the proposed Q/E + R layout. |
 
 ## Change process
 Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.

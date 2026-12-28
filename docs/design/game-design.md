@@ -40,7 +40,7 @@ Upgradeable base with recruitable service NPCs (not playable partners): forge, i
 Shared party/journey level; individual character skills; simplified equipment with deep enchantments; racial exploration/combat perks; pet utility for exploration and combat; optional hidden bosses, unusual loot contracts, rare equipment and secret areas. Endgame is optional high-level bosses and challenging dungeons, not mandatory endless grinding. Narrative choices can permanently affect faction control, relationships and world outcomes.
 
 ## Difficulty, audio, controls
-Challenging but fair. WASD, mouse aiming, basic attacks, abilities, dodge, character switching. Proposed mapping and ability counts in combat-and-loot.md. Full day/night, weather, NPC schedules and dynamic events in the long-term game; prototype only the systems needed in the slice. Original music and SFX with state-based transitions.
+Challenging but fair. Right-click movement, QWER abilities, mouse aiming, basic attacks, abilities, dodge, character switching. Proposed mapping and ability counts in combat-and-loot.md. Full day/night, weather, NPC schedules and dynamic events in the long-term game; prototype only the systems needed in the slice. Original music and SFX with state-based transitions.
 
 ## Out of scope for first playable slice
 Full five-Realm campaign, all eight completed kits or 56 origin/partner permutations, voice acting, elaborate headquarters, complete faction simulation, procedural narrative generation, automatic dialogue writing, network multiplayer, monetization, gamepad polish, commercial-grade asset library.

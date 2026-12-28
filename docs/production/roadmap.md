@@ -10,7 +10,7 @@ The [sprint delivery plan](sprint-plan.md) maps M0–M7 to S00–S07 and M8 expa
 | Milestone | Goal | Exit gate |
 |---|---|---|
 | M0 Foundation | Engine, solution, local workflow, original placeholders | Fresh clone builds and launches simple scene; tests run; setup documented |
-| M1 Combat sandbox | WASD, mouse aim, attacks, ability resource/cooldown, enemy and telegraph | One character can fight/defeat one enemy and reset; validated mechanics |
+| M1 Combat sandbox | Right-click movement, mouse aim, attacks, ability resource/cooldown, enemy and telegraph | One character can fight/defeat one enemy and reset; validated mechanics |
 | M2 Duo + effects | Second character, AI partner, switch, one Resonance rule, solo | Both controls functional, AI attacks automatically, swap cooldown, solo completion, no third actor |
 | M3 Loot + progression | Inventory, simple five-slot gear, seeded loot, capacity and 5–10 initial enchants | Defeat miniboss, equip drop, verify effect, safe enchanting failure, reproducible data |
 | M4 Exploration + persistence | Small town/field/Warfront, gateway, seed validation, banking/respawn | Secure vs unsecured loot, death preserves gear, save/load stable, reachable generated POIs |

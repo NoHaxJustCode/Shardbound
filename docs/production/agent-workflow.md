@@ -1,6 +1,6 @@
 # Shardbound agent and skill usage (proposal)
 
-This is a project-local workflow proposal, not game implementation or an approved design change. Read AGENTS.md, docs/production/decisions.md and docs/production/backlog.md first. B001 remains the first unblocked implementation epic; use the [sprint delivery plan](sprint-plan.md) and start at S00-01.
+This is a project-local workflow proposal, not an approved design change. Current card and gate status is in [plan.json](sprints/plan.json); ongoing handoffs, owners and blockers are in the [delivery control room (issue #4)](https://github.com/NoHaxJustCode/Shardbound/issues/4). Read AGENTS.md, docs/production/decisions.md and docs/production/backlog.md first. Use the [sprint delivery plan](sprint-plan.md) and take only the unit that plan.json and the owner make ready.
 
 ## Invoke from the repository
 
@@ -32,7 +32,7 @@ The [sprint plan](sprint-plan.md) preserves one sole writer and read-only review
 
 ## Validation and limits
 
-Before applying, review the combined patch. After applying in the actual checkout, check paths, YAML and TOML syntax, matching role prompts/skill bytes and diff. In each installed client confirm discovery, invoke one skill with a read-only B001 planning request, ask one advisory agent to review it, and confirm no writes. Do not launch implementation. Record client versions and any discovery, trust or permission limitations. Until B001 produces project files, game builds, engine smoke tests, 56-pair gameplay checks and save/load are plans, not executed evidence.
+Before applying, review the combined patch. After applying in the actual checkout, check paths, YAML and TOML syntax, matching role prompts/skill bytes and diff. In each installed client confirm discovery, invoke one skill with a read-only B001 planning request, ask one advisory agent to review it, and confirm no writes. Do not launch implementation. Record client versions and any discovery, trust or permission limitations. Build and engine smoke commands are in the README. 56-pair gameplay checks and save/load are plans, not executed evidence.
 
 ## References
 

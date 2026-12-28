@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_as_of": "2026-12-27",
   "baseline_commit": "7404d1b8f5480bc6c67ad761bf6dc9b47db84413",
-  "planning_status": "S00 in progress; later sprints not started",
+  "planning_status": "S00 gate blocked on Windows launch and independent runtime; S01-01 implemented ahead of the gate, not accepted",
   "timebox_days": 14,
   "roles": {
     "coordinator": "Project coordinator / sole general writer when designated; owns decisions, integration, evidence and handoff.",
@@ -32,8 +32,8 @@
           "scope": "Inspect actual available Godot .NET editor, SDK and Windows export support; propose pins and ADR evidence; no installation or trust changes without approval.",
           "acceptance": "Compatible editor/SDK/export versions are verified from actual tools or explicitly blocked; maintainer accepts pinning before project generation.",
           "verification": "Record version commands and exit codes, OS/runtime, official version-specific docs, missing components and owner decision; QA audits that no assumption is represented as installed.",
-          "status": "done",
-          "evidence": "Owner approved Godot 4.8 and .NET 10 in the project thread, 2026-12-27; docs/adr/0001-engine-and-architecture.md (Verified toolchain).",
+          "status": "in_review",
+          "evidence": "Owner approved Godot 4.8 .NET and .NET 10 (project thread, 2026-12-27). Versions observed on Linux, ADR 0001 (Verified toolchain): PASS. Windows export support NOT_RUN. Codex independent source/evidence review completed with gaps (issue #4). Independent runtime NOT_RUN. Windows NOT_RUN. ",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -57,8 +57,8 @@
           "scope": "Create game project, boot scene and placeholder avatar, ignore generated caches; choose proposed project layout in ADR.",
           "acceptance": "Fresh project opens without missing resources and launches to a visible controllable or idle placeholder; no downloaded game assets.",
           "verification": "Run verified editor launch and scene boot; close/reopen fresh checkout; capture console stderr and screenshot or record NOT RUN with blocker.",
-          "status": "done",
-          "evidence": "Linux: project import and scene boot passed from a fresh copy; Windows launch NOT_RUN. See ADR 0001.",
+          "status": "blocked",
+          "evidence": "Implemented (PR #2). Linux project import and scene boot: PASS. Windows editor launch NOT_RUN. Codex independent source/evidence review completed with gaps (issue #4). Independent runtime NOT_RUN. Windows NOT_RUN. Blocked until S00-01 is done.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -83,8 +83,8 @@
           "scope": "Create Core/Application solution, project references, unit-test project and first real invariant/smoke test; keep engine dependencies out of Core.",
           "acceptance": "Restore/build succeeds; test actually executes; dependency inspection confirms Core independent of Godot.",
           "verification": "Execute pinned SDK restore/build/test; record command, test count, failures, project reference graph; intentionally failing fixture proves runner detects failure, then revert fixture.",
-          "status": "done",
-          "evidence": "Linux: build with 0 warnings, 12/12 tests passed, a deliberately failing test was reported and removed.",
+          "status": "blocked",
+          "evidence": "Implemented (PR #2). Linux build with 0 warnings, 12/12 tests, deliberate failing test detected: PASS. Codex independent source/evidence review completed with gaps (issue #4). Independent runtime NOT_RUN. Windows NOT_RUN. Blocked until S00-01 and S00-02 are done.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -109,8 +109,8 @@
           "scope": "Document exact commands, setup and export prerequisites; add minimal deterministic build/test automation where supported; no credentials, hidden installs or workflow permission expansion.",
           "acceptance": "New checkout instructions reproducible; checks fail on test failure; no editor cache/secret tracked. CI workflow may remain local if authorization/runtime unavailable.",
           "verification": "Run documented commands in clean checkout/temp build directory; examine diff and exit codes. If CI created, observe actual result separately; no claiming CI configured when unrun.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "README 'Run it'. Linux build and tests from a fresh copy, failing test returned exit 1: PASS. CI not created. Codex independent source/evidence review completed with gaps (issue #4). Independent runtime NOT_RUN. Windows NOT_RUN. Blocked until S00-02 and S00-03 are done.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -134,8 +134,8 @@
           "scope": "Validate existing repo roles and paired skills in available clients, read-only; prepare one small task dispatch, reviewer packet and completion record.",
           "acceptance": "Existing role permissions and matching skill copies preserved; at least one available client can read project instructions; missing clients documented.",
           "verification": "Compare paired skill byte hashes, parse role definitions, inspect discovery; perform read-only QA review of S01 first story, record no edits. Gate on runnable project, not optional unavailable client.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Linux: paired skill files byte-identical; Claude Code read AGENTS.md and listed the four project roles: PASS. All five remote skill pairs have matching blob SHAs, verified by Codex's review (issue #4). Role parsing and client discovery not independently verified. Read-only QA review of the first S01 story NOT_RUN. Windows NOT_RUN. Blocked until S00-04 is done.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -145,8 +145,8 @@
           "write_boundary": "Project scaffolding, setup docs, test harness and ADR; no feature implementation."
         }
       ],
-      "gate_status": "not_started",
-      "gate_evidence": null
+      "gate_status": "blocked",
+      "gate_evidence": "Toolchain accepted by owner; Linux checks passed. Owner approved merging PR #2, which is not evidence of a Windows run. Independent source re-review and the five paired skill blob hashes verified (Codex). Still open: Windows build and launch NOT_RUN, independent runtime NOT_RUN. Reported by Codex: .NET SDK 10.0.405 present on Windows, Godot executable not located, and a restore in a scratch snapshot failed on denied access to the user NuGet.Config."
     },
     {
       "id": "S01",
@@ -167,11 +167,11 @@
             "qa"
           ],
           "size": "M",
-          "scope": "Implement normalized WASD, speed configuration, collision in Godot, camera follow and mouse world aim.",
-          "acceptance": "Diagonal speed matches cardinal within tolerance chosen for engine test; walls block; aim follows cursor through camera movement; stable frame-rate-independent motion.",
-          "verification": "Test vector math; compare timed cardinal/diagonal runs; manually collide with walls and aim at four quadrants; record fps/time steps.",
-          "status": "not_started",
-          "evidence": null,
+          "scope": "Implement right-click movement with pathfinding, speed configuration, collision in Godot, camera follow and mouse world aim.",
+          "acceptance": "Speed matches in every direction; walls block and paths route around them; arrival does not jitter; aim follows cursor through camera movement; stable frame-rate-independent motion.",
+          "verification": "Test movement math; drive simulated clicks past walls and into unreachable points; check stop command and aim at four quadrants; record fps/time steps.",
+          "status": "blocked",
+          "evidence": "Implementation in PR #3, written ahead of the S00 gate at the owner's request. Codex source re-review of d2f4a5c: gameplay GO; QA requested two test-harness corrections, made since and awaiting final source review. The five paired skill blob hashes are verified as matching. Linux unit tests and tools/run_engine_smoke.py: PASS (results in PR #3). Independent runtime NOT_RUN. Windows launch and feel NOT_RUN. Blocked until the S00 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/architecture.md",

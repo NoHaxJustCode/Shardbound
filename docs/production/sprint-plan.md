@@ -1,6 +1,6 @@
 # Shardbound delivery plan
 
-**Planning baseline:** 2026-12-27, main at `7404d1b8f5480bc6c67ad761bf6dc9b47db84413` when planning began. This is a proposed delivery plan, not evidence that any implementation, tests, CI, client invocation, or game build exists. The already merged project-role and skill workflow is preserved. Read [AGENTS.md](../../AGENTS.md), [decision register](decisions.md), [roadmap](roadmap.md), [backlog](backlog.md), and [agent workflow](agent-workflow.md) before dispatch.
+**Planning baseline:** 2026-12-27, main at `7404d1b8f5480bc6c67ad761bf6dc9b47db84413` when planning began. Current status lives in [plan.json](sprints/plan.json) and the generated sprint cards; handoffs and blockers are logged in the [delivery control room (issue #4)](https://github.com/NoHaxJustCode/Shardbound/issues/4). This is a proposed delivery plan, not evidence that any implementation, tests, CI, client invocation, or game build exists. The already merged project-role and skill workflow is preserved. Read [AGENTS.md](../../AGENTS.md), [decision register](decisions.md), [roadmap](roadmap.md), [backlog](backlog.md), and [agent workflow](agent-workflow.md) before dispatch.
 
 ## Objective and release scope
 
@@ -31,7 +31,7 @@ Sixteen proposed sprint slots, nominal two-week timeboxes (calendar planning onl
 
 ## Schedule and prioritization
 
-- **NOW:** S00-01 (B001), compatibility and pinning decision. Do not assume the runtime is installed. Owner approves toolchain before creating the project; no installation or permission changes merely because a task lists setup.
+- **NOW:** read the current card and gate statuses in [plan.json](sprints/plan.json); the open blockers are listed there and in the [delivery control room (issue #4)](https://github.com/NoHaxJustCode/Shardbound/issues/4). Do not assume a runtime is installed; no installation or permission changes merely because a task lists setup.
 - **NEXT:** S00–S02 prove input, combat, two-character maximum, solo viability and Resonance before deeper loot/narrative. S03–S04 prove loot, persistence and extract/secure risk. S05–S07 prove narrative choices, two rival factions and a complete playable slice.
 - **LATER:** S08 owner reviews the slice and approves actual canon/production scope, then S09–S15 expand roster, chapters, all faction evidence, independent relationships, finale, optional endgame and release candidate. Critical required story stays completable alone; an incomplete route is explicitly recorded, not counted as covered.
 - B001–B021 remain the original epics in [backlog.md](backlog.md). Each sprint card has an epic link by ID; the machine-readable manifest is [plan.json](sprints/plan.json), the source of truth for task IDs/dependencies/writer/reviewer/status/packages. Generated S00–S15 pages are for reading. The current [roadmap](roadmap.md) is the milestone view.
@@ -56,7 +56,7 @@ Parallelism is **parallel read-only preparation/review, not parallel writers**. 
 
 1. Coordinator chooses the earliest sprint whose prior sprint gates are accepted. A card is READY only when **all** listed dependencies are DONE, all prior sprint gates are accepted, relevant OPEN decisions have owner resolution or a clearly approved temporary fixture, a writer is designated, and expected verification is runnable or explicitly scoped. Do not treat stale planned status as permission.
 2. Dispatch one card/package with its refs, write boundaries, exact prerequisite commits and acceptance/verification. Parent rollups cannot be dispatched: packages are the units, first package inherits parent deps, later packages depend on preceding package; mark parent DONE only after packages plus parent acceptance check. For oversized M/S, coordinator can split with explicit dependency and tests recorded in manifest; don't start blocked work.
-3. State per card/package: `not_started`, `in_progress`, `blocked`, `in_review`, `done`. Current status is not_started throughout. Store evidence reference in manifest when DONE; do not edit generated pages directly. Sprint gate status is `not_started`, `blocked`, `in_review` or `done`; owner acceptance and evidence required to mark done. Actual implementation statuses are advanced by the coordinator, not speculative agents.
+3. State per card/package: `not_started`, `in_progress`, `blocked`, `in_review`, `done`. Current status is whatever plan.json records. Store evidence reference in manifest when DONE; do not edit generated pages directly. Sprint gate status is `not_started`, `blocked`, `in_review` or `done`; owner acceptance and evidence required to mark done. Actual implementation statuses are advanced by the coordinator, not speculative agents.
 4. On blockers, stop, provide exact error/owner question, scope alternative and dependency impacted. Do not convert OPEN into final canon. A decision packet can be complete while a feature remains blocked. If main changed, update the task baseline and re-review rather than overwriting another change.
 5. Complete implementation and verification on isolated branch; stop writes for fresh independent read-only review; coordinator runs authorized tests and integration smoke; repair findings until criteria pass, then PR/merge only with owner authorization. Never merge an incomplete design or feature pretending to be done.
 
@@ -75,5 +75,7 @@ Use [verification loops and evidence](sprints/verification.md) and [task dispatc
 First suggested dispatch: S00-01. Ask the coordinator to inspect the actual available editor/SDK/export support and prepare the compatibility ADR/owner decision; ask QA for fresh read-only review of that report. Only once accepted assign S00-02 to one gameplay writer.
 
 ## Planning validation at initial check-in
+
+Historical record of the planning check-in, not current status.
 
 Local Python 3.12: manifest graph and all 21 epic mappings validated; all 16 generated sprint pages matched; 11 planning validator regression tests passed, including rejection of missing dependencies, a cycle, duplicate IDs, future dependencies, incomplete gates, missing evidence, unauthorized reviewer-as-writer, invalid package ordering and premature start. A deliberately stale generated page was rejected then restored and rechecked. Local Markdown links in changed/new planning documents were checked. No Godot/gameplay/client-discovery or CI runs were performed; all implementation statuses remain not_started.
