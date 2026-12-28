@@ -129,6 +129,9 @@ public partial class Boot
                 _arena.RemoveChild(rock);
         }
 
+        // Before the pads, as some of them stand on places the seed chooses.
+        if (_zone == Zone.Wilderness)
+            _wild = Wilderness.Generate(_worldSeed);
         BuildPads();
         TintFloor();
         if (_zone == Zone.Town)
@@ -140,7 +143,6 @@ public partial class Boot
         }
         else if (_zone == Zone.Wilderness)
         {
-            _wild = Wilderness.Generate(_worldSeed);
             foreach (var cell in _wild.Rocks)
                 AddRock(Center(cell), new Vector2(CellSize, CellSize), new Color(0.32f, 0.42f, 0.32f), "rock");
         }
