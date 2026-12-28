@@ -66,7 +66,14 @@ func _run() -> void:
 	await press(KEY_P)
 	check("the protection rune's effect is shown", gear().contains("Gear destroyed 0") and gear().contains("your gear is safe"))
 	await press(KEY_P)
-	# Retry with new runes until one takes; each attempt uses exactly one.
+	var room := gear().contains("x1   room needed")
+	await press(KEY_F)
+	check("risking gear asks first and spends nothing", room and gear().contains("Press F again") and gear().contains("x1   room needed"), gear())
+	await press(KEY_UP)
+	await press(KEY_DOWN)
+	await press(KEY_F)
+	check("any other key takes the confirmation back", gear().contains("Press F again") and not gear().contains("is now on"), gear())
+	# Retry with new runes until one takes. A failure can destroy the coat, and each grant brings another.
 	var tries := 0
 	while not gear().contains("is now on") and tries < 20:
 		await press(KEY_F)

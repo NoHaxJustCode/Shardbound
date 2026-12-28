@@ -181,7 +181,7 @@ public partial class GearPanel : CanvasLayer
                 _message = result switch
                 {
                     InscribeResult.Success => $"{rune.Name} is now on {item.Def.Name}.",
-                    InscribeResult.Failed => $"Failed. The {rune.Name} rune is gone; {item.Def.Name} is unharmed.",
+                    InscribeResult.Failed => $"Failed. {(_spare ? "Both runes are" : "The rune is")} gone; {item.Def.Name} is unharmed.",
                     InscribeResult.Protected => $"Failed. The protection rune saved {item.Def.Name} and is used up.",
                     InscribeResult.Destroyed => $"Failed. {item.Def.Name} is destroyed.",
                     InscribeResult.NoSpare => "You need a second copy of this rune.",
@@ -291,12 +291,13 @@ public partial class GearPanel : CanvasLayer
             var odds = Selected is { } target
                 ? Inscribing.Odds(Content, target, rune.Id, _ward, _spare)
                 : new InscribeOdds(rune.Chance, 0);
+            var runes = _spare ? "both copies of the rune" : "the rune";
             text.AppendLine($"  Chance {odds.Success * 100:0.#}%.  Gear destroyed {odds.GearLoss * 100:0.#}%.  " +
                 $"Protection rune (P): {(_ward ? "ON" : "off")}, you have {Loadout.Materials.Wards}.  " +
                 $"Feed a spare copy (B): {(_spare ? "ON" : "off")}.");
             text.AppendLine(_ward
-                ? "  If it fails you lose both runes and your gear is safe."
-                : "  If it fails you lose the rune and may lose the gear.");
+                ? $"  If it fails you lose {runes} and the protection rune, and your gear is safe."
+                : $"  If it fails you lose {runes} and may lose the gear.");
             text.AppendLine("  F inscribes the picked item.");
         }
         else

@@ -176,6 +176,10 @@ public class BuildcraftTests
         Assert.Equal(InscribeResult.NoSpare, Inscribing.Apply(Content, bag, materials, item.Id, weaver, false, 0, true));
         Assert.Equal(1, materials.Runes(weaver));
         materials.AddRune(weaver);
+        materials.AddRune(weaver);
+        materials.AddRune(weaver);
+        Assert.Equal(InscribeResult.Failed, Inscribing.Apply(Content, bag, materials, item.Id, weaver, false, 0.76, true));
+        Assert.Equal(2, materials.Runes(weaver));
         Assert.Equal(InscribeResult.Success, Inscribing.Apply(Content, bag, materials, item.Id, weaver, false, 0.74, true));
         Assert.Equal(0, materials.Runes(weaver));
     }
