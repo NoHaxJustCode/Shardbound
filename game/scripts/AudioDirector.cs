@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Shardbound.Core.Combat;
 using Shardbound.Core.Party;
@@ -223,8 +224,35 @@ public partial class AudioDirector : Node
         (hero.Actor, hero.Health, hero.Skill, hero.Dodge) = (actor, actor.Health, skill, dodge);
     }
 
+    private readonly Dictionary<Brute, (float Health, int Phase)> _others = new();
+
+    /// <summary>The same cues for the lesser enemies, whose strikes and falls matter just as much.</summary>
+    private void ListenToOthers()
+    {
+        foreach (var gone in _others.Keys.Where(other => !_boot.Others.Contains(other)).ToList())
+            _others.Remove(gone);
+
+        foreach (var other in _boot.Others)
+        {
+            var vitals = other.GetNode<Vitals>("Vitals");
+            var phase = other.Phase;
+            if (_others.TryGetValue(other, out var was))
+            {
+                if (vitals.Actor.Health < was.Health)
+                    Play(vitals.IsDead ? "enemy_down" : "impact");
+                if (phase != was.Phase && phase == (int)EnemyPhase.Windup && !other.Harmless)
+                    Play("circle_warning");
+                if (phase != was.Phase && was.Phase == (int)EnemyPhase.Windup && phase == (int)EnemyPhase.Recover && !other.Harmless)
+                    Play("slam");
+            }
+
+            _others[other] = (vitals.Actor.Health, phase);
+        }
+    }
+
     private void ListenToEnemy()
     {
+        ListenToOthers();
         var actor = _enemy.Actor;
         var phase = _brute.Phase;
         if (_enemyActor == actor)
@@ -271,8 +299,7 @@ public partial class AudioDirector : Node
 
     private void ChooseTrack(float delta)
     {
-        var fighting = _brute.ProcessMode != ProcessModeEnum.Disabled && !_enemy.IsDead && !PartyDown
-            && _brute.Phase != (int)EnemyPhase.Idle;
+        var fighting = !PartyDown && _boot.FightOn;
         _calmIn = fighting ? CalmAfter : Mathf.Max(0f, _calmIn - delta);
 
         if (_over)

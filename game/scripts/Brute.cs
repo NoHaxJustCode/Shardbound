@@ -36,6 +36,7 @@ public partial class Brute : Node2D
     private BossRules? _boss;
     private BossStrike? _strike;
     private Foe? _foe;
+    private bool _backing;
 
     private static EnemyBrain NewBrain() => new(aggroRange: 420f, attackRange: Slam.Range, windup: 0.8f, recovery: 0.9f);
 
@@ -201,7 +202,7 @@ public partial class Brute : Node2D
             _figure.Face(SlamCenter.X - GlobalPosition.X);
         else if (hero is not null)
             _figure.Face(hero.GlobalPosition.X - GlobalPosition.X);
-        _figure.Step((float)delta, _brain.Phase == EnemyPhase.Chase && hero is not null, 1f,
+        _figure.Step((float)delta, (_brain.Phase == EnemyPhase.Chase || _backing) && hero is not null, 1f,
             _brain.Phase == EnemyPhase.Windup ? Mathf.Max(0.01f, _brain.WindupProgress) : 0f);
     }
 
@@ -269,9 +270,10 @@ public partial class Brute : Node2D
             _vitals.Harm(_vitals.Health);
 
         // Someone who fights from afar uses every free moment to stay there.
-        if (_kind is { KeepsAway: > 0f } shy && target is not null && distance < shy.KeepsAway
-            && _brain.Phase is EnemyPhase.Recover or EnemyPhase.Chase)
-            Chase(GlobalPosition + (GlobalPosition - target.GlobalPosition).Normalized() * 160f, (float)delta);
+        _backing = _kind is { KeepsAway: > 0f } shy && target is not null && distance < shy.KeepsAway
+            && _brain.Phase is EnemyPhase.Recover or EnemyPhase.Chase;
+        if (_backing)
+            Chase(GlobalPosition + (GlobalPosition - target!.GlobalPosition).Normalized() * 160f, (float)delta);
 
         _telegraph.Visible = _brain.Phase == EnemyPhase.Windup;
         _telegraph.QueueRedraw();

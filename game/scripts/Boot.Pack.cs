@@ -14,8 +14,11 @@ public partial class Boot
     private bool AllDown => BruteVitals.IsDead && _pack.All(add => add.GetNode<Vitals>("Vitals").IsDead);
 
     /// <summary>Someone in this fight has noticed the party.</summary>
-    private bool FightOn => _brute.ProcessMode != ProcessModeEnum.Disabled
+    internal bool FightOn => _brute.ProcessMode != ProcessModeEnum.Disabled
         && _pack.Append(_brute).Any(enemy => enemy.Phase != 0 && !enemy.GetNode<Vitals>("Vitals").IsDead);
+
+    /// <summary>The lesser enemies of this fight, for the sound.</summary>
+    internal IReadOnlyList<Brute> Others => _pack;
 
     // Read by the engine smoke tests.
     public int PackSize => _pack.Count;
