@@ -15,11 +15,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "tests" / "engine" / "movement_smoke.gd"
 # (rendered frames per second, physics ticks per second)
 RATES = [(30, 60), (60, 60), (144, 60), (60, 30), (60, 120)]
-# Update together with the checks in the script, so that a skipped or lost check fails the run.
-EXPECTED_CHECKS = 34
+# Script name and its number of checks. Update the number together with the script, so that a skipped or
+# lost check fails the run.
+SUITES = [("movement_smoke", 34), ("combat_smoke", 9)]
 LOGS = ROOT / "build" / "engine-smoke"
 ERROR_LINE = re.compile(r"^\s*(SCRIPT ERROR|USER SCRIPT ERROR|USER ERROR|ERROR|Parse Error|handle_crash)\b")
 
@@ -28,7 +28,7 @@ def engine_errors(output: str) -> list[str]:
     return [line for line in output.splitlines() if ERROR_LINE.match(line)]
 
 
-def evaluate(returncode: int, output: str, expected: int = EXPECTED_CHECKS) -> list[str]:
+def evaluate(returncode: int, output: str, expected: int) -> list[str]:
     """Return why a smoke run is not acceptable. An empty list means it passed."""
     problems = []
     if returncode != 0:
@@ -78,18 +78,20 @@ def main() -> int:
             return 1
 
     failed = 0
-    for fps, ticks in RATES:
-        label = f"render {fps} fps, physics {ticks} Hz"
-        command = [godot, "--path", "game", "--rendering-driver", "opengl3", "--audio-driver", "Dummy",
-                   "--fixed-fps", str(fps), "--script", str(SCRIPT), "--", str(ticks)]
-        code, output = run(f"smoke-{fps}-{ticks}", command, timeout=300)
-        problems = evaluate(code, output)
-        if problems:
-            failed += 1
-            print(f"FAIL {label}: " + "; ".join(problems))
-            print(f"--- full output ---\n{output}--- end ---")
-        else:
-            print(f"PASS {label}: exit 0, {EXPECTED_CHECKS}/{EXPECTED_CHECKS} checks")
+    for suite, expected in SUITES:
+        script = ROOT / "tests" / "engine" / f"{suite}.gd"
+        for fps, ticks in RATES:
+            label = f"{suite}: render {fps} fps, physics {ticks} Hz"
+            command = [godot, "--path", "game", "--rendering-driver", "opengl3", "--audio-driver", "Dummy",
+                       "--fixed-fps", str(fps), "--script", str(script), "--", str(ticks)]
+            code, output = run(f"{suite}-{fps}-{ticks}", command, timeout=300)
+            problems = evaluate(code, output, expected)
+            if problems:
+                failed += 1
+                print(f"FAIL {label}: " + "; ".join(problems))
+                print(f"--- full output ---\n{output}--- end ---")
+            else:
+                print(f"PASS {label}: exit 0, {expected}/{expected} checks")
     return 1 if failed else 0
 
 
