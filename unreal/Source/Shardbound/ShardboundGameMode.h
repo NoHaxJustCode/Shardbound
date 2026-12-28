@@ -18,5 +18,5 @@ public:
 	virtual APawn* SpawnDefaultPawnAtTransform_Implementation(AController* NewPlayer, const FTransform& SpawnTransform) override;
 
 private:
-	void Block(const FVector& Location, const FVector& Scale);
+	AActor* Block(const FVector& Location, const FVector& Scale);
 };

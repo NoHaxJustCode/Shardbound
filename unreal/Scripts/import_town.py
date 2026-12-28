@@ -56,7 +56,7 @@ def material(slot):
     rough = editing.create_material_expression(made, unreal.MaterialExpressionConstant, -400, 600)
     rough.r = 0.85
     editing.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
-    made.set_editor_property("two_sided", "Leaf" in slot)
+    made.set_editor_property("two_sided", any(part in slot for part in ("Leaf", "Cloth", "Petal")))
     editing.recompile_material(made)
     library.save_loaded_asset(made)
     return made

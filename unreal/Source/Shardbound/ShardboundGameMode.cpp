@@ -29,7 +29,8 @@ void AShardboundGameMode::InitGame(const FString& MapName, const FString& Option
 	Super::InitGame(MapName, Options, ErrorMessage);
 
 	// A floor whose top is at height zero, and a few pillars so that movement is visible.
-	Block(FVector(0.0, 0.0, -50.0), FVector(600.0, 600.0, 1.0));
+	// With the town, the floor is only there to stand on: the paving and the hills' ground are what show.
+	Block(FVector(0.0, 0.0, -50.0), FVector(600.0, 600.0, 1.0))->SetActorHiddenInGame(AShardboundTown::IsAvailable());
 	// Without the imported town, a few pillars show that the hero moves.
 	for (int32 X = -1; X <= 1 && !AShardboundTown::IsAvailable(); ++X)
 	{
@@ -84,11 +85,12 @@ APawn* AShardboundGameMode::SpawnDefaultPawnAtTransform_Implementation(AControll
 	return Super::SpawnDefaultPawnAtTransform_Implementation(NewPlayer, Raised);
 }
 
-void AShardboundGameMode::Block(const FVector& Location, const FVector& Scale)
+AActor* AShardboundGameMode::Block(const FVector& Location, const FVector& Scale)
 {
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 	AStaticMeshActor* Actor = GetWorld()->SpawnActor<AStaticMeshActor>(Location, FRotator::ZeroRotator);
 	Actor->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
 	Actor->GetStaticMeshComponent()->SetStaticMesh(Cube);
 	Actor->SetActorScale3D(Scale);
+	return Actor;
 }

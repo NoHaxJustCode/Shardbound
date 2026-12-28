@@ -47,6 +47,16 @@ void AShardboundTown::BeginPlay()
 		}
 	}
 
+	// Wooded hills all round, and houses past the ends of the streets, so that there is a horizon.
+	Place(TEXT("SM_Backdrop_Hills"), FVector(200.0, 0.0, 28.0));
+	// (The ground under the far houses is modelled 30 cm below the pivot, hence the lift.)
+	Place(TEXT("SM_Backdrop_House_A"), FVector(-2500.0, -700.0, 0.0), -90.f);
+	Place(TEXT("SM_Backdrop_House_B"), FVector(-2500.0, 500.0, 0.0), -90.f);
+	Place(TEXT("SM_Backdrop_House_A"), FVector(3900.0, -900.0, 0.0), 90.f);
+	Place(TEXT("SM_Backdrop_House_B"), FVector(3900.0, 1100.0, 0.0), 90.f);
+	Place(TEXT("SM_Backdrop_House_B"), FVector(300.0, -2600.0, 0.0), 0.f);
+	Place(TEXT("SM_Backdrop_House_A"), FVector(700.0, 2700.0, 0.0), 180.f);
+
 	for (const TCHAR* Part : { TEXT("SM_House_Shell"), TEXT("SM_House_Interior"), TEXT("SM_House_Roof") })
 	{
 		Place(Part, HouseAt, 90.f);
@@ -75,6 +85,12 @@ void AShardboundTown::Place(const TCHAR* Name, const FVector& At, float Yaw)
 	AStaticMeshActor* Actor = GetWorld()->SpawnActor<AStaticMeshActor>(At, FRotator(0.f, Yaw, 0.f));
 	Actor->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
 	Actor->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+
+	// The hills surround the town, so any collision on them would trap the hero. The floor carries the hero.
+	if (FCString::Strcmp(Name, TEXT("SM_Backdrop_Hills")) == 0)
+	{
+		Actor->SetActorEnableCollision(false);
+	}
 }
 
 void AShardboundTown::Lamp(const FVector& At, float Lumens)

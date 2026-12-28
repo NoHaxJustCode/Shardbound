@@ -119,7 +119,7 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		FScreenshotRequest::RequestScreenshot(TEXT("smoke"), false, false);
 		Wait = 2.f;
 	}
-	else if (Step >= 12 && Step <= 16 && AShardboundTown::IsAvailable())
+	else if (Step >= 12 && Step <= 18 && AShardboundTown::IsAvailable())
 	{
 		// Walk at the house twice: through the door, then into the wall beside it.
 		const FVector Door = AShardboundTown::HouseAt + FVector(-750.0, 0.0, At.Z);
@@ -146,9 +146,19 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 			Hero->SetActorLocation(FVector(0.0, -300.0, At.Z));
 			Wait = 2.f;
 		}
-		else
+		else if (Step == 16)
 		{
 			FScreenshotRequest::RequestScreenshot(TEXT("town"), false, false);
+			Wait = 2.f;
+		}
+		else if (Step == 17)
+		{
+			Player->SetControlRotation(FRotator(0.f, 160.f, 0.f));
+			Wait = 2.f;
+		}
+		else
+		{
+			FScreenshotRequest::RequestScreenshot(TEXT("behind"), false, false);
 			Wait = 2.f;
 		}
 	}
