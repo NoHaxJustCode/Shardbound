@@ -4,6 +4,7 @@ using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Combat;
 using Shardbound.Core.Movement;
+using Shardbound.Core.World;
 
 namespace Shardbound.Game;
 
@@ -37,6 +38,8 @@ public partial class Brute : Node2D
     private EnemyBrain _brain = NewBrain();
     private BossRules? _boss;
     private BossStrike? _strike;
+    private Foe? _foe;
+    private int _turn;
 
     private static EnemyBrain NewBrain() => new(aggroRange: 420f, attackRange: Slam.Range, windup: 0.8f, recovery: 0.9f);
 
@@ -78,6 +81,7 @@ public partial class Brute : Node2D
     /// <summary>The miniboss is the same fighter made bigger: more health and a wider marked area.</summary>
     public void Become(bool miniboss, float power = 1f)
     {
+        _foe = null;
         _boss = null;
         _strike = null;
         _brain = NewBrain();
@@ -129,6 +133,7 @@ public partial class Brute : Node2D
     /// <summary>The placeholder boss. Its attacks and phases come from <see cref="BossRules"/>.</summary>
     public void BecomeBoss()
     {
+        _foe = null;
         _boss = new BossRules();
         _strike = null;
         _brain = new EnemyBrain(aggroRange: 700f, attackRange: 260f, windup: 1f, recovery: 1.2f);
@@ -139,6 +144,20 @@ public partial class Brute : Node2D
         _vitals.Radius = 44f;
         _vitals.ResetActor();
         Dress(0.62f);
+        ResetBrain();
+    }
+
+    /// <summary>Whoever holds a story place, with strikes of their own.</summary>
+    public void BecomeFoe(Foe foe)
+    {
+        Become(miniboss: false);
+        _foe = foe;
+        _turn = 0;
+        _brain = new EnemyBrain(aggroRange: 520f, attackRange: foe.Reach, windup: 1f, recovery: foe.Recovery);
+        Scale = new Vector2(1.4f, 1.4f);
+        _vitals.MaxHealth = foe.Health;
+        _vitals.Radius = 31f;
+        _vitals.ResetActor();
         ResetBrain();
     }
 
@@ -201,9 +220,9 @@ public partial class Brute : Node2D
         {
             // The spot is fixed when the warning appears, so moving away works.
             SlamCenter = target!.GlobalPosition;
-            if (_boss is not null)
+            _strike = _boss?.Next() ?? _foe?.Strikes[_turn++ % _foe.Strikes.Count];
+            if (_strike is not null)
             {
-                _strike = _boss.Next();
                 _brain.SetWindup(_strike.Windup);
                 SlamRadius = _strike.Radius;
                 if (_strike.Attack == BossAttack.Ring)
@@ -330,7 +349,7 @@ public partial class Brute : Node2D
         _warningTop.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, rim, StrongWarnings ? 7f : 3f, true);
 
         // Words as well as colour, so the two kinds of warning never rely on hue.
-        if (_boss is not null || StrongWarnings)
+        if (_strike is not null || StrongWarnings)
         {
             _warningTop.DrawStringOutline(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
                 HorizontalAlignment.Center, 120, 20, 8, new Color(0.08f, 0.05f, 0.1f));

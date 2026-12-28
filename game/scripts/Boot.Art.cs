@@ -47,6 +47,7 @@ public partial class Boot
             Zone.Town => new Color(1.28f, 1.18f, 1.06f),
             Zone.Wilderness => new Color(1.02f, 1.18f, 1.02f),
             Zone.Boss => new Color(0.98f, 0.9f, 1.08f),
+            Zone.Place => PlaceFloor(),
             _ => new Color(1.2f, 1.17f, 1.1f),
         };
         foreach (var sprite in new[] { _floorArt, _ruinsArt })
@@ -54,5 +55,7 @@ public partial class Boot
             if (sprite is not null)
                 sprite.SelfModulate = tint;
         }
+
+        _glow.QueueRedraw();
     }
 }

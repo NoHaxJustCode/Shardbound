@@ -81,6 +81,7 @@ public partial class Boot
         AddChild(_dialogue);
         SetUpSlice();
         SetUpArt();
+        SetUpGlow();
         AddPad("town", new Vector2(120, 1080), "To town (F)");
     }
 
@@ -142,6 +143,11 @@ public partial class Boot
             _wild = Wilderness.Generate(_worldSeed);
             foreach (var cell in _wild.Rocks)
                 AddRock(Center(cell), new Vector2(CellSize, CellSize), new Color(0.32f, 0.42f, 0.32f), "rock");
+        }
+
+        else if (_zone == Zone.Place)
+        {
+            BuildPlace();
         }
 
         _arena.BakeNavigationPolygon(onThread: false);
@@ -214,6 +220,7 @@ public partial class Boot
             Zone.Story => _playerStart,
             Zone.Town => TownSpawn,
             Zone.Boss => BossSpawn,
+            Zone.Place => At(Place.Arrival),
             _ => Center(Wilderness.Gate),
         };
         Restart();
@@ -225,7 +232,7 @@ public partial class Boot
     {
         var lair = Wilderness.CampCount;
         _camp = Enumerable.Range(0, lair + 1).FirstOrDefault(i => !_cleared.Contains(i), -1);
-        var present = _zone is Zone.Story or Zone.Boss || (_zone == Zone.Wilderness && _camp >= 0);
+        var present = _zone is Zone.Story or Zone.Boss || (_zone == Zone.Place && !Quiet) || (_zone == Zone.Wilderness && _camp >= 0);
 
         _brute.Visible = present;
         _brute.ProcessMode = present ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
@@ -236,10 +243,12 @@ public partial class Boot
 
         _brute.Position = _zone == Zone.Wilderness && present
             ? Center(_camp == lair ? _wild.Lair : _wild.Camps[_camp])
-            : _zone == Zone.Boss ? BossStart : _bruteStart;
+            : _zone == Zone.Boss ? BossStart : _zone == Zone.Place ? At(Place.Guard) : _bruteStart;
         var miniboss = _zone == Zone.Wilderness ? _camp == lair : _miniboss;
         if (_zone == Zone.Boss)
             _brute.BecomeBoss();
+        else if (_zone == Zone.Place)
+            _brute.BecomeFoe(_place.Foe);
         else
             _brute.Become(miniboss, Difficulty.Scale(_zone, Loadout.Journey.Level));
         PlacePack(Difficulty.Scale(_zone, Loadout.Journey.Level));
@@ -264,6 +273,8 @@ public partial class Boot
             OpenMeeting();
         else if (_zone == Zone.Boss && !lost)
             EnterZone(Zone.Town);
+        else if (_zone == Zone.Place && !lost)
+            SettlePlace();
         else if (_zone != Zone.Wilderness)
             Restart();
         else if (!lost)
@@ -504,6 +515,8 @@ public partial class Boot
         var moved = _pouch.Bank(Loadout, atOutpost: true);
         if (moved > 0)
             Reached(MainRoad.Banked);
+        if (_pouch.IsEmpty)
+            _spoils = _spoils.Replace("(unbanked)", "(banked)");
         _checkpoint = Checkpoint.Outpost;
         _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
         _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));

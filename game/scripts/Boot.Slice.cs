@@ -119,8 +119,8 @@ public partial class Boot
 
         if (_zone == Zone.Town)
             AddPad("door", new Vector2(320, 200), "Sealed door: the Warden (F)");
-        else if (_zone == Zone.Boss)
-            AddPad("leave", new Vector2(120, 1080), "To town (F)");
+        else if (_zone is Zone.Boss or Zone.Place)
+            AddPad("leave", At(Place.WayOut), "To town (F)");
     }
 
     private void TouchStone(int stone)

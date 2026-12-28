@@ -49,7 +49,7 @@ public partial class Boot : Node2D
     public bool FightOver => _outcome.Visible;
 
     /// <summary>Only between fights: after one ends, or before anyone has been hurt.</summary>
-    public bool CanChangeBuild => _zone != Zone.Wilderness && (_zone == Zone.Town || FightOver
+    public bool CanChangeBuild => _zone != Zone.Wilderness && (Quiet || FightOver
         || (Untouched(_player.Vitals) && (!HasPartner || Untouched(_partner.Vitals)) && Untouched(BruteVitals)));
 
     public double Roll() => _rolls.NextDouble();
@@ -259,7 +259,11 @@ public partial class Boot : Node2D
             (true, Zone.Wilderness) => $"Defeated. {_notice}\nPress Enter to return to your checkpoint.",
             (true, _) => "Defeated. Press Enter to try again.",
             (false, Zone.Boss) => $"Victory. {_spoils}\nPress Enter to return to town.",
+            // The next camp may cut off the way to the outpost, so say so while it is still quiet.
+            (false, Zone.Wilderness) when !_pouch.IsEmpty && _cleared.Count <= Wilderness.CampCount =>
+                $"Victory. {_spoils}\nBank at the outpost now, or press Enter to rouse the next camp.",
             (false, Zone.Wilderness) => $"Victory. {_spoils}\nPress Enter to carry on.",
+            (false, Zone.Place) => $"Victory. {_spoils}\nPress Enter to go on.",
             _ when MeetingDue => $"Victory. {_spoils}\nPress Enter to go on.",
             _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
         };
@@ -270,7 +274,7 @@ public partial class Boot : Node2D
     /// <summary>Pays out this fight, once however many frames see the victory.</summary>
     private void Reward()
     {
-        if (_rewards.Claim(_encounter, _brute.Miniboss) is not { } reward)
+        if (_rewards.Claim(_encounter, _brute.Miniboss || _zone == Zone.Place) is not { } reward)
             return;
 
         var content = PrototypeContent.Registry;
@@ -288,7 +292,7 @@ public partial class Boot : Node2D
         else
         {
             kept = Loadout.Take(reward);
-            Reached(MainRoad.TrialWon);
+            Reached(_zone == Zone.Place ? _place.Won : MainRoad.TrialWon);
         }
 
         var parts = new List<string> { $"+{reward.Xp} XP" };

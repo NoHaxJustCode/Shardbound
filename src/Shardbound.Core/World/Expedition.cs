@@ -2,7 +2,7 @@ using Shardbound.Core.Items;
 
 namespace Shardbound.Core.World;
 
-public enum Zone { Story, Town, Wilderness, Boss }
+public enum Zone { Story, Town, Wilderness, Boss, Place }
 
 public enum Checkpoint { Town, Outpost }
 

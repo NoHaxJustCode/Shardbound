@@ -59,11 +59,11 @@ public partial class Boot
     }
 
     /// <summary>
-    /// Puts changed gear and skills to use. In town it happens on the spot; anywhere else it starts the fight over.
+    /// Puts changed gear and skills to use. Where it is quiet it happens on the spot; anywhere else it starts the fight over.
     /// </summary>
     public void ApplyBuild()
     {
-        if (_zone != Zone.Town)
+        if (!Quiet)
         {
             Restart();
             return;
