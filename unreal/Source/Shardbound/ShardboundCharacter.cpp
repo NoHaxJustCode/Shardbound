@@ -7,7 +7,6 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
-#include "ShardboundTown.h"
 #include "UObject/ConstructorHelpers.h"
 
 AShardboundCharacter::AShardboundCharacter()
@@ -15,26 +14,27 @@ AShardboundCharacter::AShardboundCharacter()
 	PrimaryActorTick.bCanEverTick = true;
 	GetCapsuleComponent()->InitCapsuleSize(40.f, 90.f);
 
-	// The mouse decides where the hero faces, not the controller or the direction of travel.
-	bUseControllerRotationYaw = false;
+	// The hero turns with the camera, not with the direction of travel.
+	bUseControllerRotationYaw = true;
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->bOrientRotationToMovement = false;
 	Movement->MaxWalkSpeed = 550.f;
 	Movement->MaxAcceleration = 4000.f;
 	Movement->BrakingDecelerationWalking = 4000.f;
 
+	// Over the right shoulder. The arm shortens when a wall is in the way, and eases back out.
 	CameraArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraArm"));
 	CameraArm->SetupAttachment(RootComponent);
-	CameraArm->SetUsingAbsoluteRotation(true);
-	CameraArm->SetRelativeRotation(FRotator(-55.f, 0.f, 0.f));
-	CameraArm->TargetArmLength = 1500.f;
-	CameraArm->bDoCollisionTest = false;
-	CameraArm->bEnableCameraLag = true;
-	CameraArm->CameraLagSpeed = 10.f;
+	CameraArm->SetRelativeLocation(FVector(0.f, 0.f, 60.f));
+	CameraArm->bUsePawnControlRotation = true;
+	CameraArm->TargetArmLength = 320.f;
+	CameraArm->SocketOffset = FVector(0.f, 70.f, 20.f);
+	CameraArm->bDoCollisionTest = true;
+	CameraArm->ProbeSize = 14.f;
 
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
-	Camera->SetupAttachment(CameraArm);
-	Camera->FieldOfView = 55.f;
+	Camera->SetupAttachment(CameraArm, USpringArmComponent::SocketName);
+	Camera->FieldOfView = 85.f;
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cube(TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -57,12 +57,6 @@ void AShardboundCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	// Indoors the camera comes down under the ceiling and stops at the walls.
-	const bool bIndoors = AShardboundTown::IsIndoors(GetActorLocation());
-	CameraArm->TargetArmLength = FMath::FInterpTo(CameraArm->TargetArmLength, bIndoors ? 350.f : 1500.f, DeltaTime, 6.f);
-	CameraArm->SetRelativeRotation(FMath::RInterpTo(CameraArm->GetRelativeRotation(), FRotator(bIndoors ? -30.f : -55.f, 0.f, 0.f), DeltaTime, 6.f));
-	CameraArm->bDoCollisionTest = bIndoors;
-
 	if (DodgeLeft > 0.f)
 	{
 		DodgeLeft -= DeltaTime;
@@ -72,16 +66,16 @@ void AShardboundCharacter::Tick(float DeltaTime)
 
 void AShardboundCharacter::Steer(FVector2D Direction)
 {
-	AddMovementInput(FVector(Direction.X, Direction.Y, 0.0));
+	const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
+	AddMovementInput(Yaw.RotateVector(FVector(Direction.X, Direction.Y, 0.0)));
 }
 
 void AShardboundCharacter::AimAt(const FVector& Point)
 {
-	const FVector Flat = (Point - GetActorLocation()).GetSafeNormal2D();
-	if (!Flat.IsNearlyZero())
+	const FVector Way = (Point - GetActorLocation()).GetSafeNormal();
+	if (!Way.IsNearlyZero())
 	{
-		Aim = Flat;
-		SetActorRotation(Aim.Rotation());
+		Aim = Way;
 	}
 }
 
@@ -115,9 +109,9 @@ void AShardboundCharacter::Dodge()
 	DodgeReadyAt = Now + DodgeCooldown;
 	DodgeLeft = DodgeSeconds;
 
-	// Dodge the way the hero is moving, or toward the cursor when standing still.
+	// Dodge the way the hero is moving, or forward when standing still.
 	const FVector Moving = GetCharacterMovement()->GetCurrentAcceleration().GetSafeNormal2D();
-	Heading = Moving.IsNearlyZero() ? Aim : Moving;
+	Heading = Moving.IsNearlyZero() ? GetActorForwardVector() : Moving;
 }
 
 bool AShardboundCharacter::IsAbilityReady(int32 Slot) const

@@ -11,6 +11,7 @@ The owner played the Godot game and rejected it, then chose to **rebuild in 3D i
 CONFIRMED:
 - 3D, in Unreal Engine (D037, [ADR 0003](adr/0003-unreal-and-3d.md)).
 - WASD moves, mouse points and interacts, abilities on remappable keys (D036).
+- Third-person camera close behind the hero, like Fortnite (D044).
 - About 10 hours long. Only gear farming may be grindy. Gear changes how you look (D038).
 - Fuller map, enterable houses, voiced cutscenes, new animations, real effects (D039).
 - Merge tested, reviewed work without asking. Ask before spending money or signing up to anything (D042).
@@ -35,7 +36,7 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 
 ## Art and tools
 
-- Target: painted anime, clean outlines, angled three-quarter view, large detailed Lancer (teal, spear) and Blade (orange, sword), stone golem boss, mossy ruins, banners, teal crystals. Original designs only. The owner's reference picture is not in the repository; ask them for it.
+- Target: painted anime, clean outlines, third-person view (D044, replaces the angled view), large detailed Lancer (teal, spear) and Blade (orange, sword), stone golem boss, mossy ruins, banners, teal crystals. Original designs only. The owner's reference picture is not in the repository; ask them for it.
 - Blender only; no AI image generator (D040).
 - Meshy: dropped (free plan could not connect and requires credit).
 - Tripo 3D: offered by the owner for base models. Not connected. Free output must not ship; paid plans need the owner's yes. Check licence terms first.

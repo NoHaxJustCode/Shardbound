@@ -32,9 +32,16 @@ private:
 	TObjectPtr<UInputMappingContext> Mapping;
 
 	UPROPERTY()
+	TObjectPtr<UInputAction> LookAction;
+
+	UPROPERTY()
 	TMap<FName, TObjectPtr<UInputAction>> Actions;
 
+	bool bMouseCaptured = true;
+
+	void CaptureMouse(bool bCapture);
 	void BuildMapping();
+	void Look(const FInputActionValue& Value);
 	void Move(const FInputActionValue& Value, FVector2D Direction);
 	void Attack();
 	void Ability(int32 Slot);

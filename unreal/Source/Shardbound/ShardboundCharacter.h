@@ -8,7 +8,7 @@ class UCameraComponent;
 class USpringArmComponent;
 class UStaticMeshComponent;
 
-/** The hero the player controls, seen from a fixed angled camera. Placeholder shapes and tuning. */
+/** The hero the player controls, seen from a camera behind their right shoulder. Placeholder shapes and tuning. */
 UCLASS()
 class AShardboundCharacter : public ACharacter
 {
@@ -19,7 +19,7 @@ public:
 
 	virtual void Tick(float DeltaTime) override;
 
-	/** X is up the screen, Y is to the right. */
+	/** X is away from the camera, Y is to the right. */
 	void Steer(FVector2D Direction);
 	void AimAt(const FVector& Point);
 	void Attack();

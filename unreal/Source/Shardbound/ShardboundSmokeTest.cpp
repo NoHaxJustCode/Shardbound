@@ -27,6 +27,15 @@ void AShardboundSmokeTest::Send(const FKey& Key, bool bDown)
 	Player->InputKey(Args);
 }
 
+void AShardboundSmokeTest::Look(const FKey& Axis, float Delta)
+{
+	APlayerController* Player = UGameplayStatics::GetPlayerController(this, 0);
+	const FInputKeyEventArgs Args(
+		GetWorld()->GetGameViewport()->Viewport, IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), Axis,
+		Delta, GetWorld()->GetDeltaSeconds(), 1, FPlatformTime::Cycles64());
+	Player->InputKey(Args);
+}
+
 void AShardboundSmokeTest::Check(const TCHAR* Name, bool bPassed)
 {
 	Failures += bPassed ? 0 : 1;
@@ -76,20 +85,22 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 	}
 	else if (Step == 8)
 	{
-		int32 Width = 0, Height = 0;
-		Player->GetViewportSize(Width, Height);
-		Player->SetMouseLocation(Width * 3 / 4, Height / 2);
+		Look(EKeys::MouseY, 60.f);
+		Look(EKeys::MouseX, 90.f / 0.175f);
 	}
 	else if (Step == 9)
 	{
-		Check(TEXT("hero faces the mouse"), Hero->GetActorForwardVector().Y > 0.8);
+		const FRotator View = Player->GetControlRotation();
+		Check(TEXT("moving the mouse turns the view"), View.Yaw > 70.0 && View.Yaw < 110.0);
+		Check(TEXT("moving the mouse up looks up"), FRotator::NormalizeAxis(View.Pitch) > -5.0);
+		Check(TEXT("hero faces the way the camera looks"), Hero->GetActorForwardVector().Y > 0.8);
 		Start = At;
 		Send(Keys->KeyFor(TEXT("Dodge")), true);
 	}
 	else if (Step == 10)
 	{
 		Send(Keys->KeyFor(TEXT("Dodge")), false);
-		Check(TEXT("dodge moves toward the aim"), At.Y - Start.Y > 200.0 && !Hero->IsDodgeReady());
+		Check(TEXT("dodge goes forward"), At.Y - Start.Y > 200.0 && !Hero->IsDodgeReady());
 		for (int32 Slot = 1; Slot <= 4; ++Slot)
 		{
 			Send(Keys->KeyFor(*FString::Printf(TEXT("Ability%d"), Slot)), true);
@@ -115,6 +126,7 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		const FKey Forward = Keys->KeyFor(TEXT("MoveForward"));
 		if (Step == 12 || Step == 14)
 		{
+			Player->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
 			Hero->SetActorLocation(Door + FVector(0.0, Step == 14 ? 250.0 : 0.0, 0.0));
 			Send(Forward, true);
 			Wait = 1.2f;
@@ -130,7 +142,8 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		{
 			Send(Forward, false);
 			Check(TEXT("the house wall blocks"), At.X < AShardboundTown::HouseAt.X - 480.0);
-			Hero->SetActorLocation(FVector(100.0, -200.0, At.Z));
+			Player->SetControlRotation(FRotator(0.f, -20.f, 0.f));
+			Hero->SetActorLocation(FVector(0.0, -300.0, At.Z));
 			Wait = 2.f;
 		}
 		else

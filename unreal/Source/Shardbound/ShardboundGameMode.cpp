@@ -8,7 +8,9 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "ShardboundCharacter.h"
+#include "ShardboundHUD.h"
 #include "ShardboundPlayerController.h"
 #include "ShardboundSmokeTest.h"
 #include "ShardboundTown.h"
@@ -19,6 +21,7 @@ AShardboundGameMode::AShardboundGameMode()
 {
 	DefaultPawnClass = AShardboundCharacter::StaticClass();
 	PlayerControllerClass = AShardboundPlayerController::StaticClass();
+	HUDClass = AShardboundHUD::StaticClass();
 }
 
 void AShardboundGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
@@ -26,7 +29,7 @@ void AShardboundGameMode::InitGame(const FString& MapName, const FString& Option
 	Super::InitGame(MapName, Options, ErrorMessage);
 
 	// A floor whose top is at height zero, and a few pillars so that movement is visible.
-	Block(FVector(0.0, 0.0, -50.0), FVector(60.0, 60.0, 1.0));
+	Block(FVector(0.0, 0.0, -50.0), FVector(600.0, 600.0, 1.0));
 	// Without the imported town, a few pillars show that the hero moves.
 	for (int32 X = -1; X <= 1 && !AShardboundTown::IsAvailable(); ++X)
 	{
@@ -42,6 +45,10 @@ void AShardboundGameMode::InitGame(const FString& MapName, const FString& Option
 	ADirectionalLight* Sun = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-50.f, 30.f, 0.f));
 	Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
 	Sun->GetLightComponent()->SetIntensity(6.f);
+	CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent())->SetAtmosphereSunLight(true);
+
+	// A sky, now that the camera can look up.
+	GetWorld()->SpawnActor<ASkyAtmosphere>();
 
 	// A dim second light without shadows, so that the shaded sides are not black on the empty map.
 	ADirectionalLight* Fill = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-35.f, 210.f, 0.f));
