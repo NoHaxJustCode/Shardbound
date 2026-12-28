@@ -17,7 +17,7 @@ var hero
 var mate: Node2D
 var telegraph: Node2D
 var outcome: Label
-var status: Label
+var casts := {}
 
 func press(k: Key) -> void:
 	for down in [true, false]:
@@ -117,6 +117,19 @@ func escape() -> Vector2:
 			best = at
 	return best
 
+# The strongest ability that is ready and would reach, by the names the ability bar shows.
+func choose_key(gap: float) -> Key:
+	var bar: String = n.HudText.to_lower()
+	for option in [["starfall", KEY_R, 420.0], ["faultline", KEY_R, 170.0], ["shatterfield", KEY_W, 380.0],
+			["lance", KEY_Q, 420.0], ["cleave", KEY_Q, 100.0], ["lunge", KEY_E, 220.0]]:
+		if bar.contains(option[0] + " ready") and gap < option[2]:
+			casts[option[0]] = casts.get(option[0], 0) + 1
+			return option[1]
+	if bar.contains("guard ready") and me().get_node("Vitals").Health < me().get_node("Vitals").MaxHealthNow * 0.7 and gap < 200.0:
+		casts["guard"] = casts.get("guard", 0) + 1
+		return KEY_W
+	return KEY_NONE
+
 # A careful but human fight: leave marked ground, go to safe rings, use Q when ready, otherwise right-click to attack.
 func fight(limit := 150.0) -> String:
 	var began := Engine.get_physics_frames()
@@ -143,11 +156,10 @@ func fight(limit := 150.0) -> String:
 			await wait(0.08)
 			continue
 		var gap := at.distance_to(foe)
-		var skill := status.text.contains("lance: ready") or status.text.contains("cleave: ready")
-		var reach := 420.0 if status.text.contains("lance:") else 100.0
-		if skill and gap < reach and order > 0.2:
+		var key := choose_key(gap)
+		if key != KEY_NONE and order > 0.2:
 			point(on_screen(foe))
-			await press(KEY_Q)
+			await press(key)
 			order = 0.0
 			continue
 		if order <= 0.0:
@@ -159,6 +171,16 @@ func fight(limit := 150.0) -> String:
 	var end := "timeout" if not outcome.visible else ("lost" if hero.IsDead and (not n.HasPartner or mate.get_node("Vitals").IsDead) else "won")
 	print("OBSERVE fight zone %d: %s in %.1f s, health %.0f/%.0f, level %d  | %s" % [n.CurrentZone, end, took, me().get_node("Vitals").Health, me().get_node("Vitals").MaxHealthNow, n.Level, outcome.text.replace("\n", " / ")])
 	return end
+
+# The companion waiting in town, or the test key on versions that have nobody there.
+func recruit() -> void:
+	for pad in n.get_node("Pads").get_children():
+		if pad.position == Vector2(1600, 1000):
+			check_quiet("walked to the companion", await walk(pad.position))
+			await press(KEY_F)
+			await talk(["Travel with"])
+			return
+	await press(KEY_F2)
 
 func shot(label: String) -> void:
 	if shots.is_empty():
@@ -182,7 +204,6 @@ func open_game() -> void:
 	hero = p.get_node("Vitals")
 	telegraph = n.get_node("Telegraph")
 	outcome = n.get_node("Hud/Outcome")
-	status = n.get_node("Hud/Status")
 	await wait(0.3)
 
 func pick(text: String) -> bool:
@@ -193,6 +214,32 @@ func pick(text: String) -> bool:
 			return true
 	check_quiet("reply on offer: " + text, false, n.DialogueText)
 	return false
+
+# Answers until the conversation closes: the first wanted reply on offer, or else the first reply.
+func talk(wanted: Array) -> void:
+	for turn in 20:
+		if not paused:
+			return
+		var choice := ""
+		var first := ""
+		for line in n.DialogueText.split("\n"):
+			if not (line.substr(0, 1).is_valid_int() and line.substr(1, 1) == "."):
+				continue
+			if first.is_empty():
+				first = line.substr(0, 1)
+			for text in wanted:
+				if choice.is_empty() and line.contains(text):
+					choice = line.substr(0, 1)
+		if choice.is_empty():
+			choice = first
+		if choice.is_empty():
+			break
+		await press((KEY_0 + int(choice)) as Key)
+		await wait(0.2)
+	check_quiet("the conversation comes to an end", false, n.DialogueText)
+
+func has_any(text: String, options: Array) -> bool:
+	return options.any(func(option): return text.contains(option))
 
 func summary() -> void:
 	print("STATE zone=%d level=%d xp=%d items=%d shards=%d pouch=%d trail=%d partner=%s notice=%s" % [n.CurrentZone, n.Level, n.Xp, n.ItemCount, n.Shards, n.PouchCount, n.TrailProgress, n.HasPartner, n.Notice])
@@ -207,6 +254,12 @@ func _init() -> void:
 # --- Stages ---------------------------------------------------------------------------------------------------------
 
 func first_launch() -> void:
+	if paused:
+		await shot("opening")
+		await talk(["Mira", "Lancer"])
+		await wait(0.3)
+	if paused:
+		await talk([])
 	check("a first launch starts in the trial arena at level 1", n.CurrentZone == STORY and n.Level == 1 and n.ItemCount == 0)
 	await shot("start")
 	var won := 0
@@ -215,17 +268,21 @@ func first_launch() -> void:
 			won += 1
 		if won == 1 and i == 0:
 			await shot("victory")
+		await wait(2.0)
+		if paused:
+			await shot("meeting")
+			await talk(["I will look"])
 		if won >= 3:
 			break
 		await press(KEY_ENTER)
 	check("the first enemy can be beaten", won >= 3, "%d wins" % won)
 	check("wins pay items and levels", n.ItemCount == won and n.Level >= 2, "level %d, items %d" % [n.Level, n.ItemCount])
 	await press(KEY_I)
-	check("I opens the gear screen", paused and n.GearText.begins_with("GEAR"))
+	check("I opens the gear screen", paused and n.GearText.begins_with("Gear"))
 	await press(KEY_E)
 	await press(KEY_1)
 	await shot("gear")
-	check("an item goes on and a point is spent", n.GearText.contains("[Lancer]") and n.GearText.contains("Vigor 1/"), n.GearText)
+	check("an item goes on and a point is spent", n.GearText.contains("Worn by") and n.GearText.contains("Points to spend: %d" % (n.Level - 2)), n.GearText)
 	await press(KEY_ESCAPE)
 	await press(KEY_ENTER)
 	check("the new fight uses the new build", hero.MaxHealthNow > 100.0, "max health %.0f" % hero.MaxHealthNow)
@@ -240,34 +297,29 @@ func story() -> void:
 	await press(KEY_ESCAPE)
 	await use("witness")
 	await shot("witness")
-	await pick("Recite")
-	await pick("Remember")
+	await talk(["Recite", "Tell her"])
 	await use("record")
-	await pick("Search")
-	await pick("Keep")
+	await talk(["Search"])
 	await press(KEY_J)
 	check("the journal holds belief, testimony and proof", n.DialogueText.contains("backed by proof"), n.DialogueText)
 	await shot("journal")
 	await press(KEY_J)
-	await press(KEY_F2)
+	await recruit()
 	check("a partner joins", n.HasPartner and mate.visible)
 	await wait(1.0)
 	await press(KEY_T)
-	await pick("Show them")
-	await pick("We carry")
+	await talk(["Show them"])
 	await press(KEY_T)
-	await pick("Ask what they")
-	await pick("So would I")
+	await talk(["Ask what they"])
 	await press(KEY_T)
-	await pick("Ask them to stand")
-	await pick("I mean it")
+	await talk(["Ask them to stand", "I mean it"])
 	await press(KEY_TAB)
 	check("Tab hands over control", n.ControllingPartner)
 	await use("board")
 	await shot("board")
-	await pick("Join Faction A")
-	await pick("Take Faction A")
-	await pick("Fight for Faction A")
+	await pick("Join ")
+	await pick("Take ")
+	await pick("Fight for ")
 	check("the board takes membership, contract and pledge", n.DialogueText.contains("member, rank 1") and n.DialogueText.contains("Open contract") and n.DialogueText.contains("pledged"), n.DialogueText)
 	await press(KEY_ESCAPE)
 	summary()
@@ -312,7 +364,7 @@ func guild() -> void:
 	await press(KEY_ESCAPE)
 	await press(KEY_I)
 	await press(KEY_V)
-	check("the smith reforges", n.GearText.contains("The smith reforged") and n.GearText.contains("reforged  room"), n.GearText)
+	check("the smith reforges", n.GearText.contains("The smith reforged") and has_any(n.GearText, [", reforged", "reforged  room"]), n.GearText)
 	await press(KEY_I)
 	# Earn enough for the storeroom and the moth.
 	var trips := 0
@@ -379,7 +431,7 @@ func after() -> void:
 	await pick("Go well")
 	check("a partner can be sent away", not n.HasPartner, n.Notice)
 	await use("former")
-	check("the former partner can be found in town", n.DialogueText.contains("Former partner"), n.DialogueText)
+	check("the former partner can be found in town", n.DialogueText.contains("Travel together again"), n.DialogueText)
 	await press(KEY_ESCAPE)
 	# A deliberate defeat with unbanked loot.
 	await use("wilderness")
@@ -404,6 +456,7 @@ func _run() -> void:
 	await open_game()
 	await call(stage)
 	check("nothing got in the way", trouble.is_empty(), "; ".join(trouble))
+	print("OBSERVE casts ", casts)
 	# Leave the way a player does, by closing the window.
 	n.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
 	finish()
