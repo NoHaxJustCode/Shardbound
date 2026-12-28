@@ -286,7 +286,8 @@ public partial class GearPanel : CanvasLayer
                 $"  room {Inscribing.FreeCapacity(Content, item)}/{item.Def.Capacity} {marks}{owner}");
         }
 
-        _label.Text = text.ToString();
+        // Windows line endings would draw every line double-spaced.
+        _label.Text = text.ToString().Replace("\r\n", "\n");
     }
 
     private static string Describe(EnchantDef enchant) => enchant.Effect switch
