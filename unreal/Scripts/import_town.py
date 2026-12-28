@@ -6,6 +6,8 @@ import unreal
 SOURCE = os.path.abspath(os.path.join(unreal.Paths.project_dir(), "..", "art-source", "environment", "town"))
 ROOT = "/Game/Shardbound/Environment/Town"
 GLOW = {"M_CrystalGlow": (0.1, 2.0, 1.8), "M_LampGlow": (3.0, 1.8, 0.6), "M_Amber": (2.5, 1.2, 0.2), "M_Eye": (0.2, 3.0, 2.5)}
+# The sun washes the paving out, so it is toned down to the warm grey of the approved pictures.
+TINT = {"M_Cobble": (0.5, 0.45, 0.38)}
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 library = unreal.EditorAssetLibrary
@@ -38,7 +40,16 @@ def material(slot):
     if colour:
         node = editing.create_material_expression(made, unreal.MaterialExpressionTextureSample, -400, 0)
         node.texture = colour
-        editing.connect_material_property(node, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
+        tint = TINT.get(slot)
+        if tint:
+            shade = editing.create_material_expression(made, unreal.MaterialExpressionConstant3Vector, -400, -200)
+            shade.constant = unreal.LinearColor(*tint, 1.0)
+            product = editing.create_material_expression(made, unreal.MaterialExpressionMultiply, -200, 0)
+            editing.connect_material_expressions(node, "RGB", product, "A")
+            editing.connect_material_expressions(shade, "", product, "B")
+            editing.connect_material_property(product, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        else:
+            editing.connect_material_property(node, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
     else:
         node = editing.create_material_expression(made, unreal.MaterialExpressionConstant3Vector, -400, 0)
         flat = (0.08, 0.22, 0.06) if "Leaf" in slot else (0.3, 0.3, 0.32)
@@ -81,6 +92,29 @@ for name in names:
 # The drawn ink outlines, a post-process material. The code is from art-source/environment/town/README.md.
 with open(os.path.join(SOURCE, "README.md"), encoding="utf-8") as notes:
     code = notes.read().split("```hlsl\n")[1].split("```")[0]
+
+# Flat drawn clouds are painted onto the sky in the same pass. View is the direction the camera looks through the pixel.
+LAST = "return lerp(col, float3(0.024, 0.016, 0.012), edge * 0.9);"
+assert LAST in code
+code = code.replace(LAST, """float3 inked = lerp(col, float3(0.024, 0.016, 0.012), edge * 0.9);
+float3 v = -normalize(View_);
+if (d < 100000.0 || v.z < 0.02) return inked;
+float2 p = v.xy / (v.z + 0.22) * float2(1.5, 2.4);
+float f = 0.0, a = 0.5;
+for (int o = 0; o < 4; o++) {
+    float2 c = floor(p), t = frac(p);
+    t = t * t * (3.0 - 2.0 * t);
+    float4 h = frac(sin(float4(dot(c, float2(127.1, 311.7)), dot(c + float2(1, 0), float2(127.1, 311.7)),
+                               dot(c + float2(0, 1), float2(127.1, 311.7)), dot(c + float2(1, 1), float2(127.1, 311.7)))) * 43758.5453);
+    f += a * lerp(lerp(h.x, h.y, t.x), lerp(h.z, h.w, t.x), t.y);
+    p = p * 2.03 + 17.1;
+    a *= 0.5;
+}
+float horizon = smoothstep(0.03, 0.12, v.z);
+float cloud = smoothstep(0.52, 0.53, f) * horizon;
+float heart = smoothstep(0.60, 0.61, f) * horizon;
+float3 sky = lerp(inked, float3(0.55, 0.62, 0.72), cloud);
+return lerp(sky, float3(0.92, 0.88, 0.80), heart);""")
 ink = tools.create_asset("M_InkOutline", ROOT, unreal.Material, unreal.MaterialFactoryNew()) \
     if not library.does_asset_exist(f"{ROOT}/M_InkOutline") else library.load_asset(f"{ROOT}/M_InkOutline")
 editing.delete_all_material_expressions(ink)
@@ -88,7 +122,7 @@ ink.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS
 ink.set_editor_property("blendable_location", unreal.BlendableLocation.BL_SCENE_COLOR_BEFORE_BLOOM)
 custom = editing.create_material_expression(ink, unreal.MaterialExpressionCustom, -300, 0)
 inputs = []
-for name in ("UV", "Width", "Colour", "Depth", "Normal"):
+for name in ("UV", "Width", "Colour", "Depth", "Normal", "View_"):
     entry = unreal.CustomInput()
     entry.set_editor_property("input_name", name)
     inputs.append(entry)
@@ -100,6 +134,8 @@ editing.connect_material_expressions(screen, "ViewportUV", custom, "UV")
 width = editing.create_material_expression(ink, unreal.MaterialExpressionConstant, -700, 150)
 width.r = 1.2
 editing.connect_material_expressions(width, "", custom, "Width")
+look = editing.create_material_expression(ink, unreal.MaterialExpressionCameraVectorWS, -700, 900)
+editing.connect_material_expressions(look, "", custom, "View_")
 # The code reads these by number; wiring the nodes in makes the engine bind them.
 for row, (name, which) in enumerate((("Colour", unreal.SceneTextureId.PPI_POST_PROCESS_INPUT0),
                                      ("Depth", unreal.SceneTextureId.PPI_SCENE_DEPTH),

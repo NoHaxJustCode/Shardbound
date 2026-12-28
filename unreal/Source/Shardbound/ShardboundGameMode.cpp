@@ -60,16 +60,26 @@ void AShardboundGameMode::InitGame(const FString& MapName, const FString& Option
 	GetWorld()->SpawnActor<ASkyAtmosphere>();
 
 	// A dim blue second light without shadows, so that the shaded sides are cool and not black.
-	ADirectionalLight* Fill = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-35.f, 210.f, 0.f));
+	ADirectionalLight* Fill = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-12.f, 240.f, 0.f));
 	Fill->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-	Fill->GetLightComponent()->SetIntensity(3.f);
+	Fill->GetLightComponent()->SetIntensity(6.f);
 	Fill->GetLightComponent()->SetLightColor(FLinearColor(0.5f, 0.66f, 1.f));
 	Fill->GetLightComponent()->SetCastShadows(false);
+
+	// And one the other way, for walls that face the start but stand in another building's shadow.
+	ADirectionalLight* Bounce = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-10.f, 20.f, 0.f));
+	Bounce->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+	Bounce->GetLightComponent()->SetIntensity(2.5f);
+	Bounce->GetLightComponent()->SetLightColor(FLinearColor(0.7f, 0.75f, 0.95f));
+	Bounce->GetLightComponent()->SetCastShadows(false);
 
 	ASkyLight* Sky = GetWorld()->SpawnActor<ASkyLight>(FVector(0.0, 0.0, 500.0), FRotator::ZeroRotator);
 	Sky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
 	Sky->GetLightComponent()->SetLightColor(FLinearColor(0.75f, 0.85f, 1.f));
 	Sky->GetLightComponent()->SetIntensity(1.8f);
+	// Light bouncing up off the town, so that walls in shade stay readable.
+	Sky->GetLightComponent()->bLowerHemisphereIsBlack = false;
+	Sky->GetLightComponent()->LowerHemisphereColor = FLinearColor(0.45f, 0.4f, 0.34f);
 	Sky->GetLightComponent()->RecaptureSky();
 
 	// Steady exposure and no motion blur, so that the painted colours stay as drawn, plus the ink outlines.
