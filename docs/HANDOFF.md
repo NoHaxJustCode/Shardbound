@@ -56,9 +56,11 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 
 ## Unfinished team work
 
-Character art: a new Lancer (Mira) on a licensed base body is in [tools/art3d/heroes](../tools/art3d/heroes/README.md), with pictures, sources, what the owner rejected, known faults and next steps. It is unfinished, its look is not approved, and it is not exported for Unreal yet.
+Character art: a new Lancer (Mira) on a licensed base body is in [tools/art3d/heroes](../tools/art3d/heroes/README.md), with pictures, sources, what the owner rejected, known faults and next steps. It is on `main` (PR 42). It is unfinished and not exported for Unreal yet.
 
-World art: draft 3D models, a town-corner render and their source are in [art3d](../art3d/README.md) and `tools/art3d/world/`. The look is not approved and nothing is import-tested in Unreal.
+World art: draft 3D models, a town-corner render and their source are in [art3d](../art3d/README.md) and `tools/art3d/world/`. It is on `main` (PR 43). Nothing is import-tested in Unreal.
+
+**Owner's reaction, 2026-12-28 19:14 UTC:** "Much better", sent right after seeing the new Lancer and the town-corner render. We read this as approval of the **direction** of both, **not** of finished art.
 
 The cutscene work stopped on a usage limit before reporting. Voice options and the cutscene plan are in [design/cutscenes-and-voices.md](design/cutscenes-and-voices.md): **no cutscene code exists yet**, and the owner has not picked a voice. The script to build from is [story/first-day.md](story/first-day.md).
 
@@ -89,7 +91,7 @@ A macOS export preset exists (`game/export_presets.cfg`); the owner also plays o
 
 - Is Wren the right person to lose, or a grown friend?
 - Who can you play as (suggested: Mira and Cael for now), who can travel with you, and do regions change after choices?
-- Does an art still meet the bar? Use Tripo base bodies?
+- Character and world art direction is accepted (see above). What still needs to change before either is finished? Use Tripo base bodies?
 - Where do large files live, if it costs money?
 - What should happen to a departing partner's gear (D025)? Combat numbers are all provisional.
 
