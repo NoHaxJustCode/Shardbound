@@ -30,6 +30,8 @@ public partial class Vitals : Node2D
 
     public override void _Ready() => ResetActor();
 
+    public float MaxHealthNow => Actor.MaxHealth;
+
     public void ResetActor()
     {
         var pool = MaxResource > 0f ? new ResourcePool(MaxResource, ResourcePerSecond, StartsEmpty) : null;

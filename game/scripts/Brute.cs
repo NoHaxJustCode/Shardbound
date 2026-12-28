@@ -20,7 +20,12 @@ public partial class Brute : Node2D
     private const float RepathInterval = 0.25f;
 
     /// <summary>Radius of the marked area.</summary>
-    public float SlamRadius { get; } = 70f;
+    public float SlamRadius { get; private set; } = 70f;
+
+    private const float NormalHealth = 300f;
+    private const float MinibossHealth = 600f;
+
+    public bool Miniboss { get; private set; }
 
     [Export] public bool Aggressive { get; set; } = true;
 
@@ -41,6 +46,19 @@ public partial class Brute : Node2D
         _agent = GetNode<NavigationAgent2D>("Agent");
         _telegraph = GetNode<Node2D>("../Telegraph");
         _telegraph.Draw += DrawTelegraph;
+    }
+
+    /// <summary>The miniboss is the same fighter made bigger: more health and a wider marked area.</summary>
+    public void Become(bool miniboss)
+    {
+        Miniboss = miniboss;
+        SlamRadius = miniboss ? 110f : 70f;
+        Scale = miniboss ? new Vector2(1.5f, 1.5f) : Vector2.One;
+        _vitals.MaxHealth = miniboss ? MinibossHealth : NormalHealth;
+        // Clicks and hits use this, so it has to grow with the drawing.
+        _vitals.Radius = miniboss ? 33f : 22f;
+        _vitals.ResetActor();
+        ResetBrain();
     }
 
     public void ResetBrain()

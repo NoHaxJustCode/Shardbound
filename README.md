@@ -4,7 +4,7 @@ Working title for an original, single-player, 2D top-down action RPG for Windows
 
 Five factions remember five incompatible versions of a catastrophic event. Choose one of eight established protagonists, investigate the Sundering, and journey alone or with one other character. Your partner can become a friend, lover, rival, or enemy. Combat combines skillshots, character-specific resources, build-defining enchantments, and cross-character Resonance. Contested Warfronts connect exploration, dynamic faction events, and high-risk loot.
 
-**Status:** Early prototype. A placeholder character moves around a test arena: a small combat arena. Right-click to move or attack, S to stop, Q to fire a lance, Space to dodge, Enter to restart after a fight. F1 switches hero, F2 adds a partner who fights alongside you, Tab swaps which one you control. The first implementation target is a small continuously playable combat sandbox. The full narrative and systems are long-term goals, not the scope of the first release.
+**Status:** Early prototype. A placeholder character moves around a test arena: a small combat arena. Right-click to move or attack, S to stop, Q to fire a lance, Space to dodge, Enter to restart after a fight. F1 switches hero, F2 adds a partner who fights alongside you, Tab swaps which one you control, F3 brings in a miniboss, and I opens the gear screen (items, skill points and inscriptions from won fights; X twice discards an item). Progress lasts until you close the game. The first implementation target is a small continuously playable combat sandbox. The full narrative and systems are long-term goals, not the scope of the first release.
 
 ## Start here
 

@@ -1,0 +1,124 @@
+# Engine smoke test for rewards, gear, skills, inscriptions and the miniboss (S03).
+extends "res://../tests/engine/smoke_base.gd"
+
+var brute: Node2D
+var enemy
+var hero
+
+func press(k: Key) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.physical_keycode = k
+		e.pressed = down
+		send(e)
+	await process_frame
+	await process_frame
+
+func gear() -> String:
+	return n.GearText
+
+# The gear screen covers the game, so a restart is how each case begins untouched.
+func fresh() -> void:
+	n.Restart()
+	await wait(0.1)
+
+func win() -> void:
+	enemy.Harm(10000.0)
+	await wait(0.3)
+
+func _run() -> void:
+	await load_arena()
+	brute = n.get_node("Brute")
+	enemy = brute.get_node("Vitals")
+	hero = p.get_node("Vitals")
+	var outcome: Label = n.get_node("Hud/Outcome")
+	n.SetSeed(11)
+	await fresh()
+
+	await win()
+	check("a win pays XP and one item", n.Xp == 60 and n.ItemCount == 1, "xp %d items %d" % [n.Xp, n.ItemCount])
+	await wait(1.0)
+	check("a win pays only once", n.Xp == 60 and n.ItemCount == 1 and outcome.text.contains("+60 XP"), outcome.text)
+
+	n.SetSeed(11)
+	await fresh()
+	n.GrantTestReward()
+	await press(KEY_I)
+	check("gear screen pauses the fight and lists the item", paused and gear().contains("Patched Coat") and gear().contains("Level 2"))
+	await press(KEY_E)
+	await press(KEY_1)
+	check("equipping and a skill point show in the stats", gear().contains("[Lancer]") and gear().contains("health 125"), gear())
+	await press(KEY_I)
+	await wait(0.1)
+	check("closing starts a fresh fight with the build", not paused and hero.MaxHealthNow == 125.0 and hero.Health == 125.0, "health %.0f" % hero.Health)
+
+	hero.Harm(5.0)
+	await press(KEY_I)
+	await press(KEY_E)
+	check("the build cannot change mid-fight", gear().contains("Finish or restart") and gear().contains("[Lancer]"))
+	await press(KEY_ESCAPE)
+	check("closing without changes keeps the fight", hero.Health == 120.0, "health %.0f" % hero.Health)
+
+	await fresh()
+	await press(KEY_I)
+	check("chance and the price of failure are shown first", gear().contains("Chance 80") and gear().contains("lose the rune"), gear())
+	await press(KEY_P)
+	check("the ward's effect is shown", gear().contains("lose the ward and keep the rune"))
+	await press(KEY_P)
+	# Retry with new runes until one takes; each attempt uses exactly one.
+	var tries := 0
+	while not gear().contains("is now on") and tries < 20:
+		await press(KEY_F)
+		if not gear().contains("is now on"):
+			n.GrantTestReward()
+		tries += 1
+	check("an inscription takes and uses the item's room", gear().contains("room 1/2 Deep Well"), gear())
+	await press(KEY_I)
+	await wait(0.1)
+	brute.position = Vector2(900, 900)
+	p.position = Vector2(700, 900)
+	await wait(0.2)
+	root.warp_mouse(screen_of(brute.position))
+	await press(KEY_Q)
+	await wait(0.6)
+	check("the inscription fires once for one hit", p.ProcCount == 1 and enemy.Health == 280.0, "procs %d health %.0f" % [p.ProcCount, enemy.Health])
+
+	await fresh()
+	await press(KEY_I)
+	await press(KEY_E)
+	await press(KEY_0)
+	await press(KEY_I)
+	await wait(0.1)
+	check("removing gear and refunding restore the base stats", hero.MaxHealthNow == 100.0, "max %.0f" % hero.MaxHealthNow)
+
+	n.SetSeed(3)
+	await fresh()
+	for i in 14:
+		n.GrantTestReward()
+	await press(KEY_I)
+	for i in 9:
+		await press(KEY_DOWN)
+	var label: Label
+	for child in n.get_children():
+		if child is CanvasLayer and child.name != "Hud":
+			label = child.get_child(1)
+	var bottom := label.position.y + label.get_minimum_size().y
+	check("a full list still fits the screen with the odds showing", bottom <= 720.0 and gear().contains("Chance 80") and gear().contains("> Patched Coat") and gear().contains("10/14"), "bottom %.0f" % bottom)
+	await press(KEY_X)
+	check("one press does not discard", n.ItemCount == 14 and gear().contains("Press X again"))
+	await press(KEY_X)
+	check("a second press does", n.ItemCount == 13)
+	await press(KEY_I)
+
+	n.SetSeed(5)
+	await press(KEY_F3)
+	await wait(0.2)
+	check("the miniboss is tougher", enemy.MaxHealthNow == 600.0 and brute.SlamRadius == 110.0)
+	await win()
+	check("the miniboss pays more, with a rune and a ward", n.Xp == 150 and outcome.text.contains("rune") and outcome.text.contains("a ward"), outcome.text)
+	await press(KEY_ENTER)
+	await wait(0.1)
+	await win()
+	check("the next fight pays again", n.Xp == 300 and n.ItemCount == 2, "xp %d items %d" % [n.Xp, n.ItemCount])
+	finish()

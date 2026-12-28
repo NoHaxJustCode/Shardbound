@@ -120,6 +120,22 @@ public static class CombatRules
             actor.Resource?.Gain(amount);
     }
 
+    /// <summary>Restores health, never above the maximum and never to the dead.</summary>
+    public static void Heal(Actor actor, float amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        if (!actor.IsDead)
+            actor.Restore(amount);
+    }
+
+    /// <summary>Shortens one running cooldown.</summary>
+    public static void Refund(Actor actor, StableId ability, float seconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(seconds);
+        if (!actor.IsDead && actor.CooldownRemaining(ability) > 0f)
+            actor.StartCooldown(ability, MathF.Max(0f, actor.CooldownRemaining(ability) - seconds));
+    }
+
     public static void Advance(Actor actor, float seconds)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(seconds);

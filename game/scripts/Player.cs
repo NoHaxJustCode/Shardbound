@@ -1,6 +1,8 @@
 using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Combat;
+using Shardbound.Core.Content;
+using Shardbound.Core.Items;
 using Shardbound.Core.Movement;
 using Shardbound.Core.Party;
 
@@ -31,6 +33,8 @@ public partial class Player : CharacterBody2D
         new(StableId.Parse("ability.placeholder.dodge"), Damage: 0f, Range: 140f, Cooldown: 2f);
 
     private const float RepathInterval = 0.25f;
+
+    private Procs _procs = new(System.Array.Empty<EnchantDef>());
 
     /// <summary>How far through an enemy wind-up the partner reacts, so it is not instant.</summary>
     private const float PartnerReaction = 0.4f;
@@ -231,9 +235,11 @@ public partial class Player : CharacterBody2D
     }
 
     /// <summary>Takes a kit and restores the fighter to full. Starting a new fight only.</summary>
-    public void Configure(Kit kit)
+    public void Configure(Kit kit, Procs? procs = null)
     {
         Kit = kit;
+        _procs = procs ?? new Procs(System.Array.Empty<EnchantDef>());
+        ProcCount = 0;
         _vitals.ActorId = kit.Id.Value;
         _vitals.MaxHealth = kit.MaxHealth;
         _vitals.MaxResource = kit.MaxResource;
@@ -295,6 +301,7 @@ public partial class Player : CharacterBody2D
         {
             var projectile = new Projectile();
             projectile.Launch(GlobalPosition, direction, LanceSpeed, Kit.Skill, GetRid());
+            projectile.Struck = OnSkillHit;
             GetParent().AddChild(projectile);
             projectile.ResetPhysicsInterpolation();
             return;
@@ -306,9 +313,28 @@ public partial class Player : CharacterBody2D
         {
             var target = node.GetNode<Vitals>("Vitals");
             if (!target.IsDead && GlobalPosition.DistanceTo(target.GlobalPosition) - target.Radius <= Kit.Skill.Range)
+            {
                 target.Strike(Kit.Skill);
+                OnSkillHit(target);
+            }
         }
     }
+
+    private void OnSkillHit(Vitals target) => Fire(Trigger.SkillHit, target);
+
+    private void Fire(Trigger trigger, Vitals? target)
+    {
+        foreach (var name in _procs.Fire(trigger, _vitals.Actor, target?.Actor, Kit.Skill.Id))
+        {
+            GD.Print($"inscription: {name}");
+            ProcCount++;
+        }
+
+        target?.QueueRedraw();
+    }
+
+    /// <summary>Inscriptions that have fired this fight. Read by the tests.</summary>
+    public int ProcCount { get; private set; }
 
     private void StartDodge(Vector2 direction)
     {
@@ -316,6 +342,7 @@ public partial class Player : CharacterBody2D
             return;
 
         // A still-held move button keeps steering after the dodge; only the current orders are dropped.
+        Fire(Trigger.Dodge, null);
         _attackTarget = null;
         Stop();
         _dodgeDirection = direction;
@@ -354,6 +381,7 @@ public partial class Player : CharacterBody2D
 
         CombatRules.Gain(_vitals.Actor, Kit.ResourcePerBasicHit);
         target.ShowHit(hit);
+        Fire(Trigger.BasicHit, target);
         _tracer.Points = new[] { GlobalPosition, target.GlobalPosition };
         _tracer.Visible = true;
         _tracerTime = 0.08f;
