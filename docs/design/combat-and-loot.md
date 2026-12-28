@@ -1,5 +1,7 @@
 # Combat and progression
 
+> **Update 2026-12-28:** the game is now 3D in Unreal with WASD movement, mouse aim and remappable ability keys (D036, D037). Where this page says 2D, right-click movement or QWER, it describes the Godot reference game.
+
 ## Combat target
 Responsive real-time 2D top-down action with mouse movement (right-click to move) and mouse aim. Skillshots, short readable windups, cooldowns and character-specific resources. Clear enemy telegraphs; dodge timing and positioning are rewarded. Protagonist plus at most one partner. Each character can be controlled, default MC when solo; other character uses automated AI. Bosses include cinematic multiphase creatures and dangerous humanoids with readable player-like kits.
 
@@ -50,7 +52,8 @@ Use inscription capacity; costly effects consume more capacity. Chance-based app
 ### Prototype expedition and save rules (provisional, S04)
 - TEMPORARY while D024 is open: death loses all unbanked items, runes and wards; gear, banked things and XP are kept. Unbanked items cannot be equipped.
 - Only the outpost banks; it also heals. Camps refill after returning to town.
-- Camps: the first is a lone guardian, the second adds 2 shardlings, the third 3, the lair 2. A shardling has 60 health and hits for 8. The camp wakes together, and the fight is won, with one lot of XP and loot, when all of them are down.
+- Camps: the first is a lone guardian, the second adds 2 shardlings, the third a shardling, a spitter and a burster, the lair a shardling and a mender. The camp wakes together, and the fight is won, with one lot of XP and loot, when all of them are down.
+- Lesser enemies are data in `EnemyKind.cs`: the shardling runs up and swipes; the spitter marks the ground from afar and backs away; the burster marks a wide circle around itself and is gone once it goes off; the mender hurts nobody and heals the others.
 - Save file `user://save.json` (Windows: `%APPDATA%\Godot\app_userdata\Shardbound`), one backup. An unusable save is never overwritten; move it away to start over.
 - A load resumes at the last checkpoint. Quitting or using the town gate during a fight therefore escapes it with the loot; anti-reload rules are undecided.
 

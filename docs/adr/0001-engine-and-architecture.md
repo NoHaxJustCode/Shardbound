@@ -1,6 +1,6 @@
 # ADR 0001 — Engine and modular architecture
 
-Date: 2026-12-27. Status: engine and SDK versions accepted by the owner on 2026-12-27 (Godot 4.8 .NET, .NET 10); the layout follows the proposal below.
+**Engine choice superseded by [ADR 0003](0003-unreal-and-3d.md) on 2026-12-28.** Date: 2026-12-27. Status: engine and SDK versions accepted by the owner on 2026-12-27 (Godot 4.8 .NET, .NET 10); the layout follows the proposal below.
 
 ## Context
 Single-player desktop 2D action RPG, with rich systems and an incremental runnable prototype. The author wants a strong engineering project, but a solo developer cannot afford unnecessary infrastructure. Need editor workflow, 2D collision/rendering and clean testable rules.

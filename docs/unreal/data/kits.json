@@ -1,0 +1,223 @@
+[
+  {
+    "Id": "character.prototype.lancer",
+    "Name": "Mira",
+    "MaxHealth": 100,
+    "MaxResource": 100,
+    "ResourcePerSecond": 8,
+    "ResourcePerBasicHit": 0,
+    "StartsEmpty": false,
+    "Basic": {
+      "Id": "ability.lancer.basic",
+      "Damage": 10,
+      "Range": 150,
+      "Cooldown": 0.7,
+      "Cost": 0,
+      "Slow": 0,
+      "SlowSeconds": 0,
+      "Shield": 0,
+      "ShieldSeconds": 0
+    },
+    "Skill": {
+      "Id": "ability.lancer.lance",
+      "Damage": 20,
+      "Range": 450,
+      "Cooldown": 3,
+      "Cost": 30,
+      "Applies": "brittle",
+      "Slow": 0,
+      "SlowSeconds": 0,
+      "Shield": 0,
+      "ShieldSeconds": 0
+    },
+    "Shape": "Line",
+    "Abilities": [
+      {
+        "Name": "Lance",
+        "Description": "A piercing bolt that leaves targets brittle.",
+        "Shape": "Line",
+        "Action": {
+          "Id": "ability.lancer.lance",
+          "Damage": 20,
+          "Range": 450,
+          "Cooldown": 3,
+          "Cost": 30,
+          "Applies": "brittle",
+          "Slow": 0,
+          "SlowSeconds": 0,
+          "Shield": 0,
+          "ShieldSeconds": 0
+        },
+        "Radius": 0,
+        "Delay": 0
+      },
+      {
+        "Name": "Shatterfield",
+        "Description": "Marks a circle that bursts, slows and leaves targets brittle.",
+        "Shape": "Ground",
+        "Action": {
+          "Id": "ability.lancer.shatterfield",
+          "Damage": 12,
+          "Range": 400,
+          "Cooldown": 8,
+          "Cost": 25,
+          "Applies": "brittle",
+          "Slow": 0.4,
+          "SlowSeconds": 2.5,
+          "Shield": 0,
+          "ShieldSeconds": 0
+        },
+        "Radius": 110,
+        "Delay": 0.35
+      },
+      {
+        "Name": "Vault",
+        "Description": "Rush toward the cursor. Hits what you pass and shatters brittle targets.",
+        "Shape": "Dash",
+        "Action": {
+          "Id": "ability.lancer.vault",
+          "Damage": 12,
+          "Range": 220,
+          "Cooldown": 9,
+          "Cost": 20,
+          "Tag": "impact",
+          "Slow": 0,
+          "SlowSeconds": 0,
+          "Shield": 0,
+          "ShieldSeconds": 0
+        },
+        "Radius": 0,
+        "Delay": 0
+      },
+      {
+        "Name": "Starfall",
+        "Description": "A heavy blow on a wide circle after a delay. Shatters brittle targets.",
+        "Shape": "Ground",
+        "Action": {
+          "Id": "ability.lancer.starfall",
+          "Damage": 60,
+          "Range": 450,
+          "Cooldown": 25,
+          "Cost": 50,
+          "Tag": "impact",
+          "Slow": 0,
+          "SlowSeconds": 0,
+          "Shield": 0,
+          "ShieldSeconds": 0
+        },
+        "Radius": 150,
+        "Delay": 0.8
+      }
+    ]
+  },
+  {
+    "Id": "character.prototype.blade",
+    "Name": "Cael",
+    "MaxHealth": 130,
+    "MaxResource": 100,
+    "ResourcePerSecond": 0,
+    "ResourcePerBasicHit": 20,
+    "StartsEmpty": true,
+    "Basic": {
+      "Id": "ability.blade.basic",
+      "Damage": 14,
+      "Range": 60,
+      "Cooldown": 0.8,
+      "Cost": 0,
+      "Slow": 0,
+      "SlowSeconds": 0,
+      "Shield": 0,
+      "ShieldSeconds": 0
+    },
+    "Skill": {
+      "Id": "ability.blade.cleave",
+      "Damage": 30,
+      "Range": 110,
+      "Cooldown": 4,
+      "Cost": 40,
+      "Tag": "impact",
+      "Slow": 0,
+      "SlowSeconds": 0,
+      "Shield": 0,
+      "ShieldSeconds": 0
+    },
+    "Shape": "Around",
+    "Abilities": [
+      {
+        "Name": "Cleave",
+        "Description": "Hits everything around you and shatters brittle targets.",
+        "Shape": "Around",
+        "Action": {
+          "Id": "ability.blade.cleave",
+          "Damage": 30,
+          "Range": 110,
+          "Cooldown": 4,
+          "Cost": 40,
+          "Tag": "impact",
+          "Slow": 0,
+          "SlowSeconds": 0,
+          "Shield": 0,
+          "ShieldSeconds": 0
+        },
+        "Radius": 0,
+        "Delay": 0
+      },
+      {
+        "Name": "Guard",
+        "Description": "A shield that absorbs damage for a few seconds.",
+        "Shape": "Self",
+        "Action": {
+          "Id": "ability.blade.guard",
+          "Damage": 0,
+          "Range": 0,
+          "Cooldown": 10,
+          "Cost": 20,
+          "Slow": 0,
+          "SlowSeconds": 0,
+          "Shield": 40,
+          "ShieldSeconds": 4
+        },
+        "Radius": 0,
+        "Delay": 0
+      },
+      {
+        "Name": "Lunge",
+        "Description": "Rush toward the cursor. Hits what you pass and leaves it brittle.",
+        "Shape": "Dash",
+        "Action": {
+          "Id": "ability.blade.lunge",
+          "Damage": 15,
+          "Range": 240,
+          "Cooldown": 7,
+          "Cost": 0,
+          "Applies": "brittle",
+          "Slow": 0,
+          "SlowSeconds": 0,
+          "Shield": 0,
+          "ShieldSeconds": 0
+        },
+        "Radius": 0,
+        "Delay": 0
+      },
+      {
+        "Name": "Faultline",
+        "Description": "The ground breaks around you after a moment. Slows, and shatters brittle targets.",
+        "Shape": "Ground",
+        "Action": {
+          "Id": "ability.blade.faultline",
+          "Damage": 65,
+          "Range": 0,
+          "Cooldown": 25,
+          "Cost": 40,
+          "Tag": "impact",
+          "Slow": 0.5,
+          "SlowSeconds": 2,
+          "Shield": 0,
+          "ShieldSeconds": 0
+        },
+        "Radius": 190,
+        "Delay": 0.5
+      }
+    ]
+  }
+]

@@ -1,5 +1,7 @@
 # Shardbound
 
+> **Picking this project up? Read [docs/HANDOFF.md](docs/HANDOFF.md) first.**
+
 Working title for an original, single-player, 3D action RPG for Windows, seen from an angled camera.
 
 Five factions remember five incompatible versions of a catastrophic event. Choose one of eight established protagonists, investigate the Sundering, and journey alone or with one other character. Your partner can become a friend, lover, rival, or enemy. Combat combines skillshots, character-specific resources, build-defining enchantments, and cross-character Resonance. Contested Warfronts connect exploration, dynamic faction events, and high-risk loot.
@@ -12,6 +14,11 @@ Five factions remember five incompatible versions of a catastrophic event. Choos
 
 | Document | Purpose |
 |---|---|
+| [Handoff](docs/HANDOFF.md) | Current state, decisions, unfinished work and next steps |
+| [Unreal setup](docs/technical/unreal-setup.md) and [delivery rules](docs/technical/unreal-delivery.md) | Install steps and how to hand in work |
+| [Unreal carry-over](docs/unreal/README.md) | Rules and data to rebuild from |
+| [Story status](docs/story/README.md) | Approved and draft story documents |
+| [3D effects](docs/design/effects-3d.md) | Attack and ability effect designs |
 | [AGENTS.md](AGENTS.md) | Mandatory working agreement for coding agents |
 | [Design baseline](docs/design/game-design.md) | Confirmed game direction and gameplay systems |
 | [World and story bible](docs/design/world-bible.md) | Factions, races, Realms, mystery, evidence, ending branches |
@@ -36,7 +43,7 @@ Five factions remember five incompatible versions of a catastrophic event. Choos
 4. Validate acceptance criteria and maintain a playable main branch.
 5. Update docs for changed contracts; describe tests, limitations and follow-ups in the PR.
 
-## Run it
+## Run the Godot reference game
 
 Install the **.NET** build of [Godot 4.8](https://godotengine.org/download/) and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Then import `game/project.godot` in Godot and press **F5**.
 

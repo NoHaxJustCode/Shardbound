@@ -1,0 +1,111 @@
+"""A posed character built on the CC0 pixiv 'HairSample' body. Metres; faces +X, left +Y, up +Z. Everything is skinned in numpy, so any pose or cloth step gives plain meshes."""
+from kit import *
+from scipy.spatial import cKDTree
+from scipy.ndimage import gaussian_filter, map_coordinates
+VRM = {"J_Bip_C_Hips": "hips", "J_Bip_C_Spine": "spine", "J_Bip_C_Chest": "chest", "J_Bip_C_UpperChest": "chest", "J_Bip_C_Neck": "neck", "J_Bip_C_Head": "head", "J_Adj_L_FaceEye": "head", "J_Adj_R_FaceEye": "head"}
+FING = ["Thumb", "Index", "Middle", "Ring", "Little"]
+for s, r in (("L", ""), ("R", "R")):
+    VRM.update({f"J_Bip_{s}_Shoulder": "chest", f"J_Bip_{s}_UpperArm": "arm" + r, f"J_Bip_{s}_LowerArm": "fore" + r, f"J_Bip_{s}_Hand": "hand" + r, f"J_Bip_{s}_UpperLeg": "thigh" + r, f"J_Bip_{s}_LowerLeg": "shin" + r, f"J_Bip_{s}_Foot": "foot" + r, f"J_Bip_{s}_ToeBase": "toe" + r,
+                f"J_Sec_{s}_Bust1": "chest", f"J_Sec_{s}_Bust2": "chest", f"J_Sec_{s}_LowerSleeve": "fore" + r, f"J_Sec_{s}_TipSleeve": "hand" + r})
+    for f in FING:
+        for i in (1, 2, 3): VRM[f"J_Bip_{s}_{f}{i}"] = f"{f}{i}{r}"
+def vnorm(v, f):
+    n = np.zeros_like(v); by = {}
+    for q in f: by.setdefault(len(q), []).append(q)
+    for k, q in by.items():
+        if k > 12: continue
+        q = np.array(q); c = np.zeros((len(q), 3))
+        for i in range(1, k - 1): c += np.cross(v[q[:, i]] - v[q[:, 0]], v[q[:, i + 1]] - v[q[:, 0]])
+        for i in range(k): np.add.at(n, q[:, i], c)
+    return unit(n)
+class Body:
+    def __init__(s, path, head=.94):
+        bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=path)
+        rot = lambda v: np.c_[v[:, 1], -v[:, 0], v[:, 2]]
+        arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]; s.J = {}
+        for b in arm.data.bones: s.J[b.name] = rot(np.array([b.head_local]))[0]
+        s.m = {}
+        for name in ("Body", "Face"):
+            o = bpy.data.objects[name]; me = o.data; V = rot(np.array([v.co for v in me.vertices])); g = {x.index: x.name for x in o.vertex_groups}
+            W = [{} for _ in V]
+            for i, v in enumerate(me.vertices):
+                for e in v.groups: b = VRM.get(g[e.group], "hips" if "Skirt" in g[e.group] else "chest"); W[i][b] = W[i].get(b, 0) + e.weight
+            uv = np.empty(len(me.loops) * 2, np.float32); me.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 2); mi = [m.name for m in me.materials]
+            for k, mn in enumerate(mi):
+                if "CLOTH" in mn: continue
+                P = [p for p in me.polygons if p.material_index == k]; idx = sorted({i for p in P for i in p.vertices}); re = {j: i for i, j in enumerate(idx)}
+                s.m[mn] = dict(v=V[idx], f=[tuple(re[i] for i in p.vertices) for p in P], w=[W[i] for i in idx], uv=[uv[list(p.loop_indices)] for p in P], img=[n.image for n in me.materials[k].node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.outputs[0].links][0])
+        for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+        c = s.J["J_Bip_C_Head"] + A(0, 0, .0)
+        for m in s.m.values():   # slightly smaller head for an older, more heroic build
+            k = np.array([w.get("head", 0) for w in m["w"]])[:, None]; m["v"] = m["v"] * (1 - k) + (c + (m["v"] - c) * head) * k
+        J = s.J; g = lambda n: J["J_Bip_" + n]
+        s.j = dict(hips=g("C_Hips"), spine=g("C_Spine"), chest=g("C_Chest"), neck=g("C_Neck"), head=g("C_Head"))
+        for a, r in (("L", ""), ("R", "R")):
+            s.j.update({"sho" + r: g(a + "_UpperArm"), "elb" + r: g(a + "_LowerArm"), "wri" + r: g(a + "_Hand"), "hip" + r: g(a + "_UpperLeg"), "kne" + r: g(a + "_LowerLeg"), "ank" + r: g(a + "_Foot"), "toe" + r: g(a + "_ToeBase")})
+            for f in FING:
+                for i in (1, 2, 3): s.j[f"{f}{i}{r}"] = g(f"{a}_{f}{i}")
+        # Dense surface samples: weights and distance for everything that is worn.
+        b = s.m[[k for k in s.m if "Body" in k][0]]; s.skin = b; tri = np.array([(q[0], q[i], q[i + 1]) for q in b["f"] for i in range(1, len(q) - 1)]); n = vnorm(b["v"], b["f"])
+        a, bb, c_ = b["v"][tri[:, 0]], b["v"][tri[:, 1]], b["v"][tri[:, 2]]; ar = np.linalg.norm(np.cross(bb - a, c_ - a), axis=1); rng = np.random.default_rng(0); t = rng.choice(len(tri), 400000, p=ar / ar.sum())
+        u = rng.random((len(t), 2)); u = np.where(u.sum(1, keepdims=True) > 1, 1 - u, u); u = np.c_[1 - u.sum(1), u]
+        s.sp = (b["v"][tri[t]] * u[..., None]).sum(1); s.sn = unit((n[tri[t]] * u[..., None]).sum(1)); s.tree = cKDTree(s.sp); s.wtree = cKDTree(b["v"])
+        s.bones = sorted({k for w in b["w"] for k in w}); s.W = np.zeros((len(b["v"]), len(s.bones)))
+        for i, w in enumerate(b["w"]):
+            for k, x in w.items(): s.W[i, s.bones.index(k)] = x
+        s.W /= s.W.sum(1, keepdims=True)
+    def field(s, lo, hi, res=.004, blur=1.2):
+        """Signed distance to the skin on a grid; returns grid points, distance."""
+        lo, hi = np.asarray(lo, float), np.asarray(hi, float); n = np.ceil((hi - lo) / res).astype(int) + 1
+        key = (tuple(lo.round(5)), tuple(n), res, blur); s.cache = getattr(s, "cache", {})
+        if key in s.cache: return s.cache[key]
+        ax = [(lo[i] + np.arange(n[i]) * res).astype(np.float32) for i in range(3)]; P = np.stack(np.meshgrid(*ax, indexing="ij"), -1)
+        def dist(q): d, i = s.tree.query(q, k=3, workers=4); return d.mean(1) * np.sign(((q[:, None] - s.sp[i]) * s.sn[i]).sum(-1).mean(1))
+        c = [np.append(a[::4], a[-1] + 4 * res) for a in ax]; C = np.stack(np.meshgrid(*c, indexing="ij"), -1); D = dist(C.reshape(-1, 3)).reshape(C.shape[:3])
+        from scipy.ndimage import zoom
+        d = map_coordinates(D, np.stack(np.meshgrid(*[np.arange(k) / 4 for k in n], indexing="ij")), order=1, mode="nearest").ravel()
+        near = np.abs(d) < .035; d[near] = dist(P.reshape(-1, 3)[near]); s.cache[key] = P, gaussian_filter(d.reshape(n).astype(np.float32), blur); return s.cache[key]
+    def shell(s, fn, lo, hi, res=.004, blur=1.2):
+        """Mesh of fn(points, skin distance) < 0, with smooth normals, skin weights carried over."""
+        from skimage.measure import marching_cubes
+        P, d = s.field(lo, hi, res, blur); f = fn(P, d); v, q, _, _ = marching_cubes(f.astype(np.float32), 0, spacing=(res,) * 3); g = np.stack(np.gradient(f, res), -1)
+        n = unit(np.stack([map_coordinates(g[..., i], (v / res).T, order=1) for i in range(3)], 1)); return v + np.asarray(lo), [tuple(x) for x in q.tolist()], n
+    def weigh(s, v, k=6, only=None):
+        """Skin weights for worn points; `only` limits which bones may pull on them."""
+        key = tuple(only) if only else None; s.wt = getattr(s, "wt", {})
+        if key not in s.wt:
+            W = s.W * (np.array([b in only for b in s.bones]) if only else 1); g = np.nonzero(W.sum(1) > .35)[0]; s.wt[key] = W[g] / W[g].sum(1, keepdims=True), cKDTree(s.skin["v"][g])
+        W, t = s.wt[key]; d, i = t.query(v, k=k); w = 1 / (d + .004) ** 2; W = (W[i] * w[..., None]).sum(1); return W / W.sum(1, keepdims=True)
+def euler(r): return R("z", r[2]) @ R("y", r[1]) @ R("x", r[0])
+def turn(pivot, r): return T(*pivot) @ euler(r) @ T(*-np.asarray(pivot))
+def seg(a0, b0, a1, b1, s0, s1): return frame(a1, np.asarray(b1) - a1, s1) @ np.linalg.inv(frame(a0, np.asarray(b0) - a0, s0))
+PALM = .078, .020   # along the fingers, out of the palm
+def solve(J, p):
+    """Pose -> matrix per bone. `shaft` = (point, direction); `grip`/`gripR` = distance along it of each hand."""
+    M = {}; g = lambda k, d=(0, 0, 0): p.get(k, d); X = A(1, 0, 0)
+    M["hips"] = T(*g("move")) @ turn(J["hips"], g("hips")); M["spine"] = M["hips"] @ turn(J["spine"], g("spine")); M["chest"] = M["spine"] @ turn(J["chest"], g("chest")); M["neck"] = M["chest"] @ turn(J["neck"], g("neck")); M["head"] = M["neck"] @ turn(J["head"], g("head"))
+    s0, sd = np.asarray(p["shaft"][0], float), unit(A(*p["shaft"][1]))
+    for r, s in (("", 1), ("R", -1)):
+        a, e0, w0 = J["sho" + r], J["elb" + r], J["wri" + r]; L1, L2 = np.linalg.norm(e0 - a), np.linalg.norm(w0 - e0); a1 = xf(M["chest"], a + A(*g("shrug" + r)))
+        tgt = s0 + sd * p["grip" + r] if "grip" + r in p else None; w = A(*p["hand" + r]) if tgt is None else tgt.copy(); f = unit(w - a1)
+        for _ in range(8):
+            if tgt is not None: palm = unit(np.cross(f, sd)) * s; w = tgt - f * PALM[0] - palm * PALM[1]
+            e, w1 = ik(a1, w, L1, L2, g("elbow" + r, (-.5, s * .7, -.7))); f = unit(.75 * unit(w1 - e) + .25 * f)
+        w = w1; q = unit(np.cross(e0 - a, X)); n = np.cross(e - a1, w - e); n = unit(n)
+        M["arm" + r] = seg(a, e0, a1, e, q, n); M["fore" + r] = seg(e0, w0, e, w, q, n)
+        G = frame(w0, X, A(0, s, 0)); M["hand" + r] = (frame(w, sd, f) if tgt is not None else M["fore" + r] @ G) @ np.linalg.inv(G)
+        curl = g("curl" + r, (62, 84, 58)); 
+        for i, fn in enumerate(FING[1:]):
+            P = M["hand" + r]
+            for k in (1, 2, 3): P = P @ turn(J[f"{fn}{k}{r}"], (-s * (curl[k - 1] + i * 3), 0, 0)); M[f"{fn}{k}{r}"] = P
+        P = M["hand" + r]
+        for k, an in ((1, (-s * 38, 42, s * 10)), (2, (-s * 10, 10, s * 28)), (3, (0, 5, s * 34))): P = P @ turn(J[f"Thumb{k}{r}"], an); M[f"Thumb{k}{r}"] = P
+        h, k0, f0, t0 = J["hip" + r], J["kne" + r], J["ank" + r], J["toe" + r]; h1 = xf(M["hips"], h); pole = A(*g("knee" + r, (1, s * .1, 0)))
+        k1, f1 = ik(h1, A(*g("foot" + r, tuple(f0))), np.linalg.norm(k0 - h), np.linalg.norm(f0 - k0), pole); q = A(0, -1, 0); sd2 = unit(np.cross(unit(f1 - h1), pole)); 
+        M["thigh" + r] = seg(h, k0, h1, k1, unit(np.cross(k0 - h, X)), sd2); M["shin" + r] = seg(k0, f0, k1, f1, unit(np.cross(f0 - k0, X)), sd2)
+        yaw, pitch, bend = g("step" + r, (0, 0, 0)); M["foot" + r] = T(*f1) @ R("z", yaw) @ R("y", pitch) @ T(*-f0); M["toe" + r] = M["foot" + r] @ turn(t0, (0, bend, 0))
+    return M
+def skin_mat(M, bones): return np.stack([M[b][:3] for b in bones])
+def skinned(v, W, M, bones, n=None):
+    K = np.einsum("ij,jkl->ikl", W, skin_mat(M, bones)); q = np.einsum("ikl,il->ik", K[..., :3], v) + K[..., 3]
+    return q if n is None else (q, unit(np.einsum("ikl,il->ik", K[..., :3], n)))
