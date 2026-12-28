@@ -40,7 +40,7 @@ public partial class GearPanel : CanvasLayer
 
     public override void _Ready()
     {
-        var back = new ColorRect { Color = new Color(Ui.Deep, 0.97f) };
+        var back = new ColorRect { Color = new Color(Ui.Deep, 0.3f) };
         back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(back);
         AddChild(_page);
@@ -302,12 +302,11 @@ public partial class GearPanel : CanvasLayer
         var extra = _boot.Settings.LargeText ? 2 : 0;
         var journey = Loadout.Journey;
 
-        _page.Diamond(new Vector2(46, 42), 8, Ui.Jade);
+        _page.Glass(new Rect2(40, 14, 1200, 58), 29);
         _page.Text(Ui.Title, "Gear", new Vector2(64, 20), 32, Ui.Ivory);
         _page.Text(Ui.Body, $"Level {journey.Level}   XP {journey.Xp}   Bag {Loadout.Inventory.BagCount}/{Loadout.Inventory.Capacity}",
             new Vector2(150, 32), 17 + extra, Ui.Muted);
-        _page.Button(new Rect2(1126, 26, 114, 34), "I", () => Press(Key.I), "Close", 17);
-        _page.Rule(new Vector2(40, 70), new Vector2(1240, 70), new Color(Ui.Brass, 0.6f));
+        _page.Button(new Rect2(1112, 26, 114, 34), "I", () => Press(Key.I), "Close", 17);
 
         DrawCharacter(extra);
         DrawItems(extra);
@@ -316,8 +315,8 @@ public partial class GearPanel : CanvasLayer
 
         if (_message.Length > 0)
         {
-            _page.Frame(new Rect2(40, 662, 1200, 40), Ui.Slate, Ui.Jade, 8, 1);
-            _page.Text(Ui.Bold, _message, new Vector2(56, 670), 17 + extra, _risking || _discarding is not null ? Ui.Amber : Ui.Ivory, 1168);
+            _page.Glass(new Rect2(40, 662, 1200, 40));
+            _page.Text(Ui.Bold, _message, new Vector2(62, 671), 17 + extra, _risking || _discarding is not null ? Ui.Amber : Ui.Ivory, 1168);
         }
     }
 
@@ -326,8 +325,8 @@ public partial class GearPanel : CanvasLayer
         var journey = Loadout.Journey;
         var built = Loadout.Build(Character);
         var lance = built.Shape == SkillShape.Line;
-        _page.Frame(new Rect2(40, 84, 344, 566), Ui.Slate, new Color(Ui.Brass, 0.7f), 14);
-        _page.Frame(new Rect2(56, 100, 60, 60), Ui.Deep, Ui.Brass, 18);
+        _page.Glass(new Rect2(40, 84, 344, 566), 26);
+        _page.Frame(new Rect2(56, 100, 60, 60), Ui.Well, new Color(Ui.Brass, 0.4f), 30, 1);
         _page.Symbol(lance ? Icon.Lance : Icon.Blade, new Vector2(86, 130), 36, lance ? Ui.Jade : Ui.Amber);
         _page.Text(Ui.Title, Character.Name, new Vector2(130, 100), 26, Ui.Ivory, 140);
         if (_boot.Members.Count > 1)
@@ -338,8 +337,8 @@ public partial class GearPanel : CanvasLayer
         var stats = new[] { $"Health {built.MaxHealth:0}", $"Attack {built.Basic.Damage:0}", $"{(lance ? "Lance" : "Cleave")} {built.Skill.Damage:0}" };
         for (var i = 0; i < stats.Length; i++)
         {
-            _page.Frame(new Rect2(56 + i * 106, 176, 100, 34), Ui.Raised, new Color(Ui.Brass, 0.35f), 6, 1);
-            _page.Text(Ui.Bold, stats[i], new Vector2(56 + i * 106, 182), 15 + extra, Ui.Ivory, 100, HorizontalAlignment.Center);
+            _page.Frame(new Rect2(56 + i * 106, 176, 100, 34), Ui.Raised, new Color(Ui.Brass, 0.15f), 17, 1);
+            _page.Text(Ui.Bold, stats[i], new Vector2(56 + i * 106, 184), 15 + extra, Ui.Ivory, 100, HorizontalAlignment.Center);
         }
 
         var points = journey.PointsLeft(Character.Id);
@@ -382,7 +381,7 @@ public partial class GearPanel : CanvasLayer
     {
         var items = Loadout.Inventory.Items;
         var selected = items.Count == 0 ? 0 : _item % items.Count;
-        _page.Frame(new Rect2(398, 84, 404, 566), Ui.Slate, new Color(Ui.Brass, 0.7f), 14);
+        _page.Glass(new Rect2(398, 84, 404, 566), 26);
         _page.Text(Ui.Title, items.Count == 0 ? "Items" : $"Items {selected + 1}/{items.Count}", new Vector2(416, 96), 21, Ui.Brass);
         _page.Text(Ui.Body, "Up and Down to pick", new Vector2(600, 101), 15 + extra, Ui.Muted, 186, HorizontalAlignment.Right);
         if (items.Count == 0)
@@ -397,17 +396,17 @@ public partial class GearPanel : CanvasLayer
             var item = items[i];
             var index = i;
             var row = new Rect2(412, 132 + (i - first) * 56, 376, 50);
-            _page.Frame(row, i == selected ? new Color(0.1f, 0.24f, 0.22f) : Ui.Raised,
-                i == selected ? Ui.Jade : new Color(Ui.Brass, 0.25f), 8, i == selected ? 2 : 1);
+            _page.Frame(row, i == selected ? Ui.Glow : Ui.Raised,
+                i == selected ? Ui.Jade : new Color(Ui.Brass, 0.12f), 16, i == selected ? 2 : 1);
             _page.Clickable(row, () => Select(index));
             var color = Ui.Of(item.Def.Rarity);
             // One notch per rarity step, so that rarity can be read without the colour.
             for (var notch = 0; notch <= (int)item.Def.Rarity; notch++)
                 _page.Diamond(row.Position + new Vector2(14, 43 - notch * 7), 3.2f, color);
-            _page.Text(Ui.Bold, item.Def.Name, row.Position + new Vector2(28, 3), 16 + extra, Ui.Ivory, 200);
+            _page.Text(Ui.Bold, item.Def.Name, row.Position + new Vector2(28, 5), 16 + extra, Ui.Ivory, 200);
             _page.Text(Ui.Body, $"{item.Def.Rarity} {item.Def.Kind}", row.Position + new Vector2(28, 25), 14 + extra, color, 200);
             if (Loadout.Inventory.Owner(item.Id) is { } place)
-                _page.Text(Ui.Bold, OwnerName(place.Character), row.Position + new Vector2(232, 3), 14 + extra, Ui.Jade, 134, HorizontalAlignment.Right);
+                _page.Text(Ui.Bold, OwnerName(place.Character), row.Position + new Vector2(232, 5), 14 + extra, Ui.Jade, 134, HorizontalAlignment.Right);
             _page.Text(Ui.Body, Bonus(item), row.Position + new Vector2(232, 25), 14 + extra, Ui.Muted, 134, HorizontalAlignment.Right);
         }
     }
@@ -423,7 +422,7 @@ public partial class GearPanel : CanvasLayer
 
     private void DrawSelected(int extra)
     {
-        _page.Frame(new Rect2(816, 84, 424, 262), Ui.Slate, new Color(Ui.Brass, 0.7f), 14);
+        _page.Glass(new Rect2(816, 84, 424, 262), 26);
         if (Selected is not { } item)
         {
             _page.Text(Ui.Body, "Pick an item to see it here.", new Vector2(834, 100), 17 + extra, Ui.Muted);
@@ -472,7 +471,7 @@ public partial class GearPanel : CanvasLayer
 
     private void DrawInscribing(int extra)
     {
-        _page.Frame(new Rect2(816, 358, 424, 292), Ui.Slate, new Color(Ui.Brass, 0.7f), 14);
+        _page.Glass(new Rect2(816, 358, 424, 292), 26);
         _page.Text(Ui.Title, "Inscribe", new Vector2(834, 368), 21, Ui.Brass);
         if (Rune is not { } rune)
         {

@@ -23,11 +23,26 @@ public partial class Boot
         var layer = GetNode<CanvasLayer>("Hud");
         layer.AddChild(_hud);
         layer.MoveChild(_hud, 0);
-        _outcome.AddThemeStyleboxOverride("normal", Ui.Frame(new Color(Ui.Slate, 0.94f), Ui.Brass, 16, margin: 20f));
+        _outcome.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
+        var glass = new GlassPane();
+        _outcome.AddChild(glass);
+        void Fit() => glass.Set(new Rect2(Vector2.Zero, _outcome.Size), 34f, Ui.Clear);
+        _outcome.Resized += Fit;
+        Fit();
         _outcome.AddThemeFontOverride("font", Ui.Title);
         _outcome.AddThemeColorOverride("font_color", Ui.Ivory);
         _outcome.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _outcome.VerticalAlignment = VerticalAlignment.Center;
+    }
+
+    /// <summary>The screens are see-through, so the interface steps aside rather than showing through them.</summary>
+    private void HideHudBehindScreens()
+    {
+        var layer = GetNode<CanvasLayer>("Hud");
+        var screens = GetChildren().OfType<CanvasLayer>().Where(l => l is GearPanel or SettingsPanel or DialoguePanel or TitlePanel).ToList();
+        foreach (var screen in screens)
+            screen.VisibilityChanged += () => layer.Visible = !screens.Any(s => s.Visible);
+        _settingsPanel.VisibilityChanged += () => _title.WordsVisible = !_settingsPanel.Visible;
     }
 
     private void UpdateHud()
@@ -49,9 +64,10 @@ public partial class Boot
                 Zone.Wilderness => "Wilderness",
                 _ => "Warden's hall",
             },
-            Clock,
+            _zone == Zone.Wilderness ? $"{Clock}, camps {_cleared.Count}/{Wilderness.CampCount + 1}" : Clock,
             goal,
             done,
+            Pointer(active),
             _pouch.Count,
             actions.Take(actions.Count - 1).ToList(),
             actions[^1],
@@ -97,10 +113,9 @@ public partial class Boot
 
     private (string, bool) Goal() => _zone switch
     {
-        Zone.Story => ("Defeat the guardian", BruteVitals.IsDead),
+        Zone.Story when !BruteVitals.IsDead => ("Defeat the guardian", false),
         Zone.Boss => ("Defeat the Warden", BruteVitals.IsDead),
-        Zone.Wilderness => ($"Camps cleared: {_cleared.Count}/{Wilderness.CampCount + 1}", _cleared.Count > Wilderness.CampCount),
-        _ => ("", false),
+        _ => (Objective, false),
     };
 
     private string? NearestPad(Player hero) => _pads

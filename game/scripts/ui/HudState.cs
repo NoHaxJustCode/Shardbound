@@ -14,6 +14,9 @@ public sealed record HudAction(string Key, string Name, HudReady State, float Le
 
 public sealed record HudEnemy(string Name, float Health, float MaxHealth, int Phase);
 
+/// <summary>The way to somewhere out of view, as an angle from the hero.</summary>
+public sealed record HudPointer(string Name, float Angle);
+
 /// <summary>Everything the HUD shows, taken from the live game each frame.</summary>
 public sealed record HudState(
     IReadOnlyList<HudFighter> Party,
@@ -22,6 +25,7 @@ public sealed record HudState(
     string Clock,
     string Goal,
     bool GoalDone,
+    HudPointer? Pointer,
     int Unbanked,
     IReadOnlyList<HudAction> Abilities,
     HudAction Dodge,

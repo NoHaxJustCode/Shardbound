@@ -226,6 +226,14 @@ func open_game() -> void:
 	hero = p.get_node("Vitals")
 	telegraph = n.get_node("Telegraph")
 	outcome = n.get_node("Hud/Outcome")
+	# The title: Continue where there is a save, or else New game and then Mira, or Cael for the game played alone.
+	await shot("title")
+	var saved: bool = n.TitleText.contains("Continue")
+	check_quiet("the title offers to continue only after the first launch", saved == (stage not in ["first_launch", "alone"]), n.TitleText)
+	await press(KEY_1)
+	if not saved:
+		await press(KEY_2 if stage == "alone" else KEY_1)
+	check_quiet("the title is left", n.TitleText == "", n.TitleText)
 	await wait(0.3)
 
 func pick(text: String) -> bool:
@@ -438,6 +446,10 @@ func warden() -> void:
 	await shot("won")
 	await press(KEY_ENTER)
 	check("Enter returns to town", n.CurrentZone == TOWN)
+	await wait(0.3)
+	check("the story so far ends once the Warden is beaten", n.TitleText.contains("Keep playing"), n.TitleText)
+	await shot("ending")
+	await press(KEY_1)
 	summary()
 
 func after() -> void:
@@ -483,8 +495,6 @@ func dress() -> void:
 
 # The whole road from a new game to the ending as Cael, alone and without any test key.
 func alone() -> void:
-	await talk(["Cael"])
-	await wait(0.3)
 	await talk([])
 	check("Cael can be chosen", n.CurrentZone == STORY and hero.MaxHealthNow == 130.0)
 	var won := 0
