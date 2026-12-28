@@ -134,7 +134,7 @@ public partial class GearPanel : CanvasLayer
                 break;
             case Key.E or Key.X or Key.F or Key.Key1 or Key.Key2 or Key.Key0:
                 if (!_boot.CanChangeBuild)
-                    _message = "Finish or restart the fight before changing your build.";
+                    _message = "Change your build in town, or at the trial arena between fights.";
                 else
                     Change(key);
                 break;
@@ -166,6 +166,7 @@ public partial class GearPanel : CanvasLayer
                 };
                 _changed |= result == InscribeResult.Success;
                 _ward &= Loadout.Materials.Wards > 0;
+                _boot.Save();
                 break;
             case Key.F:
                 _message = "You need an item and a rune.";
@@ -218,6 +219,7 @@ public partial class GearPanel : CanvasLayer
         else
         {
             Loadout.Inventory.Discard(item.Id);
+            _boot.Save();
             _discarding = null;
             _item = Math.Max(0, Math.Min(_item, Loadout.Inventory.Items.Count - 1));
             _message = $"{item.Def.Name} is gone.";
@@ -231,6 +233,8 @@ public partial class GearPanel : CanvasLayer
         // A new build takes effect with a fresh fight. After a fight, Enter does that.
         if (_changed && !_boot.FightOver)
             _boot.Restart();
+        if (_changed)
+            _boot.Save();
     }
 
     private void Redraw()

@@ -9,6 +9,9 @@ public sealed class SeededRandom
 
     public SeededRandom(ulong seed) => _state = seed;
 
+    /// <summary>Saved, so that reloading does not reroll what comes next.</summary>
+    public ulong State => _state;
+
     /// <summary>A number from 0 up to but not including 1.</summary>
     public double NextDouble()
     {
@@ -43,6 +46,8 @@ public sealed class Rewards
     private readonly SeededRandom _random;
 
     public Rewards(ulong seed) => _random = new SeededRandom(seed);
+
+    public ulong State => _random.State;
 
     public Reward? Claim(int encounter, bool miniboss)
     {

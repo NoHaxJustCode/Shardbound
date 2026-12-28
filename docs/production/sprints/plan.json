@@ -695,8 +695,8 @@
           "scope": "Define schema/content/generation versions and stable IDs; capture current identity/party/progression/inventory/RNG/checkpoint.",
           "acceptance": "Save DTO contains no live nodes; valid state round-trips, invalid refs/version handled explicitly; future fields/migrations documented.",
           "verification": "Serialize/deserialize fixture with active/solo and geared actors; compare invariant fields, test unknown/newer version and missing definition.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "SaveData schema 1 with stable IDs; round-trip, unknown/newer version, missing and impossible values tested. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S03 gate is done.",
           "references": [
             "docs/technical/architecture.md",
             "docs/technical/content-contracts.md",
@@ -719,8 +719,8 @@
           "scope": "Use user data directory; temp/validate/replace and previous backup, recovery UX; no silent reset.",
           "acceptance": "Interrupted or corrupt write preserves last good save where platform supports it; no double item ownership; explicit reset/migration policy.",
           "verification": "Temp-dir tests for valid/failing/corrupt and simulated interrupted write boundaries; test actual reload; record platform guarantees/limits.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Temp file, read-back check, atomic replace with one backup; damaged and interrupted writes tested. Power loss is only as safe as the file system. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S03 gate is done.",
           "references": [
             "docs/technical/architecture.md",
             "docs/technical/content-contracts.md",
@@ -743,8 +743,8 @@
           "scope": "Build small authored town and zone links; spawn/checkpoint transitions, no duplicated actor state.",
           "acceptance": "Travel both directions, load correct checkpoint, save/reopen in destination; player/partner state consistent.",
           "verification": "Manual transitions with solo and duo, repeat travel, check no duplicate actors and correct checkpoint; domain travel validation.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Town with gateways (F), checkpoint resume, solo and duo travel covered by world_smoke. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S03 gate is done.",
           "references": [
             "docs/design/game-design.md",
             "docs/technical/architecture.md"
@@ -766,8 +766,8 @@
           "scope": "Biome/POI/route generation using seeded/versioned content and deterministic data-level generation, authored landmarks.",
           "acceptance": "Same seed/version yields identical data-level layout; required POIs reachable; invalid spawn/overlap reported; preserve visited state.",
           "verification": "Run fixed seed corpus and edge seeds through generator validator; compare normalized layouts/checkpoints; manually traverse sample routes.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Seeded layout with authored gate and outpost; 3001 seeds validated reachable and identical. Manual route check NOT_RUN. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S03 gate is done.",
           "references": [
             "docs/design/game-design.md",
             "docs/technical/architecture.md"
@@ -790,8 +790,8 @@
           "scope": "Explicit secured/unsecured ownership, enter/return-outpost transaction and visible banking.",
           "acceptance": "Only valid outpost can secure; acquire/bank moves owned instance once; repeat bank/reload cannot duplicate.",
           "verification": "Unit tests invalid outpost, double bank, ownership invariant, save/load before/after; manual collect and return to outpost.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Pouch of unbanked loot; only the outpost banks; double bank, full bag and reload tested. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S03 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/architecture.md",
@@ -815,8 +815,8 @@
           "scope": "Define temporary test loss policy until D024 approved; implement checkpoint respawn and unsecured loss only.",
           "acceptance": "Permanent/secured gear retained; defined unsecured loss once; repeat death/reload cannot dupe or apply repeated loss incorrectly; player understands loss.",
           "verification": "Inject RNG/state fixtures for zero/some/all allowed unsecured resources; compare before/after, test reload with death/bank sequence; manual death.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "TEMPORARY while D024 is open: death loses all unbanked loot, keeps gear and XP; written at once. Quitting before death avoids the loss. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S03 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/architecture.md",
@@ -841,8 +841,8 @@
           "scope": "Explicit difficulty routing; authored story levels unchanged by XP, Warfront scales within provisional bands.",
           "acceptance": "Same story enemy stats across different shared levels; Warfront difficulty changes only by defined rule; reward table eligibility consistent.",
           "verification": "Unit fixtures low/high levels, boundaries and invalid difficulty; compare solo/duo trial/rewards; review provisional numbers.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Trial enemy fixed; wilderness x1, x1.25, x1.5 at levels 1-3, 4-6, 7-10. Provisional, not balanced by play. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S03 gate is done.",
           "references": [
             "docs/design/game-design.md",
             "docs/technical/architecture.md"
@@ -864,8 +864,8 @@
           "scope": "Combine travel, spawn, drop, bank, death, checkpoint and save/reload into reusable fixture and evidence log.",
           "acceptance": "Both safe return and failure loops viable; no loss of secured equipment; all critical invariants and current automated suite pass.",
           "verification": "Fresh run with documented seed, complete both scenarios, corrupt-copy recovery test, run earlier smoke suite; record failures and fix before gate.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Fresh-run world_smoke with seed 7 covers safe return, death, reload and damaged-save recovery. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S03 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/architecture.md",

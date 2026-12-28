@@ -27,6 +27,8 @@ public partial class Brute : Node2D
 
     public bool Miniboss { get; private set; }
 
+    private float _power = 1f;
+
     [Export] public bool Aggressive { get; set; } = true;
 
     private readonly EnemyBrain _brain = new(aggroRange: 420f, attackRange: Slam.Range, windup: 0.8f, recovery: 0.9f);
@@ -49,12 +51,13 @@ public partial class Brute : Node2D
     }
 
     /// <summary>The miniboss is the same fighter made bigger: more health and a wider marked area.</summary>
-    public void Become(bool miniboss)
+    public void Become(bool miniboss, float power = 1f)
     {
         Miniboss = miniboss;
+        _power = power;
         SlamRadius = miniboss ? 110f : 70f;
         Scale = miniboss ? new Vector2(1.5f, 1.5f) : Vector2.One;
-        _vitals.MaxHealth = miniboss ? MinibossHealth : NormalHealth;
+        _vitals.MaxHealth = (miniboss ? MinibossHealth : NormalHealth) * power;
         // Clicks and hits use this, so it has to grow with the drawing.
         _vitals.Radius = miniboss ? 33f : 22f;
         _vitals.ResetActor();
@@ -95,7 +98,7 @@ public partial class Brute : Node2D
                 if (hero.GlobalPosition.DistanceTo(SlamCenter) > SlamRadius)
                     continue;
 
-                var result = hero.Hit(Slam.Damage);
+                var result = hero.Hit(Slam.Damage * _power);
                 GD.Print($"slam hit {hero.ActorId} for {result.Damage}, killed: {result.Killed}");
             }
         }
