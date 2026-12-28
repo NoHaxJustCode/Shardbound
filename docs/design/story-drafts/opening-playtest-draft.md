@@ -11,7 +11,7 @@ This is an original, playable-story proposal. It does not establish final names,
 
 Centuries after the Sundering (timing provisional), generations have inherited memories of a disaster they did not personally experience. Every faction believes its version of the past. Few question how those memories were preserved.
 
-When an abandoned gateway unexpectedly reawakens, two contradictory accounts emerge: someone remembers hearing a warning before the disaster; another account insists there was none.
+When an abandoned gateway unexpectedly reawakens, an inherited memory describes advance warning. It contradicts the Dominion's claim of a wholly unannounced attack; for the Covenant, which teaches that exploitation made the collapse inevitable, it exposes a narrower unanswered question about whether intervention was still possible. These are challenges to inherited accounts, not proof of the cause.
 
 **If both memories feel real, how can both be trusted?**
 
@@ -70,7 +70,7 @@ She follows the disturbance toward the frontier gateway.
 
 **Gameplay purpose:** Movement, basic attacks, aiming, dodging, reading enemy warnings.
 
-The protagonist arrives at the damaged gateway. Its ancient guardian has awakened and attacks anyone approaching the unstable structure. The player defeats it or resolves the immediate combat encounter.
+Both prologues converge immediately at the same damaged gateway; the protagonist arrives there. Its ancient guardian has awakened and attacks anyone approaching the unstable structure. The player defeats it or resolves the immediate combat encounter.
 
 After the battle, the gateway briefly stabilizes. The protagonist finds a small fragment bearing an unfamiliar dispatch mark.
 
@@ -123,12 +123,12 @@ The player can preserve a copy. This corroborates only that the warning reached 
 
 ### Scene 4: The other traveler
 
-The protagonist meets another person independently investigating the disturbance. For this draft only, Cael and Mira are provisional counterpart candidates; if either is selected as protagonist, the other appears as traveler. Combat-kit mapping is not established.
+The protagonist meets another person independently investigating the disturbance. The visible fragment mark is a separate fact from the witness testimony and ledger receipt proof; the dialogue below may disclose only the mark unless the player explicitly shares the corresponding record. The counterpart's own information and recruitment eligibility depend on their state; they may decline or defer if conditions are not met. For this draft only, Cael and Mira are provisional counterpart candidates; if either is selected as protagonist, the other appears as traveler. Combat-kit mapping is not established.
 
 **If Cael is protagonist**
 
-> **Mira:** That's our dispatch mark. Where did you find it?  
-> **Cael:** At the gateway. The Dominion has a mark beside it.  
+> **Mira:** That's our dispatch mark. Where did you find the fragment?  
+> **Cael:** At the gateway. It bears a Dominion mark too.  
 > **Mira:** Then perhaps neither of us was told everything.  
 > **Cael:** You sound relieved.  
 > **Mira:** I'm not. I was hoping one of us would be wrong.
@@ -168,7 +168,7 @@ The player may share the record (partner explicitly learns what the protagonist 
 > **Partner:** You don't have to tell me everything.  
 > **Partner:** Just don't ask me to defend something you already know might be false.
 
-A later confrontation can arise when withheld information becomes relevant to a decision affecting both. Withholding is not automatically betrayal; context, promises and eventual explanation matter. Romance is not initiated by default. Honest platonic and romantic partnerships offer equivalent opportunities.
+A later confrontation can arise when withheld information becomes relevant to a decision affecting both. Withholding is not automatically betrayal; context, promises and eventual explanation matter. Romance is not initiated by default. Platonic and romantic partnerships have equivalent combat potential, with distinct personal narrative arcs.
 
 ### Scene 6: Beyond the settlement
 
@@ -197,7 +197,7 @@ A disturbance appears along a contested wilderness trail. The local guild offers
 | Eren | Develop alternatives to exploited memory-powered technology. |
 | Vesper | Recover evidence about displacement of Legion refugees. |
 
-Exactly eight established selectable identities. Other seven pursue independent objectives, may become allies or enemies, remain potentially romance-eligible; none is required to access essential story evidence. No extra recruitable character. No encounter order, allegiance, thresholds, final kits or romance outcomes established here.
+Exactly eight established selectable identities. Other seven pursue independent objectives, may become allies or enemies, are romance-eligible; none is required to access essential story evidence. No extra recruitable character. No encounter order, allegiance, thresholds, final kits or romance outcomes established here.
 
 ## 6. Storyboard, art, sound handoff
 
