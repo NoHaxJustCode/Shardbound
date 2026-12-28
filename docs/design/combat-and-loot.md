@@ -55,7 +55,8 @@ Use inscription capacity; costly effects consume more capacity. Chance-based app
 - A load resumes at the last checkpoint. Quitting or using the town gate during a fight therefore escapes it with the loot; anti-reload rules are undecided.
 
 ### Story places (provisional)
-- `Place.cs` lists them: dominion, covenant, legion, court, freebound. Each has a layout and one fight whose strikes repeat in a fixed order.
+- `Place.cs` lists them: dominion, covenant, legion, court, freebound, unwritten. Each has a layout and one fight whose strikes repeat in a fixed order.
+- The Doorkeeper (unwritten) has 1300 health and three phases. Its violet strikes hurt little but slow walking by 60% for 2.5 s; the dodge is not slowed.
 - A win pays once (150 XP and miniboss loot, straight into the bag), sets the story flag `place.<id>.won`, and leaves the place quiet for good. Falling starts the fight over and loses nothing. With a full bag the item joins the unbanked finds.
 - Places cannot be entered from an expedition. A save made in one resumes in town.
 

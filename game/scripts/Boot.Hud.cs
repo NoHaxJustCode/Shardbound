@@ -106,7 +106,7 @@ public partial class Boot
         if (BruteVitals.IsDead)
             return new HudEnemy($"Shardlings left: {pack.Count}", pack.Sum(v => v.Health), pack.Sum(v => v.MaxHealthNow), 0);
 
-        var name = _brute.IsBoss ? "The Warden" : _zone == Zone.Place ? _place.Foe.Name : _brute.Miniboss ? "Elder Guardian" : "Stone Guardian";
+        var name = _zone == Zone.Place ? _place.Foe.Name : _brute.IsBoss ? "The Warden" : _brute.Miniboss ? "Elder Guardian" : "Stone Guardian";
         if (pack.Count > 0)
             name += $" + {pack.Count}";
         return new HudEnemy(name, BruteVitals.Health, BruteVitals.MaxHealthNow, _brute.BossPhase);

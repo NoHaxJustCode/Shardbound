@@ -9,7 +9,7 @@ public class PlaceTests
     [Fact]
     public void Every_place_the_story_names_exists_once()
     {
-        Assert.Equal(new[] { "dominion", "covenant", "legion", "court", "freebound" }, Place.All.Select(place => place.Id));
+        Assert.Equal(new[] { "dominion", "covenant", "legion", "court", "freebound", "unwritten" }, Place.All.Select(place => place.Id));
         Assert.All(Place.All, place => Assert.Same(place, Place.Find(place.Id)));
         Assert.Throws<ArgumentException>(() => Place.Find("nowhere"));
     }
@@ -27,13 +27,52 @@ public class PlaceTests
     [Fact]
     public void Every_fight_is_its_own_and_every_strike_can_be_walked_away_from()
     {
-        Assert.Equal(Place.All.Count, Place.All.Select(place => string.Join(",", place.Foe.Strikes) + place.Foe.Shardlings).Distinct().Count());
+        Assert.Equal(Place.All.Count, Place.All.Select(place => string.Join(",", place.Foe.Phases.SelectMany(phase => phase)) + place.Foe.Shardlings).Distinct().Count());
         // Fighters walk about 220 a second; the mark lands on them, or 200 away from them for a ring.
-        foreach (var strike in Place.All.SelectMany(place => place.Foe.Strikes))
+        foreach (var strike in Place.All.SelectMany(place => place.Foe.Phases.SelectMany(phase => phase)))
         {
             var walk = strike.Attack == BossAttack.Circle ? strike.Radius : 200f - strike.Radius;
             Assert.True(walk / 220f < strike.Windup, strike.ToString());
         }
+    }
+
+    [Fact]
+    public void Someone_held_by_the_doorkeeper_needs_the_dodge_but_always_has_a_way_out()
+    {
+        var foe = Place.Find("unwritten").Foe;
+        Assert.True(foe.IsBoss);
+        Assert.True(foe.Health > BossRules.Health);
+        foreach (var phase in foe.Phases)
+        {
+            Assert.True(phase[0].Slow > 0f);
+            var held = 220f * (1f - phase[0].Slow);
+            var next = phase[1];
+            if (next.Attack == BossAttack.Circle)
+                Assert.True(held * next.Windup < next.Radius);
+            else
+                Assert.True(held * next.Windup > 200f - next.Radius);
+        }
+    }
+
+    [Fact]
+    public void Nobody_is_noticed_while_arriving_or_talking()
+    {
+        // A pad can be used from 80 away.
+        Assert.All(Place.Spots.Append(Place.Arrival), at =>
+            Assert.True(MathF.Sqrt(MathF.Pow(at.X - Place.Guard.X, 2) + MathF.Pow(at.Y - Place.Guard.Y, 2)) > Place.Sight + 80f));
+    }
+
+    [Fact]
+    public void A_slow_wears_off_and_does_not_touch_the_dead()
+    {
+        var hero = new Actor(StableId.Parse("character.test"), Team.Player, 100f);
+        CombatRules.Slow(hero, 0.6f, 2f);
+        Assert.Equal(0.4f, hero.SpeedFactor, 3);
+        CombatRules.Advance(hero, 2.1f);
+        Assert.Equal(1f, hero.SpeedFactor);
+        CombatRules.ApplyHit(hero, 1000f);
+        CombatRules.Slow(hero, 0.6f, 2f);
+        Assert.Equal(1f, hero.SpeedFactor);
     }
 
     [Fact]

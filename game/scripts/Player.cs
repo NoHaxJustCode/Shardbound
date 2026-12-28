@@ -221,7 +221,7 @@ public partial class Player : CharacterBody2D
             return;
         }
 
-        var velocity = MovementRules.Toward(ToRules(GlobalPosition), ToRules(next), Speed, delta);
+        var velocity = MovementRules.Toward(ToRules(GlobalPosition), ToRules(next), Speed * _vitals.SpeedFactor, delta);
         Velocity = new Vector2(velocity.X, velocity.Y);
         MoveAndSlide();
     }
