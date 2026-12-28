@@ -1,11 +1,11 @@
 # Development backlog
 
-Status: B001 in progress (see sprints/plan.json); everything else NOT STARTED. B001–B021 are the original epic-level descriptions; not GitHub issues yet. The [sprint delivery plan](sprint-plan.md) decomposes every epic into agent-sized cards/work packages with explicit dependencies, acceptance and verification. Start at S00-01 (B001). Scope changes require updated acceptance criteria. Development agents may split tasks, but do not begin blocked work unless planning/interface-only.
+Status: B001 done, B002 in review (see sprints/plan.json); everything else NOT STARTED. B001–B021 are the original epic-level descriptions; not GitHub issues yet. The [sprint delivery plan](sprint-plan.md) decomposes every epic into agent-sized cards/work packages with explicit dependencies, acceptance and verification. Start at S00-01 (B001). Scope changes require updated acceptance criteria. Development agents may split tasks, but do not begin blocked work unless planning/interface-only.
 
 | ID | Milestone | Task | Dependencies | Acceptance criteria |
 |---|---|---|---|---|
 | B001 | M0 | Bootstrap Godot .NET project and C# solution | — | Choose pinned compatible editor/.NET versions, minimal Windows target scene, pure core library + test project, gitignore, actual setup/build/run instructions; launch locally if tools available, run tests or report missing runtime. |
-| B002 | M1 | Player movement and mouse aiming | B001 | WASD normalized movement, collisions, camera follows, aimed indicator, adjustable speed, no diagonal boost; manual smoke. |
+| B002 | M1 | Player movement and mouse aiming | B001 | Right-click movement with pathfinding, collisions, camera follows, aimed indicator, adjustable speed, same speed in every direction; manual smoke. |
 | B003 | M1 | Combat action contract and simple basic hit | B002 | Validates actor/target/range, applies hit/damage, health clamp, death state; shared player/AI command contract and tests. |
 | B004 | M1 | Aimed ability, resource and cooldown | B003 | One Cael or Seris skillshot; command validates cost/cooldown, hit feedback, no double casts; test. |
 | B005 | M1 | Enemy AI, dodge and telegraph | B004 | One enemy uses telegraphed attack with avoidable damage, death/reset loop, fair hitboxes and input. |

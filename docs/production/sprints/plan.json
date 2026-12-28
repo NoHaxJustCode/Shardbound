@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_as_of": "2026-12-27",
   "baseline_commit": "7404d1b8f5480bc6c67ad761bf6dc9b47db84413",
-  "planning_status": "S00 in progress; later sprints not started",
+  "planning_status": "S00 done; S01 in progress",
   "timebox_days": 14,
   "roles": {
     "coordinator": "Project coordinator / sole general writer when designated; owns decisions, integration, evidence and handoff.",
@@ -109,8 +109,8 @@
           "scope": "Document exact commands, setup and export prerequisites; add minimal deterministic build/test automation where supported; no credentials, hidden installs or workflow permission expansion.",
           "acceptance": "New checkout instructions reproducible; checks fail on test failure; no editor cache/secret tracked. CI workflow may remain local if authorization/runtime unavailable.",
           "verification": "Run documented commands in clean checkout/temp build directory; examine diff and exit codes. If CI created, observe actual result separately; no claiming CI configured when unrun.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "done",
+          "evidence": "README 'Run it'; build and tests run from a fresh copy; a failing test returned exit 1; caches ignored by .gitignore. CI workflow not created.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -134,8 +134,8 @@
           "scope": "Validate existing repo roles and paired skills in available clients, read-only; prepare one small task dispatch, reviewer packet and completion record.",
           "acceptance": "Existing role permissions and matching skill copies preserved; at least one available client can read project instructions; missing clients documented.",
           "verification": "Compare paired skill byte hashes, parse role definitions, inspect discovery; perform read-only QA review of S01 first story, record no edits. Gate on runnable project, not optional unavailable client.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "done",
+          "evidence": "Paired skill files are byte-identical; Claude Code read AGENTS.md and listed the four project roles. Independent shardbound-qa review NOT_RUN; Codex client NOT_AVAILABLE.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -145,8 +145,8 @@
           "write_boundary": "Project scaffolding, setup docs, test harness and ADR; no feature implementation."
         }
       ],
-      "gate_status": "not_started",
-      "gate_evidence": null
+      "gate_status": "done",
+      "gate_evidence": "Owner approved Godot 4.8/.NET 10 and, asked to merge once the placeholder showed on Windows, replied 'merge it' (PR #2, 2026-12-27)."
     },
     {
       "id": "S01",
@@ -167,11 +167,11 @@
             "qa"
           ],
           "size": "M",
-          "scope": "Implement normalized WASD, speed configuration, collision in Godot, camera follow and mouse world aim.",
-          "acceptance": "Diagonal speed matches cardinal within tolerance chosen for engine test; walls block; aim follows cursor through camera movement; stable frame-rate-independent motion.",
-          "verification": "Test vector math; compare timed cardinal/diagonal runs; manually collide with walls and aim at four quadrants; record fps/time steps.",
-          "status": "not_started",
-          "evidence": null,
+          "scope": "Implement right-click movement with pathfinding, speed configuration, collision in Godot, camera follow and mouse world aim.",
+          "acceptance": "Speed matches in every direction; walls block and paths route around them; arrival does not jitter; aim follows cursor through camera movement; stable frame-rate-independent motion.",
+          "verification": "Test movement math; drive simulated clicks past walls and into unreachable points; check stop command and aim at four quadrants; record fps/time steps.",
+          "status": "in_review",
+          "evidence": "Linux: unit tests and simulated clicks passed. Windows feel check pending.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/architecture.md",
