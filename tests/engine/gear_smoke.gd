@@ -101,7 +101,7 @@ func _run() -> void:
 		await press(KEY_DOWN)
 	var label: Label
 	for child in n.get_children():
-		if child is CanvasLayer and child.name != "Hud":
+		if child is CanvasLayer and child.get_script() != null and child.get_script().resource_path.ends_with("GearPanel.cs"):
 			label = child.get_child(1)
 	var bottom := label.position.y + label.get_minimum_size().y
 	check("a full list still fits the screen with the odds showing", bottom <= 720.0 and gear().contains("Chance 80") and gear().contains("> Patched Coat") and gear().contains("10/14"), "bottom %.0f" % bottom)
