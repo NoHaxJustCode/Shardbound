@@ -253,9 +253,9 @@ public class StoryTests
 
         Say(story, told.Envoy, "start", answer, solo);
         // Walking off before the crystal has finished does not reopen the question.
-        Assert.All(new[] { "Hand over", "Offer", "Refuse" }, a => Assert.Null(Say(story, told.Envoy, "start", a, solo)));
-        Assert.NotNull(Say(story, told.Envoy, "start", "The crystal", solo));
-        Assert.NotNull(Say(story, told.Envoy, "promise", "", solo));
+        Assert.Contains(PrototypeStory.EnvoyAnswered, story.Flags);
+        Assert.NotNull(Say(story, told.EnvoyWaits, "start", "Listen", solo));
+        Assert.NotNull(Say(story, told.EnvoyWaits, "promise", "", solo));
 
         Assert.Contains(PrototypeStory.ChapterTwoDone, story.Flags);
         Assert.Single(story.Flags, f => f is PrototypeStory.CrystalGiven or PrototypeStory.CrystalCopied or PrototypeStory.CrystalKept);

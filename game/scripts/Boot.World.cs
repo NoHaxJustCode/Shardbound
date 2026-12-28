@@ -327,7 +327,7 @@ public partial class Boot
                 _dialogue.Open(Telling.Satchel);
                 break;
             case "envoy":
-                _dialogue.Open(Telling.Envoy);
+                _dialogue.Open(Story.Flags.Contains(PrototypeStory.EnvoyAnswered) ? Telling.EnvoyWaits : Telling.Envoy);
                 break;
             case "stranger":
                 _dialogue.Open(Story.Flags.Contains(PrototypeStory.Met) ? Telling.Stranger : Telling.MeetingInTown);

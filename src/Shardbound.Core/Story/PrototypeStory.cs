@@ -27,6 +27,7 @@ public static class PrototypeStory
     public const string Recording = "fact.evidence.recording";
     public const string PromiseAurel = "fact.evidence.promise_aurel";
     public const string PromiseSylara = "fact.evidence.promise_sylara";
+    public const string EnvoyAnswered = "envoy.answered";
     public const string ChapterTwoDone = "chapter2.done";
 
     /// <summary>What was done with the crystal. Exactly one is set when chapter 2 ends.</summary>
@@ -50,8 +51,8 @@ public static class PrototypeStory
         new Fact(TornPage, FactKind.Evidence, "claim.still_hidden", true, "The page after the warning has been torn out of the ledger, and recently."),
         new Fact(Visitor, FactKind.Testimony, "claim.still_hidden", true, "Tamsin says a visitor with faction papers read the ledger after harvest, then left by the wild gate."),
         new Fact(Recording, FactKind.Evidence, "claim.keeper_rang_it", true, "Ilse, keeper of the Archive, recorded that she was shutting it down and rang the bell early. She had been promised the gates would be held open."),
-        new Fact(PromiseAurel, FactKind.Evidence, "claim.founder_promised", true, "Ilse thanked Chancellor Aurel, founder of the Dominion, for promising to hold the gate. Every Chancellor since has taken that name."),
-        new Fact(PromiseSylara, FactKind.Evidence, "claim.founder_promised", true, "Ilse thanked Matriarch Sylara, founder of the Covenant, for promising to hold the gate. Every Matriarch since has taken that name."),
+        new Fact(PromiseAurel, FactKind.Evidence, "claim.founder_promised", true, "Ilse thanked someone called Aurel for promising to hold the gate. It is the name of the Dominion's founder, and of every Chancellor since."),
+        new Fact(PromiseSylara, FactKind.Evidence, "claim.founder_promised", true, "Ilse thanked someone called Sylara for promising to hold the gate. It is the name of the Covenant's founder, and of every Matriarch since."),
     }.ToDictionary(f => f.Id);
 
     public static readonly IReadOnlySet<string> Speakers = new HashSet<string>
@@ -83,7 +84,7 @@ public static class PrototypeStory
         Alone: "Then go gently. Start with Tamsin, the records keeper. I will be in the town if you want company.",
         Waiting: "I keep hearing her. She did not sound afraid. She sounded patient, and that is worse.",
         Idle: "You have the look of someone holding something heavy. What is it?",
-        Asked: "I think somebody loved those people enough to ring a bell for them. I would like to know her name. Thank you for asking.",
+        Asked: "I think somebody loved those people enough to ring a bell for them. I would have liked to sit with her a while. Thank you for asking.",
         Shown: "Our stamp. We sing that nobody could have known, and it was stamped received. You could have spared me this. Thank you for not sparing me.",
         Hidden: "You have been quiet since the ledger. I will not pull it out of you.",
         Confront: "You knew our office had the warning. You let me sing that song at the fire and said nothing.",
@@ -115,7 +116,7 @@ public static class PrototypeStory
         Forgiven: "All right. I would have been tempted too. Do not do it twice.",
         Angry: "That is what they said as well, I expect. For our own good.",
         Vow: "I am better with old things than with people. But yes. If you mean it, yes.",
-        Leave: "Then I will follow this on my own. Somebody rang that bell. I want to know who.",
+        Leave: "Then I will follow this on my own. Those people were owed an answer, and I mean to find it.",
         FormerStart: "I have been knocking on doors about that bell. Most of them shut again. What do you want?",
         FormerBack: "Once more, then. I kept your place in my notes.",
         FormerRefused: "No. I check my sources now, and I have checked you.",
@@ -126,13 +127,13 @@ public static class PrototypeStory
     /// <summary>Everything one protagonist can hear, with the other as the traveller they meet.</summary>
     public sealed record Telling(
         Conversation Opening, Conversation Meeting, Conversation MeetingInTown, Conversation Stranger, Conversation Witness,
-        Conversation Archive, Conversation Satchel, Conversation Envoy, Conversation Partner, Conversation Former)
+        Conversation Archive, Conversation Satchel, Conversation Envoy, Conversation EnvoyWaits, Conversation Partner, Conversation Former)
     {
-        public IReadOnlyList<Conversation> All => new[] { Opening, Meeting, MeetingInTown, Stranger, Witness, Archive, Satchel, Envoy, Partner, Former };
+        public IReadOnlyList<Conversation> All => new[] { Opening, Meeting, MeetingInTown, Stranger, Witness, Archive, Satchel, Envoy, EnvoyWaits, Partner, Former };
     }
 
     private static Telling Tell(Voicing hero, Voicing other) => new(
-        OpeningFor(hero), MeetingWith(other), MeetingInTownWith(other), StrangerIs(other), WitnessFor(hero), Ledger, Bag, EnvoyFor(hero), PartnerIs(other), FormerIs(other));
+        OpeningFor(hero), MeetingWith(other), MeetingInTownWith(other), StrangerIs(other), WitnessFor(hero), Ledger, Bag, EnvoyFor(hero), EnvoyWaitsFor(hero), PartnerIs(other), FormerIs(other));
 
     public static readonly Conversation Choose = new("talk.choose", new Line[]
     {
@@ -218,7 +219,7 @@ public static class PrototypeStory
         new("ink", "Tamsin", "Because it is only a memory, and memories can be handed down wrong. Ink has to be changed on purpose. The old ledger is across the square. Read it before you believe me.",
             new Choice[] { new("Go and read it.", null) }),
         new("again", "Tamsin", "Same bell. Same hour. I was nine when I first heard it, and I hid under this desk.", new Choice[] { new("Leave her to her work.", null) }),
-        new("named", "Tamsin", "Ilse. Let me write that down. My mother used to wish her good night, you know. She never had a name to say it to.", new Choice[] { new("Let her write.", null) }),
+        new("named", "Tamsin", "Ilse. Let me write that down. My mother used to say good night to whoever rang that bell, you know. She never had a name to say it to.", new Choice[] { new("Let her write.", null) }),
         new("torn", "Tamsin", "Gone? It was there at harvest. I dust that shelf myself.", new Choice[] { new("Who has read it since?", "visitor") }),
         new("visitor", "Tamsin", "One visitor. Faction papers, good boots, better manners. Thanked me twice and left by the wild gate. Three hundred years on, and somebody is still tidying up.",
             new Choice[]
@@ -260,30 +261,43 @@ public static class PrototypeStory
     /// <summary>Someone from the player's own side, waiting in town for the crystal.</summary>
     private static Conversation EnvoyFor(Voicing hero) => new("talk.envoy", new Line[]
     {
-        new("start", "The envoy", hero.EnvoyGreets, new Choice[]
-        {
-            new("Those are good boots.", "boots", If(Is(ConditionKind.NotFlag, "envoy.boots")), Then(Do(EffectKind.SetFlag, "envoy.boots"))),
-            new("What is on the rest of it?", "rest", If(Is(ConditionKind.NotFlag, "envoy.rest")), Then(Do(EffectKind.SetFlag, "envoy.rest"))),
-            new("Hand over the crystal.", "given", If(Is(ConditionKind.NotFlag, "envoy.answered")),
-                Then(Do(EffectKind.SetFlag, CrystalGiven), Do(EffectKind.SetFlag, "envoy.answered"))),
-            new("Offer a copy, and keep the crystal.", "copied", If(Is(ConditionKind.NotFlag, "envoy.answered")),
-                Then(Do(EffectKind.SetFlag, CrystalCopied), Do(EffectKind.SetFlag, "envoy.answered"))),
-            new("Refuse.", "kept", If(Is(ConditionKind.NotFlag, "envoy.answered")),
-                Then(Do(EffectKind.SetFlag, CrystalKept), Do(EffectKind.SetFlag, "envoy.answered"))),
-            new("The crystal is still playing.", "promise", If(Is(ConditionKind.Flag, "envoy.answered"))),
-            new("Not now.", null),
-        }),
+        new("start", "The envoy", hero.EnvoyGreets, EnvoyAsks()),
+        new("again", "The envoy", "So. The crystal?", EnvoyAsks()),
         new("boots", "The envoy", "Thank you. They are. I was asked to keep an old book tidy, and I did not ask why. You would sleep better if you didn't either.",
-            new Choice[] { new("About the crystal.", "start") }),
+            new Choice[] { new("About the crystal.", "again") }),
         new("rest", "The envoy", "Nothing that would help anybody. That is not a threat. I have listened to it, and I wish I had not.",
-            new Choice[] { new("About the crystal.", "start") }),
+            new Choice[] { new("About the crystal.", "again") }),
         new("given", "The envoy", "Thank you. It will be kept safe. I know how that sounds, and I do mean it kindly.", new Choice[] { new("Wait. It is still playing.", "promise") }),
         new("copied", "The envoy", "They will not be happy with a copy. But it is something to carry home, and it buys us both a little time.", new Choice[] { new("Wait. It is still playing.", "promise") }),
         new("kept", "The envoy", "Then I did not find you today. I can say that once. Please don't make me say it twice.", new Choice[] { new("Wait. It is still playing.", "promise") }),
+    }.Concat(Promise(hero)).ToArray());
+
+    /// <summary>For a player who walked off after answering, before the crystal had finished.</summary>
+    private static Conversation EnvoyWaitsFor(Voicing hero) => new("talk.envoy_waits", new Line[]
+    {
+        new("start", "The envoy", "You walked off before it had finished. It is still playing. I would sooner you heard it than me.", new Choice[]
+        {
+            new("Listen.", "promise"),
+            new("Not now.", null),
+        }),
+    }.Concat(Promise(hero)).ToArray());
+
+    private static Choice[] EnvoyAsks() => new Choice[]
+    {
+        new("Those are good boots.", "boots", If(Is(ConditionKind.NotFlag, "envoy.boots")), Then(Do(EffectKind.SetFlag, "envoy.boots"))),
+        new("What is on the rest of it?", "rest", If(Is(ConditionKind.NotFlag, "envoy.rest")), Then(Do(EffectKind.SetFlag, "envoy.rest"))),
+        new("Hand over the crystal.", "given", Then: Then(Do(EffectKind.SetFlag, CrystalGiven), Do(EffectKind.SetFlag, EnvoyAnswered))),
+        new("Offer a copy, and keep the crystal.", "copied", Then: Then(Do(EffectKind.SetFlag, CrystalCopied), Do(EffectKind.SetFlag, EnvoyAnswered))),
+        new("Refuse.", "kept", Then: Then(Do(EffectKind.SetFlag, CrystalKept), Do(EffectKind.SetFlag, EnvoyAnswered))),
+        new("Not now.", null),
+    };
+
+    private static Line[] Promise(Voicing hero) => new Line[]
+    {
         new("promise", "Ilse", $"One more thing. {hero.Founder}, thank you for promising to hold the gate. I know what they will say to you. I will see you in the morning.",
             new Choice[] { new($"{hero.Founder}. Our first {hero.Title}.", "quiet", Then: Then(Do(EffectKind.Learn, hero.Promise), Do(EffectKind.SetFlag, ChapterTwoDone))) }),
-        new("quiet", "The envoy", "Yes. That was the part I wished I had not heard.", new Choice[] { new("Let them go.", null) }),
-    });
+        new("quiet", "The envoy", $"Yes. And every {hero.Title} since has carried that name. It was the part I wished I had not heard.", new Choice[] { new("Let them go.", null) }),
+    };
 
     private static Conversation PartnerIs(Voicing who) => new("talk.partner", new Line[]
     {
