@@ -77,12 +77,8 @@ public partial class Boot
             InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = OS.FindKeycodeFromString(name) });
         }
 
-        foreach (var label in new[] { _status, _outcome, GetNode<Label>("Hud/Help") })
-            label.AddThemeFontSizeOverride("font_size", Settings.LargeText ? 22 : 16);
+        _outcome.AddThemeFontSizeOverride("font_size", Settings.LargeText ? 27 : 22);
         _brute.StrongWarnings = Settings.StrongTelegraphs;
-        GetNode<Label>("Hud/Help").Text = $"Right-click move or attack, {Settings.Keys["stop"]} stop, " +
-            $"{Settings.Keys["ability_q"]} skill, {Settings.Keys["dodge"]} dodge, F use, T talk, J journal, I gear, Esc settings\n" +
-            "Test keys: F1 hero, F2 partner, F3 miniboss, Tab swap";
 
         if (_settingsPath is null)
             return;

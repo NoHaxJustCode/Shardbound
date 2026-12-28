@@ -29,7 +29,7 @@ public partial class Player : CharacterBody2D
     public float MinRetargetDistance { get; set; } = 8f;
 
     /// <summary>Space: a short dash toward the cursor.</summary>
-    private static readonly ActionDef Dodge =
+    public static readonly ActionDef Dodge =
         new(StableId.Parse("ability.placeholder.dodge"), Damage: 0f, Range: 140f, Cooldown: 2f);
 
     private const float RepathInterval = 0.25f;
@@ -251,22 +251,6 @@ public partial class Player : CharacterBody2D
             : new Color(0.85f, 0.65f, 0.25f);
         ResetOrders();
     }
-
-    /// <summary>Text for the HUD: whether Q and Space are ready.</summary>
-    public string AbilityStatus =>
-        $"{KeyName("ability_q")} {(Kit.Shape == SkillShape.Line ? "lance" : "cleave")}: {Describe(Kit.Skill)}    " +
-        $"{KeyName("dodge")} dodge: {Describe(Dodge)}";
-
-    private static string KeyName(string action) =>
-        InputMap.ActionGetEvents(action)[0] is InputEventKey key ? OS.GetKeycodeString(key.PhysicalKeycode) : "?";
-
-    private string Describe(ActionDef action) => CombatRules.CanUse(_vitals.Actor, action) switch
-    {
-        ActionResult.Ok => "ready",
-        ActionResult.OnCooldown => $"{_vitals.Actor.CooldownRemaining(action.Id):0.0} s",
-        ActionResult.NotEnoughResource => Kit.StartsEmpty ? "need echo" : "no mana",
-        _ => "-",
-    };
 
     /// <summary>Drops every order, for a restart or a change of control.</summary>
     public void ResetOrders()
