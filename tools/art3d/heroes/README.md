@@ -1,6 +1,6 @@
 # Hero models: Mira, the Lancer
 
-**Status: rigged, animated and exported.** Game files and import notes: [art-source/characters/mira](../../../art-source/characters/mira/README.md). The owner liked the direction ("Much better", 2026-12-28); they have not judged the animations yet. Pictures: [moves](pictures/mira-moves.jpg), [expressions](pictures/mira-expressions.png).
+**Status: look approved by the owner ("perfect", 2026-12-28), exported.** Game files, import notes and the shader recipe: [art-source/characters/mira](../../../art-source/characters/mira/README.md). They have not judged the animations. Pictures: [the look](pictures/mira-look.jpg), [moves](pictures/mira-moves.jpg), [expressions](pictures/mira-expressions.png).
 
 ## Build
 
@@ -10,20 +10,22 @@ Python 3.13 with `bpy` 5.3.1, numpy, scipy, scikit-image, opencv-python and Open
 python mira.py            # builds her in the rest pose: build/mira.blend
 python game.py model      # light meshes, baked textures, skeleton: build/game.blend
 python game.py export     # animations and FBX files into art-source/characters/mira
-python check.py sheet Run 0 5 10    # loads the FBX files back in and draws those frames
+DST=<files>/ python cel.py turn out.png    # loads the FBX files back in and draws them in the approved look
 ```
 
-`check.py` reads `VIEW=turn,height,width` (195,10,1.6 is close behind her), `AT=x,y,z`, `PX`, `SPP` and `FACE=ALL_Joy`. `source/mira.blend` is the finished rig, to open directly.
+`cel.py` also takes `face`, `front` or `back`, and reads `ANIM`, `FRAME`, `YAWS`, `FACE=ALL_Joy`. `check.py` (older, painted light) reads `VIEW=turn,height,width` (195,10,1.6 is close behind her), `AT=x,y,z`, `PX`, `SPP` and `FACE=ALL_Joy`. `source/mira.blend` is the finished rig, to open directly.
 
 | File | What it does |
 |---|---|
 | `kit.py` | Small mesh toolkit |
 | `base.py` | Loads the base body, its weights, expressions and distance field; pose solver with weapon grip |
 | `wear.py`, `hair.py` | Clothes, armour, simulated cloth, spear; hair |
-| `mira.py` | Materials and embroidery; runs the two above |
+| `mira.py` | Flat colours and hems; runs the two above |
 | `anim.py` | Skeleton, hanging-cloth movement, and the four animations as poses in code |
 | `game.py` | Mesh reduction, texture baking, FBX export |
-| `render.py`, `check.py` | Painted-anime pictures: two-tone light, violet shade, brown ink |
+| `cel.py` | **The approved look**: flat colour, one hard shadow, outlines. The Unreal shader should match it |
+| `street/` | Draws the approved street behind her |
+| `render.py`, `check.py` | The earlier painted look, kept for quick checks |
 
 ## Base models and licence
 
@@ -40,28 +42,30 @@ python check.py sheet Run 0 5 10    # loads the FBX files back in and draws thos
 |---|---|
 | Two flat vector sets | Far less detailed than the concept picture |
 | Code-built 3D models rendered to sprites (PR 20, still in the Godot game) | "absolutely disgusting" |
+| Lancer with the street's drawn texture on her (commit 5baf365) | "still looks extremely off, the character should be smoothed out a bit and be like how persona 5 character look like" |
 | Hand-sculpted Lancer (last in commit 164e8c9) | "so low res, no texture shadow etc. Face is also messed up and not anatomically correct" |
 
 So: never sculpt faces or bodies from scratch, and check the face close up before showing anything. The owner chose "Blender only" (no image generator). Asset sites they sent are for learning, not for models to put in the game. itch.io, opengameart.org and devassets.com could not be opened from the cloud machine, so that study is not done.
 
 ## Rules for the look
 
-- Direction: the owner's concept picture (painted anime, clean outlines). It is a guide only; never use its pixels or copy its characters.
-- Sun (-0.42, 0.80, 0.42), Y up and Z towards the camera; warm light, blue-violet shade. Agreed with the world art work. The camera is now third person, close behind the hero (owner, 2026-12-28), so the back view matters most.
-- Thin warm brown outline (about #2A2230), heavier on the silhouette than inside.
+- Direction: how Persona 5 draws its characters. Smooth flat colour, one hard shadow, big sharp hair clumps, bold clean lines. **No grain, scratches or cloth strokes on characters**; the street has those, and the contrast is wanted. Our own designs, never a copy of its characters.
+- Slim adult build, small head, narrow jaw. Few large shapes; dark against light so the figure reads from behind.
+- Fringe and neck shadows are painted into the skin. Everything else is shaded by the shader.
+- The camera is close behind the hero, so the back view matters most.
 - Keep the fringe above the eyes, for cutscenes.
 - Weapon and armour must visibly change the character. Keep them as separate pieces on one skeleton.
 
 ## Known limits
 
-- The painted shading and ink lines in the pictures come from `render.py`. Unreal needs its own toon material and outline to look like them.
+- The shader and outlines exist only in Blender so far; the recipe for Unreal is untested.
 - Cloth is baked per animation, so it does not react to turning or wind. Small overlaps can show in fast moves.
 - Gear swapping is prepared (separate outfit mesh and spear) but there is only one outfit.
-- 133,000 triangles, one level of detail.
+- 120,000 triangles with the spear, one level of detail.
 
 ## Next steps
 
-1. Import into Unreal, make the toon material, see her from the third-person camera.
+1. Import this version into Unreal and build the shader from the recipe.
 2. Cael, the Blade, from the male base with the same scripts.
 3. The rest of both kits (W, E, R), dodge, jump, hit, fall, talk, and gestures for cutscenes.
 4. A second outfit and spear for gear changes.

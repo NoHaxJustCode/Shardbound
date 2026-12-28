@@ -25,91 +25,30 @@ def vgroup(o, name, w):
         g = o.vertex_groups.new(name=name); r = np.round(w, 3)
         for x in np.unique(r[r > .003]): g.add(np.nonzero(r == x)[0].tolist(), float(x), "REPLACE")
 # ------------------------------------------------------------------ materials
-def material(name, col, rough=.75, metal=0., weave=0., grain=0., wear=None, vary=.16, dirt=.5, img=None, alpha=False, spec=.3, streak=False, emit=0., tint=None, bump=.4, scale=1.):
-    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; N, L = t.nodes, t.links; b = [n for n in N if n.type == "BSDF_PRINCIPLED"][0]
-    def node(k, **i):
-        n = N.new(k)
-        for a, v in i.items():
-            if a in n.inputs: n.inputs[a].default_value = v
-            else: setattr(n, a, v)
-        return n
-    def mix(a, c, f, mode="MIX"):
-        x = node("ShaderNodeMix", data_type="RGBA", blend_type=mode)
-        for s, q in ((0, f), (6, a), (7, c)):
-            if hasattr(q, "links"): L.new(q, x.inputs[s])
-            else: x.inputs[s].default_value = q if s == 0 else (*q, 1)
-        return x.outputs[2]
-    at = node("ShaderNodeAttribute", attribute_name="rest").outputs["Vector"]
-    def noise(sc, det=4., d=0., vec=None): n = node("ShaderNodeTexNoise", Scale=sc * scale, Detail=det, Distortion=d); L.new(vec or at, n.inputs["Vector"]); return n.outputs["Fac"]
-    def ramp(v, a, c): n = node("ShaderNodeMapRange", clamp=True); n.inputs[1].default_value = a; n.inputs[2].default_value = c; L.new(v, n.inputs[0]); return n.outputs[0]
-    c = rgb(col)
+def material(name, col, rough=.75, metal=0., img=None, alpha=False, emit=0., **_):
+    """One flat colour, or one clean picture. Light and shade are added by the game's two-tone shader (see cel.py)."""
+    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = [n for n in t.nodes if n.type == "BSDF_PRINCIPLED"][0]; b.inputs["Base Color"].default_value = (*rgb(col), 1)
     if img is not None:
-        i = node("ShaderNodeTexImage"); i.image = img; c = i.outputs[0]
-        if tint is not None: c = mix(c, tint, 1., "MULTIPLY")
-        if alpha: L.new(i.outputs[1], b.inputs["Alpha"])
-    if vary:   # hand-mixed colour: broad cool/warm drift and brushy patches
-        c = mix(c, tuple(np.array([.62, .70, .86]) if not metal else [.6, .55, .55]), ramp(noise(7, 3, 1.2), .48, .72), "MULTIPLY") if vary > .2 else c
-        f = node("ShaderNodeMath", operation="MULTIPLY"); L.new(ramp(noise(16, 5, .8), .40, .66), f.inputs[0]); f.inputs[1].default_value = vary; c = mix(c, (.42, .40, .55), f.outputs[0], "MULTIPLY")
-        f = node("ShaderNodeMath", operation="MULTIPLY"); L.new(ramp(noise(34, 3, .4), .55, .75), f.inputs[0]); f.inputs[1].default_value = vary * .9; c = mix(c, (1.25, 1.2, 1.1), f.outputs[0], "MULTIPLY")
-    if dirt:   # shade gathers in folds and seams
-        ao = node("ShaderNodeAmbientOcclusion", samples=6, Distance=.035); r = ramp(ao.outputs["AO"], .9, .35); f = node("ShaderNodeMath", operation="MULTIPLY"); L.new(r, f.inputs[0]); f.inputs[1].default_value = dirt; c = mix(c, (.40, .30, .42), f.outputs[0], "MULTIPLY")
-    if wear:   # rubbed edges
-        g = node("ShaderNodeNewGeometry"); f = node("ShaderNodeMath", operation="MULTIPLY"); L.new(ramp(g.outputs["Pointiness"], .515, .56), f.inputs[0]); L.new(ramp(noise(60, 4), .35, .6), f.inputs[1]); c = mix(c, rgb(wear), f.outputs[0])
-    if hasattr(c, "links"): L.new(c, b.inputs["Base Color"])
-    else: b.inputs["Base Color"].default_value = (*c, 1)
-    b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal; b.inputs["Specular IOR Level"].default_value = spec
-    hs = []
-    if weave:
-        for ax in "XZ": w = node("ShaderNodeTexWave", wave_type="BANDS", bands_direction=ax, Scale=190. * scale); L.new(at, w.inputs["Vector"]); hs.append((w.outputs["Fac"], weave))
-        hs.append((noise(22, 3, 1.), 2.2 * weave))
-    if grain: v = node("ShaderNodeTexVoronoi", Scale=150. * scale); L.new(at, v.inputs["Vector"]); hs += [(v.outputs["Distance"], grain), (noise(40, 6), grain * 1.5)]
-    prev = None
-    for h, s in hs:
-        q = node("ShaderNodeBump", Strength=min(1, s * bump), Distance=.0016); L.new(h, q.inputs["Height"]); 
-        if prev: L.new(prev, q.inputs["Normal"])
-        prev = q.outputs[0]
-    if prev: L.new(prev, b.inputs["Normal"])
-    if emit: b.inputs["Emission Color"].default_value = (*rgb(col), 1); b.inputs["Emission Strength"].default_value = emit
-    return m
+        i = t.nodes.new("ShaderNodeTexImage"); i.image = img; t.links.new(i.outputs[0], b.inputs["Base Color"])
+        if alpha: t.links.new(i.outputs[1], b.inputs["Alpha"])
+    b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal; return m
 def image(name, a):
     h, w = a.shape[:2]; im = bpy.data.images.new(name, w, h, alpha=True); q = np.ones((h, w, 4), np.float32); q[..., :a.shape[2]] = a; im.pixels.foreach_set(q[::-1].ravel()); im.pack(); return im
 def pix(im): a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], 4)[::-1].copy()
-C_IV, C_TE, C_DT, C_GO, C_LE, C_LD, C_CH, C_ST = "#efe5d0", "#4a9d93", "#2b5f63", "#c9973f", "#936446", "#5b3b2e", "#494650", "#c3cbd6"
-IVORY = material("ivory", C_IV, .85, weave=.25, dirt=.6, vary=.24); TEAL = material("teal", C_TE, .85, weave=.25, dirt=.6, vary=.34); DTEAL = material("dteal", C_DT, .8, weave=.25, vary=.3)
-GOLD = material("gold", C_GO, .32, metal=.75, wear="#ffe9b0", vary=.3, grain=.12, dirt=.8, spec=.6); LEATHER = material("leather", C_LE, .55, grain=.5, wear="#d8a878", vary=.45, dirt=.7, spec=.45); DARKL = material("darkleather", C_LD, .55, grain=.5, wear="#a5785c", vary=.4, dirt=.6, spec=.45)
-CHAR = material("charcoal", C_CH, .85, weave=.35, vary=.3); STEEL = material("steel", C_ST, .25, metal=.8, wear="#ffffff", vary=.25, dirt=.6, spec=.7); GEM = material("gem", "#58f0df", .15, vary=0, dirt=0, emit=.7, spec=1); WOOD = material("shaft", "#2f5a58", .45, grain=.3, wear="#7fb3a8", vary=.4, spec=.5)
-# ------------------------------------------------------------------ painted cloth with embroidery
+C_IV, C_TE, C_INK, C_GO, C_LE, C_CH, C_ST = "#e6dcc8", "#2f7b7e", "#27333f", "#c49a4a", "#4b3a38", "#2d2e37", "#a7b0b6"
+IVORY = material("ivory", C_IV); TEAL = material("teal", C_TE); INKC = material("ink", C_INK); CHAR = material("charcoal", C_CH)
+GOLD = material("gold", C_GO, .3, 1.); STEEL = material("steel", C_ST, .25, 1.); LEATHER = DARKL = material("leather", C_LE, .5); GEM = material("gem", "#7fe0d2", .15); WOOD = material("shaft", "#39323a", .5)
+# ------------------------------------------------------------------ clean cloth: flat colour, one hem, one emblem
+hexc = lambda x: np.array([int(x[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 def shard(cx, cy, s): return [np.array([(cx, cy - 1.25 * s), (cx + .42 * s, cy - .15 * s), (cx + .10 * s, cy + .55 * s), (cx - .02 * s, cy - .2 * s)]), np.array([(cx - .10 * s, cy - .95 * s), (cx - .10 * s, cy + .05 * s), (cx + .02 * s, cy + 1.2 * s), (cx - .45 * s, cy - .05 * s)])]
-def cloth_image(name, w, h, base, trim, thread, emblem=None, side=True, hem=.12, wear=0):
-    c = lambda x: np.array([int(x[i:i + 2], 16) / 255 for i in (1, 3, 5)]); im = np.ones((h, w, 3)) * c(base); r = np.random.default_rng(len(name)); 
-    n = cv2.resize(r.random((h // 64 + 2, w // 64 + 2)), (w, h), interpolation=cv2.INTER_CUBIC) - .5; fib = cv2.GaussianBlur(r.random((h, w)), (0, 0), sigmaX=1.0, sigmaY=9) - .5; im *= (1 + .16 * n + .9 * fib)[..., None]
-    m = np.zeros((h, w), np.uint8); e = int(.035 * w) if side else 0; H = int(hem * h)
-    def band(mask, col, k=1.): 
-        a = cv2.GaussianBlur(mask, (0, 0), 1.2)[..., None] / 255. * k; im[:] = im * (1 - a) + c(col) * a * (1 + .5 * fib[..., None])
-    q = m.copy(); cv2.rectangle(q, (0, h - H), (w, h), 255, -1)
-    if side: cv2.rectangle(q, (0, 0), (e, h), 255, -1); cv2.rectangle(q, (w - e, 0), (w, h), 255, -1)
-    band(q, trim); q = m.copy(); t = max(2, w // 220)
-    for y in (h - H, h - int(H * .16)): cv2.line(q, (0, y), (w, y), 255, t * 2)
-    if side:
-        for x in (e, w - e): cv2.line(q, (x, 0), (x, h - H), 255, t * 2)
-    k = max(3, round(w / (H * .85))); 
-    for i in range(k):   # running pattern of split diamonds along the hem
-        x = (i + .5) * w / k; y = h - H * .57; s = H * .27
-        for p in shard(x, y, s): cv2.fillPoly(q, [np.round(p * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
-        cv2.polylines(q, [np.int32([(x - s * 1.5, y), (x - s * .8, y - s * .5), (x - s * .8, y + s * .5)])], True, 255, t, cv2.LINE_AA)
-    band(q, thread)
+def cloth_image(name, w, h, base, trim, thread, emblem=None, side=True, hem=.07):
+    im = np.ones((h, w, 3)) * hexc(base); H = int(hem * h); e = int(.03 * w) if side else 0; t = max(3, int(h * .007))
+    def rect(x0, y0, x1, y1, col): im[max(0, int(y0)):int(y1), max(0, int(x0)):int(x1)] = hexc(col)
+    rect(0, h - H, w, h, trim); rect(0, h - H - t, w, h - H + t, thread)
+    if side: rect(0, 0, e, h, trim); rect(w - e, 0, w, h, trim); rect(e - t / 2, 0, e + t, h - H, thread); rect(w - e - t, 0, w - e + t / 2, h - H, thread)
     if emblem:
-        q = m.copy(); x, y, s = emblem[0] * w, emblem[1] * h, emblem[2] * w
-        for p in shard(x, y, s): cv2.fillPoly(q, [np.round(p * 16).astype(np.int32)], 255, cv2.LINE_AA, 4)
-        for a0 in (-1, 1): cv2.ellipse(q, (int(x), int(y)), (int(s * 1.15), int(s * 1.55)), 0, 90 - a0 * 90 - 62, 90 - a0 * 90 + 62, 255, t * 2, cv2.LINE_AA)
-        band(q, emblem[3])
-    st = m.copy()   # stitches
-    if side:
-        for x in (int(e * 1.35), int(w - e * 1.35)):
-            for y in range(0, h - H, 26): cv2.line(st, (x, y), (x, y + 14), 255, t)
-    band(st, thread, .5)
-    if wear: g = np.clip((np.linspace(0, 1, h) - .72) / .28, 0, 1)[:, None] * np.clip(n * 2 + .5, 0, 1) * wear; im[:] = im * (1 - g[..., None]) + im * c("#a58a78") * g[..., None]
-    return image(name, np.clip(im, 0, 1))
+        q = np.zeros((h, w), np.uint8); x, y, s = emblem[0] * w, emblem[1] * h, emblem[2] * w; [cv2.fillPoly(q, [np.round(p * 16).astype(np.int32)], 255, cv2.LINE_AA, 4) for p in shard(x, y, s)]; a = q[..., None] / 255.; im = im * (1 - a) + hexc(emblem[3]) * a
+    return image(name, im)
 # ------------------------------------------------------------------ cloth simulation
 def simulate(sheets, colliders, frames=46, wind=(0, 0, 0)):
     tmpw = None; bpy.context.scene.frame_set(1)
@@ -132,6 +71,6 @@ def simulate(sheets, colliders, frames=46, wind=(0, 0, 0)):
 def cloth(name, G, img, nu, nv, W=None, bone=None):
     """Control grid in rest space -> posed sheet with a painted texture."""
     v, f = sheet(G, nu, nv); uv = np.c_[np.tile(np.linspace(0, 1, nv), nu), np.repeat(np.linspace(1, 0, nu), nv)]
-    m = material(name, "#ffffff", .85, img=img, weave=.35, vary=.22, dirt=.15 if name == "cape" else .5); m.use_backface_culling = False
+    m = material(name, "#ffffff", .85, img=img)
     return put(name, v, f, m, W=None if W is None else W(v), bone=bone, uv=uv)
 exec(open(HERE + "wear.py").read()); exec(open(HERE + "hair.py").read()); bpy.ops.wm.save_as_mainfile(filepath=OUT + "mira.blend", compress=True); pickle.dump(dict(j=J, chains=CH, bones=BN, keys=B.keys), open(OUT + "rig.pkl", "wb"))
