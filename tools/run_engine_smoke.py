@@ -26,7 +26,7 @@ SUITES = [
     ("ability_smoke", 13),
     ("arena_smoke", 22),
     ("party_smoke", 24),
-    ("gear_smoke", 22),
+    ("gear_smoke", 23),
     ("world_smoke", 20),
     ("story_smoke", 34),
     ("realm_smoke", 15),
@@ -35,6 +35,7 @@ SUITES = [
     ("flow_smoke", 16),
     ("pack_smoke", 15),
     ("place_smoke", 23),
+    ("errand_smoke", 15),
     ("title_smoke", 16),
     ("audio_smoke", 22),
 ]

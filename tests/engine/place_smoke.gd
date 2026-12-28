@@ -64,7 +64,11 @@ func _run() -> void:
 		calm()
 		await wait(0.2)
 		names[n.HudText.get_slice("Defeat the ", 1).get_slice(" I ", 0)] = true
-		for to in [n.PlaceSpot(id, 0), n.PlaceSpot(id, 1), n.Pad("leave"), brute.position]:
+		var points := [n.PlaceSpot(id, 0), n.PlaceSpot(id, 1), n.Pad("leave"), brute.position]
+		if id == "dominion":
+			for spot in ["bakery", "lamp", "nine", "claims", "bench_left", "bench_right", "clock", "clockwork"]:
+				points.append(n.Spot("dominion." + spot))
+		for to in points:
 			if not reaches(to):
 				walkable = false
 				print("cannot reach %s in %s" % [to, id])

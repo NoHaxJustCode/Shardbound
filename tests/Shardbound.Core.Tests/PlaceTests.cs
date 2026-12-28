@@ -19,7 +19,7 @@ public class PlaceTests
     {
         foreach (var place in Place.All)
         {
-            foreach (var (x, y) in Place.Spots.Append(Place.Arrival).Append(Place.Guard).Append(Place.WayOut).Append((960f, 600f)))
+            foreach (var (x, y) in Place.Spots.Append(Place.Arrival).Append(Place.Guard).Append(Place.WayOut).Append((960f, 600f)).Concat(place.Named.Values))
                 Assert.All(place.Blocks, block => Assert.True(block.Clear(x, y, 60f), $"{place.Id}: {block.Look} covers {x},{y}"));
         }
     }
@@ -55,6 +55,21 @@ public class PlaceTests
     }
 
     [Fact]
+    public void Named_spots_belong_to_their_place_and_stand_apart()
+    {
+        foreach (var place in Place.All)
+        {
+            Assert.All(place.Named.Keys, name => Assert.StartsWith(place.Id + ".", name));
+            var all = place.Named.Values.Concat(Place.Spots).Append(Place.WayOut).ToList();
+            foreach (var (one, two) in all.SelectMany((one, i) => all.Skip(i + 1).Select(two => (one, two))))
+                Assert.True(MathF.Sqrt(MathF.Pow(one.X - two.X, 2) + MathF.Pow(one.Y - two.Y, 2)) > 150f, $"{place.Id}: {one} {two}");
+        }
+
+        Assert.Equal((320f, 450f), Place.Spot("dominion.bakery"));
+        Assert.Throws<ArgumentException>(() => Place.Spot("dominion.nowhere"));
+    }
+
+    [Fact]
     public void Nobody_is_noticed_while_arriving_or_talking()
     {
         // A pad can be used from 80 away.
@@ -84,5 +99,25 @@ public class PlaceTests
         story.Flags.Add("place.court.won");
         Assert.True(place.IsQuiet(story));
         Assert.False(Place.Find("legion").IsQuiet(story));
+    }
+
+    [Fact]
+    public void Errands_happen_in_places_that_exist()
+    {
+        Assert.All(StoryFight.All, fight => Assert.NotNull(Place.Find(fight.Place)));
+        Assert.Equal(StoryFight.All.Count, StoryFight.All.Select(fight => fight.Id).Distinct().Count());
+        Assert.Equal(Walk.All.Count, Walk.All.Select(walk => walk.Id).Distinct().Count());
+        foreach (var walk in Walk.All)
+        {
+            Place.Spot(walk.From);
+            Place.Spot(walk.To);
+            Assert.StartsWith(walk.Place + ".", walk.To);
+            var story = new StoryState();
+            Assert.False(walk.IsOn(story));
+            story.Flags.Add(walk.Asked);
+            Assert.True(walk.IsOn(story));
+            story.Flags.Add(walk.Done);
+            Assert.False(walk.IsOn(story));
+        }
     }
 }

@@ -29,10 +29,13 @@ public partial class Boot
         return At(Place.Spots[index]);
     }
 
+    /// <summary>A named point of a place, such as "dominion.bakery".</summary>
+    public Vector2 Spot(string name) => At(Place.Spot(name));
+
     private static Vector2 At((float X, float Y) point) => new(point.X, point.Y);
 
     /// <summary>Somewhere with no fight to start over.</summary>
-    private bool Quiet => _zone == Zone.Town || (_zone == Zone.Place && _place.IsQuiet(Story));
+    private bool Quiet => _zone == Zone.Town || (_zone == Zone.Place && _fight is null && _place.IsQuiet(Story));
 
     private void BuildPlace()
     {
@@ -45,6 +48,7 @@ public partial class Boot
     {
         ClearProjectiles();
         _outcome.Visible = false;
+        _fight = null;
         PlaceEnemy();
         ApplyBuild();
         _notice = "It is quiet here now.";
@@ -71,7 +75,7 @@ public partial class Boot
 
     private Vector2[] Lamps() => PlaceId switch
     {
-        "dominion" => new Vector2[] { new(620, 960), new(1300, 960), new(400, 420), new(1520, 420), new(960, 230) },
+        "dominion" => new Vector2[] { new(620, 960), new(1720, 1020), new(400, 420), new(1520, 420), new(960, 230) },
         "legion" => new Vector2[] { new(960, 640), new(260, 900) },
         "court" => new Vector2[] { new(420, 440), new(1500, 440) },
         "freebound" => new Vector2[] { new(300, 370), new(660, 330), new(1260, 330), new(1620, 370) },
