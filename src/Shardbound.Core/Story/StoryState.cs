@@ -1,7 +1,7 @@
 namespace Shardbound.Core.Story;
 
 /// <summary>What the game needs to do to the party after a reply.</summary>
-public enum PartyChange { None, Depart, Reunite }
+public enum PartyChange { None, Depart, Reunite, Recruit, PlayMira, PlayCael }
 
 /// <summary>Everything the story remembers. One companion is "the partner" at a time, named by its ID.</summary>
 public sealed class StoryState
@@ -19,7 +19,7 @@ public sealed class StoryState
         return relationship;
     }
 
-    /// <param name="Origin">"a" or "b": which provisional origin the protagonist comes from.</param>
+    /// <param name="Origin">"a" for Mira of the Covenant, "b" for Cael of the Dominion.</param>
     public sealed record Context(string Origin, StableId Companion, bool HasPartner);
 
     /// <summary>Flags starting with "bond." are remembered separately for each companion.</summary>
@@ -37,7 +37,7 @@ public sealed class StoryState
             ConditionKind.NotFlag => !Flags.Contains(Key(condition.Arg, context)),
             ConditionKind.HasPartner => context.HasPartner,
             ConditionKind.Solo => !context.HasPartner,
-            ConditionKind.Origin => context.Origin == condition.Arg,
+            ConditionKind.CanRecruit => !context.HasPartner && bond.Former is null,
             ConditionKind.CanCommit => context.HasPartner && bond.CanCommit,
             ConditionKind.Committed => bond.Committed,
             ConditionKind.NotCommitted => !bond.Committed,
@@ -95,6 +95,12 @@ public sealed class StoryState
                     break;
                 case EffectKind.Reunite when bond.CanReunite:
                     change = PartyChange.Reunite;
+                    break;
+                case EffectKind.Recruit when !context.HasPartner && bond.Former is null:
+                    change = PartyChange.Recruit;
+                    break;
+                case EffectKind.PlayAs:
+                    change = effect.Arg == "a" ? PartyChange.PlayMira : PartyChange.PlayCael;
                     break;
             }
         }

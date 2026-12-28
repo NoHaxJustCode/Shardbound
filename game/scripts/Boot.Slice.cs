@@ -143,7 +143,7 @@ public partial class Boot
                 Loadout.Materials.AddRune(StableId.Parse("enchant.spellweaver"));
                 _notice = "You found the Hollow Bell and a Spellweaver rune." +
                     (Story.Knowledge.Knows(StoryState.Player, PrototypeStory.Record)
-                        ? " Its inscription matches the dated record. (placeholder lore)"
+                        ? " The date cast into it is the date on the dispatch."
                         : "");
             }
         }
