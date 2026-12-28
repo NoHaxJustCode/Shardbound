@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Content;
@@ -100,7 +101,9 @@ public partial class Boot : Node2D
         SetUpWorld();
         NewRun(Kit.Lancer, withPartner: false);
         // Only the real game saves; test scripts add this scene by hand and turn saving on if they mean to.
-        if (GetTree().CurrentScene == this)
+        if (OS.GetCmdlineUserArgs().Contains("--benchmark"))
+            StartBenchmark();
+        else if (GetTree().CurrentScene == this)
         {
             EnableSettings(ProjectSettings.GlobalizePath("user://settings.json"));
             EnableSaves(ProjectSettings.GlobalizePath("user://save.json"));
@@ -220,6 +223,9 @@ public partial class Boot : Node2D
 
     public override void _Process(double delta)
     {
+        if (_benchmarking)
+            TickBenchmark();
+
         var active = ControllingPartner ? _partner : _player;
         var party = HasPartner ? $"with {Companion.Name}" : "solo";
         var swap = !HasPartner ? ""
