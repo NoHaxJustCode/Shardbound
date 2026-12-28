@@ -5,7 +5,7 @@ public enum Rarity { Common, Uncommon, Rare, Epic, Legendary, Mythic }
 public enum ItemKind { Weapon, Armor, Accessory, Artifact }
 
 /// <summary>What makes an inscription fire.</summary>
-public enum Trigger { BasicHit, SkillHit, Kill, Dodge }
+public enum Trigger { BasicHit, SkillHit, Dodge }
 
 /// <summary>What a fired inscription does.</summary>
 public enum EffectKind { BonusDamage, Resource, Heal, CooldownRefund, AlternatingDamage }

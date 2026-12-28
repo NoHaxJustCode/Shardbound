@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RATES = [(30, 60), (60, 60), (144, 60), (60, 30), (60, 120)]
 # Script name and its number of checks. Update the number together with the script, so that a skipped or
 # lost check fails the run.
-SUITES = [("movement_smoke", 34), ("combat_smoke", 9), ("arena_smoke", 22), ("party_smoke", 24), ("gear_smoke", 15)]
+SUITES = [("movement_smoke", 34), ("combat_smoke", 9), ("arena_smoke", 22), ("party_smoke", 24), ("gear_smoke", 18)]
 LOGS = ROOT / "build" / "engine-smoke"
 ERROR_LINE = re.compile(r"^\s*(SCRIPT ERROR|USER SCRIPT ERROR|USER ERROR|ERROR|Parse Error|handle_crash)\b")
 

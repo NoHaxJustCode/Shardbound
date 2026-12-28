@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Text;
 using Godot;
+using Shardbound.Core;
 using Shardbound.Core.Content;
 using Shardbound.Core.Items;
 using Shardbound.Core.Party;
@@ -18,7 +19,8 @@ public partial class GearPanel : CanvasLayer
     private readonly Boot _boot;
     private Label _label = null!;
     private int _item;
-    private int _rune;
+    private StableId? _runeId;
+    private int? _discarding;
     private int _character;
     private bool _ward;
     private bool _changed;
@@ -39,8 +41,8 @@ public partial class GearPanel : CanvasLayer
         var back = new ColorRect { Color = new Color(0.05f, 0.06f, 0.09f, 0.95f) };
         back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(back);
-        _label = new Label { Position = new Vector2(40, 30) };
-        _label.AddThemeFontSizeOverride("font_size", 18);
+        _label = new Label { Position = new Vector2(40, 16) };
+        _label.AddThemeFontSizeOverride("font_size", 16);
         AddChild(_label);
         Visible = false;
     }
@@ -54,13 +56,28 @@ public partial class GearPanel : CanvasLayer
     private ItemInstance? Selected =>
         Loadout.Inventory.Items.Count == 0 ? null : Loadout.Inventory.Items[_item % Loadout.Inventory.Items.Count];
 
+    private const int ItemsShown = 5;
+
     private EnchantDef? Rune
     {
         get
         {
             var held = Loadout.Materials.Held.ToList();
-            return held.Count == 0 ? null : Content.Enchant(held[_rune % held.Count]);
+            if (held.Count == 0)
+                return null;
+
+            // Stays on the rune the player picked, and moves on only when that one is used up.
+            if (_runeId is not { } chosen || !held.Contains(chosen))
+                _runeId = held[0];
+            return Content.Enchant(_runeId.Value);
         }
+    }
+
+    private void NextRune()
+    {
+        var held = Loadout.Materials.Held.ToList();
+        if (held.Count > 0)
+            _runeId = held[(held.IndexOf(Rune!.Id) + 1) % held.Count];
     }
 
     public override void _Input(InputEvent @event)
@@ -91,6 +108,9 @@ public partial class GearPanel : CanvasLayer
     private void Handle(Key key)
     {
         var count = Math.Max(1, Loadout.Inventory.Items.Count);
+        // A discard is confirmed only by pressing X twice in a row.
+        if (key != Key.X)
+            _discarding = null;
         switch (key)
         {
             case Key.I or Key.Escape:
@@ -106,12 +126,13 @@ public partial class GearPanel : CanvasLayer
                 _character++;
                 break;
             case Key.R:
-                _rune++;
+                NextRune();
                 break;
             case Key.P:
-                _ward = !_ward;
+                _ward = !_ward && Loadout.Materials.Wards > 0;
+                _message = _ward || Loadout.Materials.Wards > 0 ? "" : "You have no ward.";
                 break;
-            case Key.E or Key.F or Key.Key1 or Key.Key2 or Key.Key0:
+            case Key.E or Key.X or Key.F or Key.Key1 or Key.Key2 or Key.Key0:
                 if (!_boot.CanChangeBuild)
                     _message = "Finish or restart the fight before changing your build.";
                 else
@@ -127,6 +148,9 @@ public partial class GearPanel : CanvasLayer
             case Key.E when Selected is { } item:
                 ToggleEquip(item);
                 break;
+            case Key.X when Selected is { } item:
+                Discard(item);
+                break;
             case Key.F when Selected is { } item && Rune is { } rune:
                 var result = Inscribing.Apply(
                     Content, Loadout.Inventory, Loadout.Materials, item.Id, rune.Id, _ward, _boot.Roll());
@@ -141,6 +165,7 @@ public partial class GearPanel : CanvasLayer
                     _ => "Nothing happened.",
                 };
                 _changed |= result == InscribeResult.Success;
+                _ward &= Loadout.Materials.Wards > 0;
                 break;
             case Key.F:
                 _message = "You need an item and a rune.";
@@ -152,9 +177,10 @@ public partial class GearPanel : CanvasLayer
                 _changed |= spent;
                 break;
             case Key.Key0:
+                var before = Loadout.Journey.PointsLeft(Character.Id);
                 Loadout.Journey.Refund(Character.Id);
                 _message = $"{Character.Name}'s points are back.";
-                _changed = true;
+                _changed |= Loadout.Journey.PointsLeft(Character.Id) != before;
                 break;
         }
     }
@@ -176,6 +202,26 @@ public partial class GearPanel : CanvasLayer
 
         _message = result == GearResult.Ok ? "" : result == GearResult.BagFull ? "The bag is full." : "Not possible.";
         _changed |= result == GearResult.Ok;
+    }
+
+    private void Discard(ItemInstance item)
+    {
+        if (Loadout.Inventory.Owner(item.Id) is not null)
+        {
+            _message = "Remove it first, then discard.";
+        }
+        else if (_discarding != item.Id)
+        {
+            _discarding = item.Id;
+            _message = $"Press X again to throw away {item.Def.Name} for good.";
+        }
+        else
+        {
+            Loadout.Inventory.Discard(item.Id);
+            _discarding = null;
+            _item = Math.Max(0, Math.Min(_item, Loadout.Inventory.Items.Count - 1));
+            _message = $"{item.Def.Name} is gone.";
+        }
     }
 
     private void Close()
@@ -205,22 +251,6 @@ public partial class GearPanel : CanvasLayer
             text.AppendLine($"  {slot}: {inventory.At(Character.Id, slot)?.Def.Name ?? "-"}");
 
         text.AppendLine();
-        text.AppendLine("Items   (Up/Down picks, E equips or removes)");
-        if (inventory.Items.Count == 0)
-            text.AppendLine("  Nothing yet. Win a fight.");
-        foreach (var item in inventory.Items)
-        {
-            var owner = inventory.Owner(item.Id) is { } place
-                ? $"  [{_boot.Members.First(k => k.Id == place.Character).Name}]"
-                : "";
-            var bonus = (item.Def.Health > 0 ? $" +{item.Def.Health:0} health" : "")
-                + (item.Def.Damage > 0 ? $" +{item.Def.Damage:0} damage" : "");
-            var marks = string.Join(", ", item.Inscriptions.Select(id => Content.Enchant(id).Name));
-            text.AppendLine($"{(item == Selected ? "> " : "  ")}{item.Def.Name} ({item.Def.Rarity}){bonus}" +
-                $"  room {Inscribing.FreeCapacity(Content, item)}/{item.Def.Capacity} {marks}{owner}");
-        }
-
-        text.AppendLine();
         if (Rune is { } rune)
         {
             text.AppendLine($"Rune   (R switches): {rune.Name} ({rune.Rarity}) x{Loadout.Materials.Runes(rune.Id)}" +
@@ -237,8 +267,25 @@ public partial class GearPanel : CanvasLayer
             text.AppendLine("No runes yet.");
         }
 
+        text.AppendLine(_message);
+        var selected = inventory.Items.Count == 0 ? 0 : _item % inventory.Items.Count;
         text.AppendLine();
-        text.Append(_message);
+        text.AppendLine($"Items {(inventory.Items.Count == 0 ? 0 : selected + 1)}/{inventory.Items.Count}   (Up/Down picks, E equips or removes, X discards)");
+        if (inventory.Items.Count == 0)
+            text.AppendLine("  Nothing yet. Win a fight.");
+        var first = Math.Clamp(selected - ItemsShown / 2, 0, Math.Max(0, inventory.Items.Count - ItemsShown));
+        foreach (var item in inventory.Items.Skip(first).Take(ItemsShown))
+        {
+            var owner = inventory.Owner(item.Id) is { } place
+                ? $"  [{_boot.Members.First(k => k.Id == place.Character).Name}]"
+                : "";
+            var bonus = (item.Def.Health > 0 ? $" +{item.Def.Health:0} health" : "")
+                + (item.Def.Damage > 0 ? $" +{item.Def.Damage:0} damage" : "");
+            var marks = string.Join(", ", item.Inscriptions.Select(id => Content.Enchant(id).Name));
+            text.AppendLine($"{(item == Selected ? "> " : "  ")}{item.Def.Name} ({item.Def.Rarity}){bonus}" +
+                $"  room {Inscribing.FreeCapacity(Content, item)}/{item.Def.Capacity} {marks}{owner}");
+        }
+
         _label.Text = text.ToString();
     }
 

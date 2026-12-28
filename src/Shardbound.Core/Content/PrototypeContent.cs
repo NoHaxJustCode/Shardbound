@@ -26,7 +26,7 @@ public static class PrototypeContent
             new(Id("enchant.fractured_second"), "Fractured Second", Rarity.Rare, 2, 0.6, Trigger.BasicHit, EffectKind.BonusDamage, 10f, Every: 3),
             new(Id("enchant.spellweaver"), "Spellweaver", Rarity.Epic, 2, 0.5, Trigger.SkillHit, EffectKind.AlternatingDamage, 12f),
             new(Id("enchant.deep_well"), "Deep Well", Rarity.Common, 1, 0.8, Trigger.SkillHit, EffectKind.Resource, 15f),
-            new(Id("enchant.second_wind"), "Second Wind", Rarity.Uncommon, 1, 0.7, Trigger.Kill, EffectKind.Heal, 25f),
+            new(Id("enchant.second_wind"), "Second Wind", Rarity.Uncommon, 1, 0.7, Trigger.SkillHit, EffectKind.Heal, 12f, Every: 2),
             new(Id("enchant.borrowed_time"), "Borrowed Time", Rarity.Rare, 2, 0.6, Trigger.Dodge, EffectKind.CooldownRefund, 1f),
         };
         LootTable[] tables =

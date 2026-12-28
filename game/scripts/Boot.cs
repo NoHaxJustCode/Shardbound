@@ -93,7 +93,7 @@ public partial class Boot : Node2D
         GD.Print($"Shardbound booted with {_party.Protagonist}");
     }
 
-    /// <summary>A different protagonist is a different run: the identity never changes within one.</summary>
+    /// <summary>Picks the other protagonist and restarts. What was earned is kept, as this is only a test key.</summary>
     public void ChooseHero(bool blade)
     {
         NewRun(blade ? Kit.Blade : Kit.Lancer, HasPartner);

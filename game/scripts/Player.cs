@@ -320,18 +320,10 @@ public partial class Player : CharacterBody2D
         }
     }
 
-    private void OnSkillHit(Vitals target)
-    {
-        var alive = !target.IsDead;
-        Fire(Trigger.SkillHit, target);
-        // The skill itself, or the inscription it set off, may have been the killing blow.
-        if (!alive || target.IsDead)
-            Fire(Trigger.Kill, target);
-    }
+    private void OnSkillHit(Vitals target) => Fire(Trigger.SkillHit, target);
 
     private void Fire(Trigger trigger, Vitals? target)
     {
-        var wasDead = target?.IsDead ?? true;
         foreach (var name in _procs.Fire(trigger, _vitals.Actor, target?.Actor, Kit.Skill.Id))
         {
             GD.Print($"inscription: {name}");
@@ -339,8 +331,6 @@ public partial class Player : CharacterBody2D
         }
 
         target?.QueueRedraw();
-        if (!wasDead && target!.IsDead && trigger != Trigger.Kill && trigger != Trigger.SkillHit)
-            Fire(Trigger.Kill, target);
     }
 
     /// <summary>Inscriptions that have fired this fight. Read by the tests.</summary>
@@ -392,8 +382,6 @@ public partial class Player : CharacterBody2D
         CombatRules.Gain(_vitals.Actor, Kit.ResourcePerBasicHit);
         target.ShowHit(hit);
         Fire(Trigger.BasicHit, target);
-        if (hit.Killed)
-            Fire(Trigger.Kill, target);
         _tracer.Points = new[] { GlobalPosition, target.GlobalPosition };
         _tracer.Visible = true;
         _tracerTime = 0.08f;

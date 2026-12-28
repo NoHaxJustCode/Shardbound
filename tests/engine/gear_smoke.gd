@@ -92,6 +92,25 @@ func _run() -> void:
 	await wait(0.1)
 	check("removing gear and refunding restore the base stats", hero.MaxHealthNow == 100.0, "max %.0f" % hero.MaxHealthNow)
 
+	n.SetSeed(3)
+	await fresh()
+	for i in 14:
+		n.GrantTestReward()
+	await press(KEY_I)
+	for i in 9:
+		await press(KEY_DOWN)
+	var label: Label
+	for child in n.get_children():
+		if child is CanvasLayer and child.name != "Hud":
+			label = child.get_child(1)
+	var bottom := label.position.y + label.get_minimum_size().y
+	check("a full list still fits the screen with the odds showing", bottom <= 720.0 and gear().contains("Chance 80") and gear().contains("> Patched Coat") and gear().contains("10/14"), "bottom %.0f" % bottom)
+	await press(KEY_X)
+	check("one press does not discard", n.ItemCount == 14 and gear().contains("Press X again"))
+	await press(KEY_X)
+	check("a second press does", n.ItemCount == 13)
+	await press(KEY_I)
+
 	n.SetSeed(5)
 	await press(KEY_F3)
 	await wait(0.2)

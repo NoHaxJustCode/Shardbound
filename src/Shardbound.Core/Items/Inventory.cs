@@ -4,7 +4,7 @@ namespace Shardbound.Core.Items;
 
 public enum GearSlot { Weapon, Armor, AccessoryA, AccessoryB, Artifact }
 
-public enum GearResult { Ok, UnknownItem, WrongSlot, BagFull, NotEquipped }
+public enum GearResult { Ok, UnknownItem, WrongSlot, BagFull, NotEquipped, Equipped }
 
 /// <summary>One piece of gear that somebody owns.</summary>
 public sealed class ItemInstance
@@ -101,6 +101,18 @@ public sealed class Inventory
             return GearResult.BagFull;
 
         _equipped.Remove(id);
+        return GearResult.Ok;
+    }
+
+    /// <summary>Throws an unworn item away for good.</summary>
+    public GearResult Discard(int id)
+    {
+        if (Find(id) is not { } item)
+            return GearResult.UnknownItem;
+        if (_equipped.ContainsKey(id))
+            return GearResult.Equipped;
+
+        _items.Remove(item);
         return GearResult.Ok;
     }
 

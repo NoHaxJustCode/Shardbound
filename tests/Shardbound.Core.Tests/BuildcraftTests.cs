@@ -21,7 +21,7 @@ public class BuildcraftTests
     {
         var item = new ItemDef(Id("item.a"), "A", ItemKind.Weapon, Rarity.Common, 1);
         var table = new LootTable(Id("loot.a"), new[] { new LootEntry(Id("item.missing"), 0) });
-        var bad = new EnchantDef(Id("enchant.a"), "E", Rarity.Common, 0, 1.5f, Trigger.Kill, EffectKind.Heal, 1f);
+        var bad = new EnchantDef(Id("enchant.a"), "E", Rarity.Common, 0, 1.5, Trigger.Dodge, EffectKind.Heal, 1f);
 
         var errors = string.Join('\n', ContentRegistry.Validate(new[] { item, item }, new[] { bad }, new[] { table }));
 
@@ -81,6 +81,20 @@ public class BuildcraftTests
         Assert.NotNull(bag.Add(Id("item.weapon.worn_edge")));
         Assert.Equal(GearResult.BagFull, bag.Unequip(second.Id));
         Assert.Equal((B, GearSlot.Weapon), bag.Owner(second.Id));
+    }
+
+    [Fact]
+    public void Only_bagged_items_can_be_discarded()
+    {
+        var bag = new Inventory(Content, capacity: 1);
+        var item = bag.Add(Id("item.weapon.worn_edge"))!;
+        bag.Equip(item.Id, A, GearSlot.Weapon);
+
+        Assert.Equal(GearResult.Equipped, bag.Discard(item.Id));
+        bag.Unequip(item.Id);
+        Assert.Equal(GearResult.Ok, bag.Discard(item.Id));
+        Assert.Equal(GearResult.UnknownItem, bag.Discard(item.Id));
+        Assert.NotNull(bag.Add(Id("item.weapon.worn_edge")));
     }
 
     [Theory]
@@ -193,11 +207,11 @@ public class BuildcraftTests
         var self = Fighter();
         var skill = new ActionDef(Id("ability.x"), 0f, 0f, 3f);
 
+        CombatRules.ApplyHit(self, 10f);
         procs.Fire(Trigger.SkillHit, self, null, skill.Id);
         Assert.Equal(15f, self.Resource!.Current);
-
-        CombatRules.ApplyHit(self, 10f);
-        procs.Fire(Trigger.Kill, self, null, skill.Id);
+        Assert.Equal(90f, self.Health);
+        procs.Fire(Trigger.SkillHit, self, null, skill.Id);
         Assert.Equal(100f, self.Health);
 
         CombatRules.Use(self, skill);
@@ -205,7 +219,7 @@ public class BuildcraftTests
         Assert.Equal(2f, self.CooldownRemaining(skill.Id), 3);
 
         CombatRules.ApplyHit(self, 500f);
-        Assert.Empty(procs.Fire(Trigger.Kill, self, null, skill.Id));
+        Assert.Empty(procs.Fire(Trigger.SkillHit, self, null, skill.Id));
         Assert.True(self.IsDead);
     }
 }

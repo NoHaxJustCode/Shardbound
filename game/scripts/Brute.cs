@@ -55,6 +55,8 @@ public partial class Brute : Node2D
         SlamRadius = miniboss ? 110f : 70f;
         Scale = miniboss ? new Vector2(1.5f, 1.5f) : Vector2.One;
         _vitals.MaxHealth = miniboss ? MinibossHealth : NormalHealth;
+        // Clicks and hits use this, so it has to grow with the drawing.
+        _vitals.Radius = miniboss ? 33f : 22f;
         _vitals.ResetActor();
         ResetBrain();
     }
