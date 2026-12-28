@@ -56,13 +56,14 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 
 ## Unfinished team work
 
-The character art, world art and cutscene work stopped on a usage limit before reporting. Only what is listed here reached the repository: the two art branches below, and **nothing for the voiced cutscenes**. The script to build them from is [story/first-day.md](story/first-day.md).
+Character art: a new Lancer (Mira) on a licensed base body is in [tools/art3d/heroes](../tools/art3d/heroes/README.md), with pictures, sources, what the owner rejected, known faults and next steps. It is unfinished, its look is not approved, and it is not exported for Unreal yet.
+
+World art: draft 3D models and a town-corner render are in [art3d](../art3d/README.md). The cutscene work stopped on a usage limit before reporting. Voice options and the cutscene plan are in [design/cutscenes-and-voices.md](design/cutscenes-and-voices.md): **no cutscene code exists yet**, and the owner has not picked a voice. The script to build from is [story/first-day.md](story/first-day.md).
 
 ## Unmerged branches
 
 | Branch | Holds | Note |
 |---|---|---|
-| `claude/project-thread-964k3t` | New hero model source, `tools/art3d/heroes/` | Work in progress; look not approved |
 | on `main` | World models and source, `art3d/` (read `art3d/README.md`) and `tools/art3d/world/` | Draft; look not approved, not tested in Unreal |
 | `claude/project-thread-x8fk7g` | Three side stories (its story documents are already on `main`) | Unit tests passed; engine checks not run to the end. Paused |
 | `claude/project-thread-ant2od` | Rejected vector art | Do not merge |
