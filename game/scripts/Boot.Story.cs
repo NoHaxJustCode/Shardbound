@@ -13,7 +13,8 @@ public partial class Boot
     private const string FindTamsin = "Take the gateway to town and find Tamsin, the records keeper.";
 
     private bool _telling;
-    private bool _openingShown;
+    /// <summary>The game whose opening has been shown. A new game has a new story, so it gets its own.</summary>
+    private StoryState? _openingShownFor;
     private float _sinceVictory;
 
     private PrototypeStory.Telling Telling => PrototypeStory.For(StoryContext.Origin);
@@ -69,7 +70,7 @@ public partial class Boot
     /// </summary>
     private void TellOpening()
     {
-        if (_openingShown)
+        if (_openingShownFor == Story)
         {
             // It has just been closed. Quitting halfway through plays it again next time.
             Story.Flags.Add(PrototypeStory.Begun);
@@ -90,7 +91,7 @@ public partial class Boot
 
         const string task = "The guardian is awake. Stop it.";
         _notice = _notice.Length == 0 ? task : $"{_notice}\n{task}";
-        _openingShown = true;
+        _openingShownFor = Story;
         _dialogue.Open(Telling.Opening);
     }
 }
