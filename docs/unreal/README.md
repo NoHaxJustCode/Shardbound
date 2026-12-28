@@ -94,3 +94,14 @@ What changes from the Godot rules, which assumed clicking:
 - The wilderness generator (`World/Wilderness.cs`) is a 2D grid. Keep the idea (seeded camps and lair), not
   the layout.
 - Not needed: the 2D movement helpers and the save code.
+
+## Where the Godot game stopped (2026-12-28)
+
+- **Works on `main`:** story playable as Mira or Cael, four abilities each, risky inscriptions, wild packs with
+  four lesser enemy kinds, six story places including the Doorkeeper, side-story hooks, saves. Last run before
+  the last merge: 175 unit tests, 90 of 90 engine checks and the full automated playthrough passed.
+- **Unfinished:** balance (never tuned by a human), a level curve for 10 hours, combat effects. Windows and
+  feel were not checked for the latest work. Avinash's playtest verdict was strongly negative: flat world,
+  no attachment.
+- **Next:** create the Unreal project; rebuild WASD movement, mouse aim and one fight; build the town in
+  [town.md](town.md) as one great first 15 minutes before adding regions.
