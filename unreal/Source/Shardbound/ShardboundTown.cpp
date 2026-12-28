@@ -1,8 +1,13 @@
 #include "ShardboundTown.h"
 
+#include "Animation/AnimSequence.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Components/BoxComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/PointLight.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
@@ -70,6 +75,8 @@ void AShardboundTown::BeginPlay()
 	Place(TEXT("SM_Lamp"), FVector(750.0, -550.0, 0.0), 180.f);
 	Lamp(FVector(705.0, -550.0, 235.0), 800.f);
 
+	Guardian(FVector(1650.0, 500.0, 0.0), 180.f);
+
 	// Light by the hearth, so that the ground floor can be seen.
 	Lamp(HouseAt + FVector(0.0, 0.0, 220.0), 500.f);
 }
@@ -91,6 +98,34 @@ void AShardboundTown::Place(const TCHAR* Name, const FVector& At, float Yaw)
 	{
 		Actor->SetActorEnableCollision(false);
 	}
+}
+
+void AShardboundTown::Guardian(const FVector& At, float Yaw)
+{
+	const FString Home = TEXT("/Game/Shardbound/Characters/Guardian/");
+	USkeletalMesh* Mesh = LoadObject<USkeletalMesh>(nullptr, *(Home + TEXT("SK_Guardian.SK_Guardian")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Mesh)
+	{
+		return;
+	}
+	ASkeletalMeshActor* Stone = GetWorld()->SpawnActor<ASkeletalMeshActor>(At, FRotator(0.f, Yaw, 0.f));
+	Stone->GetSkeletalMeshComponent()->SetSkeletalMesh(Mesh);
+	if (UAnimSequence* Idle = LoadObject<UAnimSequence>(nullptr, *(Home + TEXT("Animations/A_Guardian_Idle.A_Guardian_Idle"))))
+	{
+		Stone->GetSkeletalMeshComponent()->PlayAnimation(Idle, true);
+		// The guardian was exported in metres. Its mesh keeps the factor of 100 on the root bone,
+		// but the imported clip does not, so give it back while the clip plays.
+		Stone->SetActorScale3D(FVector(100.0));
+	}
+
+	// Its body is solid. It does not fight yet.
+	UBoxComponent* Solid = NewObject<UBoxComponent>(Stone);
+	Solid->SetBoxExtent(FVector(80.f, 100.f, 170.f));
+	Solid->SetCollisionProfileName(TEXT("BlockAll"));
+	Solid->SetupAttachment(Stone->GetRootComponent());
+	Solid->SetAbsolute(true, true, true);
+	Solid->RegisterComponent();
+	Solid->SetWorldLocationAndRotation(At + FVector(0.f, 0.f, 170.f), FRotator(0.f, Yaw, 0.f));
 }
 
 void AShardboundTown::Lamp(const FVector& At, float Lumens)

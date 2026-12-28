@@ -15,14 +15,17 @@ Double-click `unreal/Play.cmd`: it builds if needed and opens the game. Close th
 The camera is third-person over the right shoulder. The mouse turns the view and the centre crosshair aims, WASD moves relative to the camera, left click attacks (a short line), Q E R F use abilities (a coloured sphere), Space dodges, Escape frees the mouse. In the console, `Rebind Dodge LeftShift` remaps a key and saves it. All shapes, effects and numbers are placeholders.
 
 ## Town corner
-`art-source/environment/town` is imported by `unreal/Scripts/import_town.py` (Play.cmd runs it when the assets are missing) into `unreal/Content`, which is not committed until Git LFS is decided. To re-import after the source changes, delete `unreal/Content/Shardbound/Environment/Town`. Play.cmd does not notice that the source changed. The game places the meshes from `ShardboundTown.cpp`; without them it shows a pillar yard. The house can be walked into, and the camera pulls in at walls. The guardian is not imported yet. Materials are plain: no toon or outline shader.
+`art-source/environment/town` is imported by `unreal/Scripts/import_town.py` (Play.cmd runs it when the assets are missing) into `unreal/Content`, which is not committed until Git LFS is decided. To re-import after the source changes, delete `unreal/Content/Shardbound/Environment/Town`. Play.cmd does not notice that the source changed. The game places the meshes from `ShardboundTown.cpp`; without them it shows a pillar yard. The house can be walked into, and the camera pulls in at walls. Materials are plain: no toon or outline shader.
+
+## Characters
+`unreal/Scripts/import_characters.py` imports the Lancer (`art-source/characters/mira`, with idle, walk, run, thrust and a spear on `weapon_r`) and the stone guardian (idle only, solid, does not fight). Play.cmd runs it when either is missing; to re-import, delete `unreal/Content/Shardbound/Characters`. The materials are placeholders: the owner asked for a hand-drawn look and the style is being chosen, so do not build on the current surfaces. Skeletons, clips, scale and camera are meant to carry over. The guardian was exported in metres and its imported clip loses the root bone scale of 100, so the game scales its actor by 100; export new models in centimetres.
 
 ## Self-test
-Run the editor with `<uproject> -game -windowed -SmokeTest -log=smoke.log`. It presses the bound keys and moves the mouse, checks movement, mouse look, dodge and the four abilities, saves a screenshot, and quits. Look for `SMOKE DONE: 0 failures` in `unreal/Saved/Logs/smoke.log`. Leave the mouse alone while it runs. With the town imported it also walks through the house door and into the house wall. It does not check that the attack does anything.
+Run the editor with `<uproject> -game -windowed -SmokeTest -log=smoke.log`. It presses the bound keys and moves the mouse, checks movement, mouse look, dodge and the four abilities, saves a screenshot, and quits. Look for `SMOKE DONE: 0 failures` in `unreal/Saved/Logs/smoke.log`. Leave the mouse alone while it runs. With the town imported it also walks through the house door and into the house wall. It also checks that the Lancer idles, runs and thrusts, and saves screenshots of her and the guardian; look at those, because the checks do not see the guardian.
 
 ## Next steps
 1. The owner plays it and says how movement and the camera feel.
-2. Bring in the guardian and the Lancer (see [delivery rules](unreal-delivery.md)); decide on Git LFS with the owner before the first binary asset.
+2. Redo the art in the hand-drawn style once it is chosen (see [delivery rules](unreal-delivery.md)); decide on Git LFS with the owner before the first binary asset.
 3. Try Epic's experimental MCP support (**Unreal MCP** and **Editor Toolset** plugins, localhost only, no authentication). Not tried.
 4. Port the combat rules from `src/Shardbound.Core` with tests.
 5. The owner's requests from playtesting: a much fuller world, enterable houses, voiced cutscenes, new animations, real ability effects, and a story that builds attachment.

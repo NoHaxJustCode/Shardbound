@@ -1,9 +1,12 @@
 #include "ShardboundCharacter.h"
 
+#include "Animation/AnimSequence.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DrawDebugHelpers.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -18,7 +21,7 @@ AShardboundCharacter::AShardboundCharacter()
 	bUseControllerRotationYaw = true;
 	UCharacterMovementComponent* Movement = GetCharacterMovement();
 	Movement->bOrientRotationToMovement = false;
-	Movement->MaxWalkSpeed = 550.f;
+	Movement->MaxWalkSpeed = 450.f;
 	Movement->MaxAcceleration = 4000.f;
 	Movement->BrakingDecelerationWalking = 4000.f;
 
@@ -53,9 +56,94 @@ AShardboundCharacter::AShardboundCharacter()
 	Nose->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
+void AShardboundCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	const FString Home = TEXT("/Game/Shardbound/Characters/Mira/");
+	USkeletalMesh* Mira = LoadObject<USkeletalMesh>(nullptr, *(Home + TEXT("SK_Mira.SK_Mira")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Mira)
+	{
+		return;
+	}
+	auto Clip = [&Home](const TCHAR* Name)
+	{
+		return LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%sAnimations/%s.%s"), *Home, Name, Name));
+	};
+	Idle = Clip(TEXT("A_Mira_Idle"));
+	Walk = Clip(TEXT("A_Mira_Walk"));
+	Run = Clip(TEXT("A_Mira_Run"));
+	Lance = Clip(TEXT("A_Mira_Lance_Attack"));
+
+	// Her pivot is between her feet, at the bottom of the capsule.
+	GetMesh()->SetSkeletalMesh(Mira);
+	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -90.f));
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Body->SetVisibility(false);
+	Nose->SetVisibility(false);
+
+	if (UStaticMesh* Spear = LoadObject<UStaticMesh>(nullptr, *(Home + TEXT("SM_Mira_Spear.SM_Mira_Spear"))))
+	{
+		UStaticMeshComponent* Held = NewObject<UStaticMeshComponent>(this);
+		Held->SetStaticMesh(Spear);
+		Held->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Held->SetupAttachment(GetMesh(), TEXT("weapon_r"));
+		Held->RegisterComponent();
+	}
+	Play(Idle, true, 1.f);
+}
+
+void AShardboundCharacter::Animate(float DeltaTime)
+{
+	if (!Idle)
+	{
+		return;
+	}
+	LanceLeft -= DeltaTime;
+	if (LanceLeft > 0.f)
+	{
+		return;
+	}
+
+	// The speeds the walk and run were made for, so that her feet do not slide much.
+	constexpr float WalkPace = 126.f;
+	constexpr float RunPace = 406.f;
+	const FVector Flat(GetVelocity().X, GetVelocity().Y, 0.0);
+	const float Speed = Flat.Size();
+	// Backing away plays the same steps in reverse.
+	const float Way = FVector::DotProduct(Flat, GetActorForwardVector()) < -0.3f * Speed ? -1.f : 1.f;
+	if (Speed < 10.f)
+	{
+		Play(Idle, true, 1.f);
+	}
+	else if (Speed < 220.f)
+	{
+		Play(Walk, true, Way * Speed / WalkPace);
+	}
+	else
+	{
+		Play(Run, true, Way * Speed / RunPace);
+	}
+}
+
+void AShardboundCharacter::Play(UAnimSequence* Animation, bool bLoop, float Rate)
+{
+	if (!Animation)
+	{
+		return;
+	}
+	if (Current != Animation)
+	{
+		Current = Animation;
+		GetMesh()->PlayAnimation(Animation, bLoop);
+	}
+	GetMesh()->SetPlayRate(Rate);
+}
+
 void AShardboundCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	Animate(DeltaTime);
 
 	if (DodgeLeft > 0.f)
 	{
@@ -81,7 +169,18 @@ void AShardboundCharacter::AimAt(const FVector& Point)
 
 void AShardboundCharacter::Attack()
 {
-	// Stands in for the sword swing until the combat rules are ported.
+	if (Lance)
+	{
+		// One thrust at a time.
+		if (LanceLeft <= 0.f)
+		{
+			Current = nullptr;
+			Play(Lance, false, 1.f);
+			LanceLeft = Lance->GetPlayLength();
+		}
+		return;
+	}
+	// Without Mira, a line stands in for the thrust.
 	DrawDebugLine(GetWorld(), GetActorLocation(), GetActorLocation() + Aim * 180.f, FColor::White, false, 0.15f, 0, 8.f);
 }
 

@@ -1,5 +1,10 @@
 #include "ShardboundSmokeTest.h"
 
+#include "Animation/AnimSequence.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
@@ -129,7 +134,7 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 			Player->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
 			Hero->SetActorLocation(Door + FVector(0.0, Step == 14 ? 250.0 : 0.0, 0.0));
 			Send(Forward, true);
-			Wait = 1.2f;
+			Wait = 1.5f;
 		}
 		else if (Step == 13)
 		{
@@ -159,6 +164,69 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		else
 		{
 			FScreenshotRequest::RequestScreenshot(TEXT("behind"), false, false);
+			Wait = 2.f;
+		}
+	}
+	else if (Step >= 19 && Step <= 27 && Hero->Playing())
+	{
+		// Mira: standing, running and thrusting, seen from the player's camera and then from in front.
+		const FKey Forward = Keys->KeyFor(TEXT("MoveForward"));
+		const FString Now = Hero->Playing()->GetName();
+		if (Step == 19)
+		{
+			Player->SetControlRotation(FRotator(-8.f, 14.f, 0.f));
+			Hero->SetActorLocation(FVector(600.0, 250.0, At.Z));
+			Wait = 2.f;
+		}
+		else if (Step == 20)
+		{
+			Check(TEXT("stands idle"), Now == TEXT("A_Mira_Idle"));
+			FScreenshotRequest::RequestScreenshot(TEXT("mira"), false, false);
+			Send(Forward, true);
+			Wait = 0.4f;
+		}
+		else if (Step == 21)
+		{
+			Check(TEXT("runs when moving"), Now == TEXT("A_Mira_Run"));
+			FScreenshotRequest::RequestScreenshot(TEXT("run"), false, false);
+			Send(Forward, false);
+			Wait = 1.f;
+		}
+		else if (Step == 22)
+		{
+			Send(Keys->KeyFor(TEXT("Attack")), true);
+			Wait = 0.45f;
+		}
+		else if (Step == 23)
+		{
+			Send(Keys->KeyFor(TEXT("Attack")), false);
+			Check(TEXT("thrusts on attack"), Now == TEXT("A_Mira_Lance_Attack"));
+			FScreenshotRequest::RequestScreenshot(TEXT("attack"), false, false);
+			Wait = 1.5f;
+		}
+		else if (Step == 24)
+		{
+			const FVector From = At + Hero->GetActorForwardVector() * 260.0 + Hero->GetActorRightVector() * 90.0 + FVector(0.0, 0.0, 40.0);
+			ACameraActor* Front = GetWorld()->SpawnActor<ACameraActor>(From, (At - From).Rotation());
+			Front->GetCameraComponent()->SetConstraintAspectRatio(false);
+			Player->SetViewTarget(Front);
+			Wait = 2.f;
+		}
+		else if (Step == 25)
+		{
+			FScreenshotRequest::RequestScreenshot(TEXT("front"), false, false);
+			Wait = 2.f;
+		}
+		else if (Step == 26)
+		{
+			Player->SetViewTarget(Hero);
+			Player->SetControlRotation(FRotator(0.f, 0.f, 0.f));
+			Hero->SetActorLocation(FVector(1000.0, 420.0, At.Z));
+			Wait = 2.f;
+		}
+		else
+		{
+			FScreenshotRequest::RequestScreenshot(TEXT("guardian"), false, false);
 			Wait = 2.f;
 		}
 	}
