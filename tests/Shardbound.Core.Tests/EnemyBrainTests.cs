@@ -21,6 +21,15 @@ public class EnemyBrainTests
     }
 
     [Fact]
+    public void Being_hurt_starts_the_chase_from_any_distance()
+    {
+        var brain = Brain();
+        brain.Alert();
+        brain.Tick(Step, 1000f, true, true);
+        Assert.Equal(EnemyPhase.Chase, brain.Phase);
+    }
+
+    [Fact]
     public void Warns_for_the_full_windup_then_strikes_once_and_recovers()
     {
         var brain = Brain();

@@ -9,11 +9,12 @@ public enum Team
 /// <summary>A spendable resource such as mana. It refills over time up to its maximum.</summary>
 public sealed class ResourcePool
 {
-    public ResourcePool(float max, float regenPerSecond)
+    public ResourcePool(float max, float regenPerSecond, bool startEmpty = false)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(max);
         ArgumentOutOfRangeException.ThrowIfNegative(regenPerSecond);
-        Max = Current = max;
+        Max = max;
+        Current = startEmpty ? 0f : max;
         RegenPerSecond = regenPerSecond;
     }
 
@@ -23,6 +24,8 @@ public sealed class ResourcePool
 
     internal void Spend(float amount) => Current -= amount;
 
+    internal void Gain(float amount) => Current = MathF.Min(Max, Current + amount);
+
     internal void Regenerate(float seconds) => Current = MathF.Min(Max, Current + RegenPerSecond * seconds);
 }
 
@@ -30,6 +33,27 @@ public sealed class ResourcePool
 public sealed class Actor
 {
     private readonly Dictionary<StableId, float> _cooldowns = new();
+
+    /// <summary>The Resonance mark this actor carries, if any, and how long it has left.</summary>
+    public string? Mark { get; private set; }
+
+    private float _markRemaining;
+    private float _resonanceLockout;
+
+    public bool CanResonate => _resonanceLockout <= 0f;
+
+    internal void SetMark(string mark, float seconds)
+    {
+        Mark = mark;
+        _markRemaining = seconds;
+    }
+
+    internal void ConsumeMark(float lockout)
+    {
+        Mark = null;
+        _markRemaining = 0f;
+        _resonanceLockout = lockout;
+    }
 
     public Actor(StableId id, Team team, float maxHealth, ResourcePool? resource = null)
     {
@@ -59,6 +83,9 @@ public sealed class Actor
             return;
 
         Resource?.Regenerate(seconds);
+        _resonanceLockout = MathF.Max(0f, _resonanceLockout - seconds);
+        if (Mark is not null && (_markRemaining -= seconds) <= 0f)
+            Mark = null;
         foreach (var ability in _cooldowns.Keys.ToArray())
             _cooldowns[ability] = MathF.Max(0f, _cooldowns[ability] - seconds);
     }
