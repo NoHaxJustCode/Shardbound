@@ -356,6 +356,7 @@ public partial class Boot
             case "unwritten":
                 EnterPlace(LastChapters.Place);
                 break;
+            case not null when pad.StartsWith(SidePad):
             case "contact" or "find" or "council":
                 _dialogue.Open(StoryPads().First(p => p.Name == pad).Talk);
                 break;

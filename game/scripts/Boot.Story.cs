@@ -39,7 +39,9 @@ public partial class Boot
         }
     }
 
-    /// <summary>The people and finds of chapters 3 to 6 that are here now.</summary>
+    private const string SidePad = "side:";
+
+    /// <summary>The people and finds of chapters 3 to 6, and of side stories, that are here now.</summary>
     private IEnumerable<(string Name, Vector2 At, string Label, Conversation Talk)> StoryPads()
     {
         var origin = StoryContext.Origin;
@@ -58,6 +60,13 @@ public partial class Boot
             if (LastChapters.IlseNow(Story, origin) is { } ilse)
                 yield return ("find", second, "Ilse", ilse);
             yield break;
+        }
+
+        // Side stories wait for the street to be quiet, as some of their spots are within a sentry's sight.
+        if (Story.Flags.Contains($"place.{PlaceId}.won"))
+        {
+            foreach (var (spot, label, talk) in SideStories.At(Story, PlaceId))
+                yield return (SidePad + spot, Spot(spot), label, talk);
         }
 
         var tale = BrokenStories.Of(PlaceId);

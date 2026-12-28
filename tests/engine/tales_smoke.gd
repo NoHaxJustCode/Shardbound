@@ -45,6 +45,29 @@ func win() -> void:
 		node.get_node("Vitals").Harm(100000.0)
 	await wait(0.3)
 
+# The clock in the Dominion's street, from the offer to its end.
+func side_story() -> void:
+	var clock := "side:dominion.clock"
+	check("side stories stand in the quiet street", n.HasPad(clock) and n.HasPad("side:dominion.bakery") and n.HasPad("side:dominion.claims"))
+	await use(clock)
+	await say("And today")
+	await say("Let me look")
+	await wait(0.1)
+	await use("side:dominion.clockwork")
+	for reply in ["Turn it", "Show it"]:
+		await say(reply)
+	await wait(0.1)
+	await press(KEY_J)
+	check("the journal keeps the next step", text().contains("The Clock That Is Always Wrong: Show Bram"), text())
+	await press(KEY_J)
+	await use(clock)
+	await say("\"I don't know")
+	await say("Hold the ladder")
+	await wait(0.1)
+	await press(KEY_J)
+	check("and says when it is over", text().contains("The Clock That Is Always Wrong: finished"), text())
+	await press(KEY_J)
+
 func open_game() -> void:
 	await load_arena()
 	walls.clear()
@@ -77,6 +100,8 @@ func _run() -> void:
 		check(id + ": nothing is found before the fight", not n.HasPad("find"))
 		await win()
 		await wait(0.1)
+		if id == "dominion":
+			await side_story()
 		await use("find")
 		await walk()
 		await wait(0.1)

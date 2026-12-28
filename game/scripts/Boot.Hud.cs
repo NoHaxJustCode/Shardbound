@@ -143,6 +143,7 @@ public partial class Boot
         "satchel" => "Look at the satchel",
         "envoy" => "Talk to the envoy",
         _ when pad.StartsWith(FindPad) => "Take it",
+        _ when pad.StartsWith(SidePad) => "Look closer",
         "travel" => "Use the travel gate",
         "unwritten" => "Go past the Warden's hall",
         "council" => "Talk to the five factions",

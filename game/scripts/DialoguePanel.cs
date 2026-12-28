@@ -293,6 +293,13 @@ public partial class DialoguePanel : CanvasLayer
         if (known.Any(f => f.Kind == FactKind.Evidence && known.Any(t => t.Kind == FactKind.Testimony && t.Claim == f.Claim && t.Supports == f.Supports)))
             parts.Add("\nThe testimony is backed by proof.");
 
+        var side = SideStories.Journal(story);
+        if (side.Count > 0)
+        {
+            parts.Add("\nSide stories:");
+            parts.AddRange(side.Select(line => $"  {line}"));
+        }
+
         var bond = story.With(_boot.StoryContext.Companion);
         if (bond.Former is { } stance)
             parts.Add($"\nYour former partner left as: {stance}. They are following their own trail.");
