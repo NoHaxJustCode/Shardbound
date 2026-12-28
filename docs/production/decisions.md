@@ -1,6 +1,6 @@
 # Decision register
 
-Last updated: 2026-12-27. Labels: CONFIRMED = directly selected by game owner; PROPOSED = design discussed in planning, subject to owner review; OPEN = not resolved. Do not infer canon from earlier conflicting brainstorms. Latest confirmed rows supersede previous concepts.
+Last updated: 2026-12-28. Labels: CONFIRMED = directly selected by game owner; PROPOSED = design discussed in planning, subject to owner review; OPEN = not resolved. Do not infer canon from earlier conflicting brainstorms. Latest confirmed rows supersede previous concepts.
 
 | ID | Status | Decision |
 |---|---|---|

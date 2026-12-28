@@ -10,9 +10,9 @@ for part in ${*:-lancer blade sentinel pillar ledge rock house hall floor ruins}
     case $part in
         lancer|blade|sentinel) "$py" "$here/sprites.py" "$part" "$out/$part.webp" ;;
         pillar|rock) piece $part $part 32 2 "850 440 220 250" --clear ;;
-        ledge) piece ledge ledge 32 2 "770 510 380 140" --clear ;;
-        house) piece house house 32 2 "790 390 340 320" --clear ;;
-        hall) piece hall hall 32 2 "730 420 460 270" --clear ;;
+        ledge) piece ledge ledge 32 2 "740 510 440 140" --clear ;;
+        house) piece house house 32 2 "720 390 480 320" --clear ;;
+        hall) piece hall hall 32 2 "650 420 620 270" --clear ;;
         floor) piece floor,canopy floor 16 1.5 "0 0 1920 1200" ;;
         ruins) piece surround,frame_ground ruins 12 1.25 "-620 -330 3160 1860" --clear ;;
     esac

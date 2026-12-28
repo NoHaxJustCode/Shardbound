@@ -110,22 +110,29 @@ public partial class Brute : Node2D
         _telegraph.Visible = false;
     }
 
+    private float _size;
+
     /// <summary>Drawing only. The size is on top of the node's own scale, which the rules already set.</summary>
     private void Dress(float size)
     {
+        _size = size;
         GetNode<Polygon2D>("Body").Visible = !_figure.Wear("sentinel", size);
-        _vitals.Lift = _figure.Visible ? 205f * size : 0f;
         QueueRedraw();
     }
 
     public override void _Process(double delta)
     {
         ZIndex = (int)GlobalPosition.Y;
+        // Above the figure, but never past the top of the view while the feet can be seen.
+        var top = (GetCanvasTransform().AffineInverse() * Vector2.Zero).Y;
+        _vitals.Lift = _figure.Visible ? Mathf.Min(205f * _size, (GlobalPosition.Y - top) / Scale.Y - 8f) : 0f;
         if (_vitals.IsDead)
             return;
 
         var hero = NearestHero();
-        if (hero is not null)
+        if (_brain.Phase == EnemyPhase.Windup)
+            _figure.Face(SlamCenter.X - GlobalPosition.X);
+        else if (hero is not null)
             _figure.Face(hero.GlobalPosition.X - GlobalPosition.X);
         _figure.Step((float)delta, _brain.Phase == EnemyPhase.Chase && hero is not null, 1f,
             _brain.Phase == EnemyPhase.Windup ? Mathf.Max(0.01f, _brain.WindupProgress) : 0f);

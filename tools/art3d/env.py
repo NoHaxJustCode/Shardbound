@@ -177,13 +177,15 @@ class Ruins:
     def ashlar(self, at, size, rot=(0, 0, 0), tone=None):
         self.stone.add_bmesh(place(block(self.r, size, .075, min(size) * .045), at, rot), tint(self.r, tone or self.r.choice(WALL), .12))
 
-    def row(self, x0, x1, y, depth, height, broken=.25, courses=2):
-        """A low wall running left to right; y and depth in game pixels."""
+    def row(self, x0, x1, y, depth, height, broken=.25, courses=2, over=20):
+        """A low wall running left to right; y and depth in game pixels. Stones may pass the ends by "over"."""
         r, h = self.r, height / courses
         for c in range(courses):
-            x = x0 - (r.uniform(10, 40) if c else 0)
+            x = x0 - (min(over, r.uniform(10, 40)) if c else 0)
             while x < x1:
-                w = min(r.uniform(44, 84), x1 - x + 20)
+                w = min(r.uniform(44, 84), x1 - x + over)
+                if x1 + over - x - w < 24:
+                    w = x1 + over - x
                 if c < courses - 1 or r.random() > broken:
                     p = world(x + w / 2, y + r.uniform(-1.5, 1.5), h * (c + .5))
                     self.ashlar(p, (w - 1.5, depth / SIN * r.uniform(.93, 1.04), h * r.uniform(.94, 1.04)), (0, 0, r.uniform(-.03, .03)))
@@ -398,7 +400,7 @@ def pillar():
 
 def ledge():
     s = Ruins(35)
-    s.row(800, 1112, 600, 40, 44, .35)
+    s.row(800, 1120, 600, 40, 44, .35, over=0)
     s.ivy(6, (810, 565, 1110, 595))
     r = s.r
     for _ in range(22):

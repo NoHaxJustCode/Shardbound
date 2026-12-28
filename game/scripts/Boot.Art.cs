@@ -26,9 +26,9 @@ public partial class Boot
     {
         var (size, offset) = picture switch
         {
-            "ledge" => (new Vector2(380, 140), new Vector2(0, -20)),
-            "house" => (new Vector2(340, 320), new Vector2(0, -50)),
-            "hall" => (new Vector2(460, 270), new Vector2(0, -45)),
+            "ledge" => (new Vector2(440, 140), new Vector2(0, -20)),
+            "house" => (new Vector2(480, 320), new Vector2(0, -50)),
+            "hall" => (new Vector2(620, 270), new Vector2(0, -45)),
             _ => (new Vector2(220, 250), new Vector2(0, -35)),
         };
         if (Art.Add(body, picture, size, offset) is not { } sprite)
