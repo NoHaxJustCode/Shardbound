@@ -71,7 +71,7 @@ func walk(to: Vector2, near := 50.0, limit := 40.0) -> bool:
 	while me().global_position.distance_to(to) > near:
 		if outcome.visible and hero.IsDead or waited > limit:
 			return false
-		if telegraph.visible and not brute.Inverted and me().global_position.distance_to(brute.SlamCenter) < brute.SlamRadius + 30:
+		if marked(me().global_position, 30) != null:
 			click(escape())
 			await wait(0.1)
 			waited += 0.1
@@ -106,15 +106,33 @@ func solid(at: Vector2) -> bool:
 						return true
 	return false
 
+# Everyone still standing, nearest first.
+func foes() -> Array:
+	var alive := get_nodes_in_group("enemies").filter(func(e): return e.visible and not e.get_node("Vitals").IsDead)
+	var at := me().global_position
+	alive.sort_custom(func(a, b): return at.distance_to(a.global_position) < at.distance_to(b.global_position))
+	return alive
+
+# The enemy whose marked ground covers a place, if any. A ring is the other way round and is handled in fight().
+func marked(at: Vector2, margin: float) -> Node2D:
+	for e in foes():
+		if e.WindupProgress > 0.0 and not e.Inverted and at.distance_to(e.SlamCenter) <= e.SlamRadius + margin:
+			return e
+	return null
+
+# The nearest open ground outside every mark.
 func escape() -> Vector2:
 	var best := me().global_position
 	var least := INF
-	for i in 24:
-		var at: Vector2 = brute.SlamCenter + Vector2.RIGHT.rotated(TAU * i / 24) * (brute.SlamRadius + 45)
-		var far := me().global_position.distance_to(at)
-		if far < least and not solid(at):
-			least = far
-			best = at
+	for e in foes():
+		if e.WindupProgress <= 0.0 or e.Inverted:
+			continue
+		for i in 24:
+			var at: Vector2 = e.SlamCenter + Vector2.RIGHT.rotated(TAU * i / 24) * (e.SlamRadius + 45)
+			var far := me().global_position.distance_to(at)
+			if far < least and not solid(at) and marked(at, 15) == null:
+				least = far
+				best = at
 	return best
 
 # The strongest ability that is ready and would reach, by the names the ability bar shows.
@@ -138,18 +156,22 @@ func fight(limit := 150.0) -> String:
 		if outcome.visible:
 			break
 		var at := me().global_position
-		var foe := brute.global_position
+		if foes().is_empty():
+			await wait(0.1)
+			continue
+		var foe: Vector2 = foes()[0].global_position
+		var mark := marked(at, 12)
 		if telegraph.visible and brute.Inverted:
 			if at.distance_to(brute.SlamCenter) > brute.SlamRadius * 0.6:
 				click(brute.SlamCenter)
 			order = 0.0
 			await wait(0.1)
 			continue
-		if telegraph.visible and at.distance_to(brute.SlamCenter) <= brute.SlamRadius + 12:
+		if mark != null:
 			# A person needs a moment to notice.
-			if brute.WindupProgress > 0.2:
+			if mark.WindupProgress > 0.2:
 				click(escape())
-				if brute.WindupProgress > 0.75:
+				if mark.WindupProgress > 0.75:
 					point(on_screen(escape()))
 					await press(KEY_SPACE)
 			order = 0.0
@@ -204,13 +226,13 @@ func open_game() -> void:
 	hero = p.get_node("Vitals")
 	telegraph = n.get_node("Telegraph")
 	outcome = n.get_node("Hud/Outcome")
-	# The title: Continue where there is a save, or else New game and then Mira.
+	# The title: Continue where there is a save, or else New game and then Mira, or Cael for the game played alone.
 	await shot("title")
 	var saved: bool = n.TitleText.contains("Continue")
-	check_quiet("the title offers to continue only after the first launch", saved == (stage != "first_launch"), n.TitleText)
+	check_quiet("the title offers to continue only after the first launch", saved == (stage not in ["first_launch", "alone"]), n.TitleText)
 	await press(KEY_1)
 	if not saved:
-		await press(KEY_1)
+		await press(KEY_2 if stage == "alone" else KEY_1)
 	check_quiet("the title is left", n.TitleText == "", n.TitleText)
 	await wait(0.3)
 
@@ -459,6 +481,63 @@ func after() -> void:
 	await shot("defeat")
 	await press(KEY_ENTER)
 	check("and play goes on from the checkpoint", n.CurrentZone == TOWN and not hero.IsDead)
+	summary()
+
+func dress() -> void:
+	await press(KEY_I)
+	for i in n.ItemCount:
+		if not n.GearText.contains("Worn by"):
+			await press(KEY_E)
+		await press(KEY_DOWN)
+	for k in [KEY_1, KEY_1, KEY_1, KEY_2, KEY_2, KEY_2]:
+		await press(k)
+	await press(KEY_I)
+
+# The whole road from a new game to the ending as Cael, alone and without any test key.
+func alone() -> void:
+	await talk([])
+	check("Cael can be chosen", n.CurrentZone == STORY and hero.MaxHealthNow == 130.0)
+	var won := 0
+	for i in 6:
+		if await fight() == "won":
+			won += 1
+		await wait(2.0)
+		if paused:
+			await talk(["I will look"])
+		if won >= 3:
+			break
+		await press(KEY_ENTER)
+	await use("town")
+	await dress()
+	await use("wilderness")
+	var wins := 0
+	var deaths := 0
+	while wins < 4 and deaths < 6:
+		if await fight() == "won":
+			wins += 1
+			await press(KEY_ENTER)
+			await use("outpost")
+		else:
+			deaths += 1
+			await press(KEY_ENTER)
+			if n.CurrentZone == TOWN:
+				await use("wilderness")
+	check("every camp can be cleared alone", wins == 4 and not n.HasPartner, "%d wins, %d defeats" % [wins, deaths])
+	await use("outpost")
+	await use("gate")
+	await dress()
+	await use("door")
+	var end := ""
+	for i in 5:
+		end = await fight(240.0)
+		if end == "won":
+			break
+		await press(KEY_ENTER)
+	check("the Warden can be beaten alone", end == "won")
+	await press(KEY_ENTER)
+	await wait(0.5)
+	check("and the ending is reached", n.CurrentZone == TOWN and n.Objective.contains("fallen"), n.Objective)
+	await shot("end")
 	summary()
 
 func _run() -> void:
