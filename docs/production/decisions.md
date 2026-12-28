@@ -34,6 +34,10 @@ Last updated: 2026-12-27. Labels: CONFIRMED = directly selected by game owner; P
 | D028 | PROPOSED | Narrow first slice: one opening region, two factions, two or three authored characters (only one active partner), one small Warfront and a boss. Full eight-origin game remains long-term goal. |
 | D029 | CONFIRMED | (2026-12-27) Godot 4.8 .NET editor with C# on .NET 10. Settles the engine choice in D019 and the version question in D026. |
 | D030 | CONFIRMED | (2026-12-27) League of Legends style controls: the mouse moves the character and Q, W, E, R are abilities. No WASD movement. Supersedes the WASD part of D002 and the proposed Q/E + R layout. |
+| D031 | CONFIRMED | (2026-12-28) Inscription risk: each inscription has its own success odds, which are displayed; a failed inscription can destroy the gear; protection and success-chance modifiers exist. Exact odds are provisional. Supersedes the gear-safe engraving failure proposed in D021 and in combat-and-loot.md. |
+
+## Notes
+- 2026-12-28, D031: recorded only. The current build still uses the earlier gear-safe failure and its screen says so. How destruction, protection and modifiers work, and what happens to other inscriptions on a destroyed item, stay open (D024, D025).
 
 ## Change process
 Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.

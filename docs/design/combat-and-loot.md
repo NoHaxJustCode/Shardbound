@@ -27,7 +27,7 @@ Enchantments are character/item modifiers with triggers and reusable effects, no
 - Second Horizon: compatible projectiles briefly pass through marked barriers.
 - Worldscar: ultimate generates temporary altered movement/gravity zone.
 
-Use inscription capacity; costly effects consume more capacity. Chance-based application with optional protection materials. Failure outcome and exact probabilities must be displayed before committing. Proposed default: failure consumes inscription unless protected, never destroys permanent equipment; decide exact probability and protection semantics before implementation. Simple crafting/upgrades and item salvage; no mandatory profession trees.
+Use inscription capacity; costly effects consume more capacity. Chance-based application with optional protection materials. Failure outcome and exact probabilities must be displayed before committing. Confirmed by D031 (2026-12-28): each inscription has its own displayed odds, failure can destroy the gear, and protection and success-chance modifiers exist. This replaces the earlier proposed gear-safe default, which the current build still implements. Exact odds and protection semantics are not yet decided. Simple crafting/upgrades and item salvage; no mandatory profession trees.
 
 ### Prototype rules (provisional, S03)
 - Gear, skills and inscriptions change between fights only.
