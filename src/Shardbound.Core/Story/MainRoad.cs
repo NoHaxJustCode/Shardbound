@@ -7,18 +7,20 @@ public static class MainRoad
     public const string CampCleared = "road.camp";
     public const string Banked = "road.banked";
     public const string LairCleared = "road.lair";
-    public const string BossDefeated = "boss.defeated";
+
+    /// <summary>The first victory, whether or not there was room for the reward.</summary>
+    public const string WardenBeaten = "boss.defeated.xp";
     public const string EndingSeen = "road.ending";
 
     /// <summary>The next step. Nothing is locked: someone who goes ahead simply skips steps.</summary>
     public static string Objective(StoryState story, bool atRisk)
     {
-        if (story.Flags.Contains(BossDefeated))
+        if (story.Flags.Contains(WardenBeaten))
             return "The Warden has fallen. Explore, gather gear, or face it again.";
-        if (story.Flags.Contains(LairCleared))
-            return "Face the Warden behind the sealed door in town.";
         if (atRisk)
             return "Bank your finds at the outpost before you fall.";
+        if (story.Flags.Contains(LairCleared))
+            return "Face the Warden behind the sealed door in town.";
         if (story.Flags.Contains(Banked))
             return "Clear every camp in the wilderness and defeat the elder guardian.";
         if (story.Flags.Contains(CampCleared) || story.Flags.Contains(TrialWon))
@@ -28,5 +30,5 @@ public static class MainRoad
 
     /// <summary>True from the first victory over the Warden until the ending has been shown.</summary>
     public static bool EndingDue(StoryState story) =>
-        story.Flags.Contains(BossDefeated) && !story.Flags.Contains(EndingSeen);
+        story.Flags.Contains(WardenBeaten) && !story.Flags.Contains(EndingSeen);
 }

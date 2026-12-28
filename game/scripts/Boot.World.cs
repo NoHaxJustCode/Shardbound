@@ -498,6 +498,7 @@ public partial class Boot
         try
         {
             _store.Save(save);
+            HasSave = true;
         }
         catch (System.Exception error) when (error is System.IO.IOException or System.UnauthorizedAccessException
             or System.IO.InvalidDataException)
@@ -539,6 +540,7 @@ public partial class Boot
         _checkpoint = save.Checkpoint;
         _cleared.Clear();
         _cleared.UnionWith(save.ClearedCamps);
+        FindRoad();
         _hero = save.Hero == Kit.Blade.Id.Value ? Kit.Blade : Kit.Lancer;
         _party = new PartyState(_hero.Id, Roster);
         if (save.HasPartner)
@@ -562,7 +564,8 @@ public partial class Boot
 
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest)
+        // A game that has not begun is not worth continuing.
+        if (what == NotificationWMCloseRequest && HasSave)
             Save();
     }
 }

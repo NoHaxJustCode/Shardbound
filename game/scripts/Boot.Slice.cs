@@ -11,7 +11,7 @@ namespace Shardbound.Game;
 /// <summary>The boss, the hidden trail, the pet, reforging and settings.</summary>
 public partial class Boot
 {
-    private const string BossDefeated = MainRoad.BossDefeated;
+    private const string BossDefeated = "boss.defeated";
     private const int BossXp = 300;
 
     private static readonly Vector2 BossStart = new(960, 300);
@@ -161,11 +161,11 @@ public partial class Boot
         }
 
         var parts = new List<string>();
-        if (!Story.Flags.Contains(BossDefeated + ".xp"))
+        if (!Story.Flags.Contains(MainRoad.WardenBeaten))
         {
             Loadout.Journey.Earn(BossXp);
             Loadout.Materials.AddWard();
-            Story.Flags.Add(BossDefeated + ".xp");
+            Story.Flags.Add(MainRoad.WardenBeaten);
             parts.AddRange(new[] { $"+{BossXp} XP", "a protection rune" });
         }
         if (Loadout.Inventory.Add(StableId.Parse("item.weapon.wardens_key")) is null)

@@ -10,7 +10,7 @@ namespace Shardbound.Game;
 /// <summary>The game from beginning to end: starting over, finding a partner, what to do next, and the ending.</summary>
 public partial class Boot
 {
-    /// <summary>True when a saved game was loaded, so a title screen can offer to continue.</summary>
+    /// <summary>True when there is a saved game, so a title screen can offer to continue.</summary>
     public bool HasSave { get; private set; }
 
     /// <summary>What to do next, in one sentence.</summary>
@@ -52,7 +52,6 @@ public partial class Boot
         _party = new PartyState(_hero.Id, Roster);
         // Also writes the save.
         EnterZone(Zone.Story, _playerStart);
-        HasSave = _store is not null;
     }
 
     /// <summary>
@@ -71,6 +70,17 @@ public partial class Boot
     }
 
     private void Reached(string step) => Story.Flags.Add(step);
+
+    /// <summary>Saves from before the road existed say how far they got in other ways.</summary>
+    private void FindRoad()
+    {
+        if (Loadout.Journey.Xp > 0)
+            Reached(MainRoad.TrialWon);
+        if (_cleared.Count > 0)
+            Reached(MainRoad.CampCleared);
+        if (_cleared.Contains(Wilderness.CampCount))
+            Reached(MainRoad.LairCleared);
+    }
 
     /// <summary>Someone in town who would travel with you. Those who left over the story are met elsewhere.</summary>
     private void AddCompanionPad()

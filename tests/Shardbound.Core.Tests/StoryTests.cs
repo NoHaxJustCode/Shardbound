@@ -212,8 +212,9 @@ public class StoryTests
         steps.Add(Next());
         story.Flags.Add(MainRoad.LairCleared);
         steps.Add(Next());
+        Assert.Equal(Next(atRisk: true), steps[2]);
         Assert.False(MainRoad.EndingDue(story));
-        story.Flags.Add(MainRoad.BossDefeated);
+        story.Flags.Add(MainRoad.WardenBeaten);
         steps.Add(Next());
         Assert.Equal(6, steps.Distinct().Count());
         Assert.True(MainRoad.EndingDue(story));

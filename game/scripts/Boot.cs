@@ -154,6 +154,7 @@ public partial class Boot : Node2D
             _party.Recruit(Companion.Id);
 
         Restart();
+        BuildPads();
         Save();
     }
 
