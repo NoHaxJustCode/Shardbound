@@ -23,8 +23,8 @@ public sealed record SavedItem(string Def, List<string> Inscriptions, string? Ow
 /// </summary>
 public sealed class SaveData
 {
-    /// <summary>2 added the story, 3 factions and clock, 4 reforging and the pet. Older saves load without them.</summary>
-    public const int CurrentSchema = 4;
+    /// <summary>2 added the story, 3 factions and clock, 4 reforging and the pet, 5 the first chapter, 6 the second. Older saves load without them.</summary>
+    public const int CurrentSchema = 6;
 
     public int Schema { get; set; } = CurrentSchema;
     public int Generation { get; set; } = Wilderness.Version;

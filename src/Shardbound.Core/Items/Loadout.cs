@@ -25,6 +25,9 @@ public sealed class Loadout
             MaxHealth = kit.MaxHealth + health,
             Basic = kit.Basic with { Damage = kit.Basic.Damage + damage },
             Skill = kit.Skill with { Damage = kit.Skill.Damage + damage },
+            // An ability that does no damage does not start to.
+            Extras = damage == 0f ? kit.Extras : kit.Extras.Select(extra => extra.Action.Damage <= 0f ? extra
+                : extra with { Action = extra.Action with { Damage = extra.Action.Damage + damage } }).ToList(),
         };
     }
 

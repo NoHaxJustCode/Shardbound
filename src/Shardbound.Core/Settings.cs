@@ -8,6 +8,9 @@ public sealed class Settings
     public static readonly IReadOnlyDictionary<string, string> Defaults = new Dictionary<string, string>
     {
         ["ability_q"] = "Q",
+        ["ability_w"] = "W",
+        ["ability_e"] = "E",
+        ["ability_r"] = "R",
         ["dodge"] = "Space",
         ["stop"] = "S",
     };
@@ -17,6 +20,9 @@ public sealed class Settings
     {
         "Escape", "Enter", "Kp Enter", "Tab", "F", "I", "J", "T", "F1", "F2", "F3",
     };
+
+    /// <summary>Keys for a new action whose usual key the player already uses. More of them than there are actions.</summary>
+    private static readonly string[] Spare = { "Q", "W", "E", "R", "A", "D", "G", "Z", "X", "C" };
 
     public Dictionary<string, string> Keys { get; set; } = new(Defaults);
     public bool LargeText { get; set; }
@@ -78,7 +84,10 @@ public sealed class Settings
             settings.StrongTelegraphs = saved.StrongTelegraphs;
             settings.MusicVolume = saved.MusicVolume;
             settings.SfxVolume = saved.SfxVolume;
-            var keys = Defaults.Keys.ToDictionary(a => a, a => saved.Keys.GetValueOrDefault(a) ?? Defaults[a]);
+            var keys = Defaults.Keys.Where(saved.Keys.ContainsKey).ToDictionary(a => a, a => saved.Keys[a] ?? Defaults[a]);
+            // An older file knows fewer actions. What the player chose stays, and a new action takes a free key.
+            foreach (var action in Defaults.Keys.Where(a => !keys.ContainsKey(a)).ToList())
+                keys[action] = Spare.Prepend(Defaults[action]).First(key => !keys.ContainsValue(key));
             if (keys.Values.Distinct().Count() == keys.Count && !keys.Values.Any(Reserved.Contains))
                 settings.Keys = keys;
             return settings;

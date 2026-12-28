@@ -115,6 +115,19 @@ public class RealmTests
         Assert.Equal(RealmResult.Ok, realm.ClaimRainSupplies());
         Assert.Equal(RealmResult.AlreadyDone, realm.ClaimRainSupplies());
         Assert.Equal(Realm.ShardsPerWin, realm.Shards);
+
+        void NextRain()
+        {
+            var day = realm.Day;
+            while (realm.Day == day || realm.Weather != Weather.Rain)
+                realm.Pass(60);
+        }
+
+        // Resting until it rains again is not enough; a won fight is.
+        NextRain();
+        Assert.Equal(RealmResult.AlreadyDone, realm.ClaimRainSupplies());
+        realm.FightWon();
+        Assert.Equal(RealmResult.Ok, realm.ClaimRainSupplies());
     }
 
     private static Realm Ranked()

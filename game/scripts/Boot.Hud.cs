@@ -23,11 +23,26 @@ public partial class Boot
         var layer = GetNode<CanvasLayer>("Hud");
         layer.AddChild(_hud);
         layer.MoveChild(_hud, 0);
-        _outcome.AddThemeStyleboxOverride("normal", Ui.Frame(new Color(Ui.Slate, 0.94f), Ui.Brass, 16, margin: 20f));
+        _outcome.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
+        var glass = new GlassPane();
+        _outcome.AddChild(glass);
+        void Fit() => glass.Set(new Rect2(Vector2.Zero, _outcome.Size), 34f, Ui.Clear);
+        _outcome.Resized += Fit;
+        Fit();
         _outcome.AddThemeFontOverride("font", Ui.Title);
         _outcome.AddThemeColorOverride("font_color", Ui.Ivory);
         _outcome.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _outcome.VerticalAlignment = VerticalAlignment.Center;
+    }
+
+    /// <summary>The screens are see-through, so the interface steps aside rather than showing through them.</summary>
+    private void HideHudBehindScreens()
+    {
+        var layer = GetNode<CanvasLayer>("Hud");
+        var screens = GetChildren().OfType<CanvasLayer>().Where(l => l is GearPanel or SettingsPanel or DialoguePanel or TitlePanel).ToList();
+        foreach (var screen in screens)
+            screen.VisibilityChanged += () => layer.Visible = !screens.Any(s => s.Visible);
+        _settingsPanel.VisibilityChanged += () => _title.WordsVisible = !_settingsPanel.Visible;
     }
 
     private void UpdateHud()
@@ -37,7 +52,7 @@ public partial class Boot
         if (HasPartner)
             party.Add(Card(_partner, Companion));
 
-        var skill = Action(active, active.Kit.Skill, "ability_q", active.Kit.Shape == SkillShape.Line ? "Lance" : "Cleave");
+        var actions = active.Slots.Select(Action).ToList();
         var (goal, done) = Goal();
         _hud.Show(new HudState(
             party,
@@ -49,17 +64,17 @@ public partial class Boot
                 Zone.Wilderness => "Wilderness",
                 _ => "Warden's hall",
             },
-            Clock,
+            _zone == Zone.Wilderness ? $"{Clock}, camps {_cleared.Count}/{Wilderness.CampCount + 1}" : Clock,
             goal,
             done,
+            Pointer(active),
             _pouch.Count,
-            skill,
-            Action(active, Player.Dodge, "dodge", "Dodge"),
+            actions.Take(actions.Count - 1).ToList(),
+            actions[^1],
             !HasPartner ? null : new HudAction("Tab", "Switch",
                 _party.SwapRemaining > 0f ? HudReady.Cooling
                 : (ControllingPartner ? _player : _partner).Vitals.IsDead ? HudReady.Unavailable : HudReady.Ready,
                 _party.SwapRemaining, PartyState.SwapCooldown),
-            new[] { "Q", "W", "E", "R" }.Where(k => !Settings.Keys.ContainsValue(k)).Take(3).ToList(),
             active.Vitals.IsDead ? "" : Prompt(NearestPad(active)),
             _notice,
             _savingOff,
@@ -69,37 +84,38 @@ public partial class Boot
 
     private HudFighter Card(Player hero, Kit kit) => new(
         kit.Name, kit.Shape == SkillShape.Line, hero.Controlled,
-        hero.Vitals.Health, hero.Vitals.MaxHealthNow, hero.Vitals.Resource, hero.Vitals.MaxResource, kit.StartsEmpty);
+        hero.Vitals.Health, hero.Vitals.MaxHealthNow, hero.Vitals.Resource, hero.Vitals.MaxResource, kit.StartsEmpty,
+        hero.Vitals.Shield);
 
-    private HudAction Action(Player hero, ActionDef action, string input, string name)
+    private static HudAction Action(AbilitySlot slot) => new(slot.Key, slot.Name, slot.State switch
     {
-        var state = CombatRules.CanUse(hero.Vitals.Actor, action) switch
-        {
-            ActionResult.Ok => HudReady.Ready,
-            ActionResult.OnCooldown => HudReady.Cooling,
-            ActionResult.NotEnoughResource => HudReady.NoResource,
-            _ => HudReady.Unavailable,
-        };
-        return new HudAction(Settings.Keys[input], name, state, hero.Vitals.Actor.CooldownRemaining(action.Id), action.Cooldown);
-    }
+        ActionResult.Ok => HudReady.Ready,
+        ActionResult.OnCooldown => HudReady.Cooling,
+        ActionResult.NotEnoughResource => HudReady.NoResource,
+        _ => HudReady.Unavailable,
+    }, slot.CooldownLeft, slot.Cooldown);
 
     /// <summary>Out in the wild an enemy is only named once it has noticed someone.</summary>
     private HudEnemy? Enemy()
     {
-        if (_brute.ProcessMode == ProcessModeEnum.Disabled || BruteVitals.IsDead
-            || (_zone == Zone.Wilderness && _brute.Phase == 0))
+        if (_brute.ProcessMode == ProcessModeEnum.Disabled || AllDown || (_zone == Zone.Wilderness && !FightOn))
             return null;
 
+        var pack = _pack.Select(add => add.GetNode<Vitals>("Vitals")).Where(vitals => !vitals.IsDead).ToList();
+        if (BruteVitals.IsDead)
+            return new HudEnemy($"Shardlings left: {pack.Count}", pack.Sum(v => v.Health), pack.Sum(v => v.MaxHealthNow), 0);
+
         var name = _brute.IsBoss ? "The Warden" : _brute.Miniboss ? "Elder Guardian" : "Stone Guardian";
+        if (pack.Count > 0)
+            name += $" + {pack.Count}";
         return new HudEnemy(name, BruteVitals.Health, BruteVitals.MaxHealthNow, _brute.BossPhase);
     }
 
     private (string, bool) Goal() => _zone switch
     {
-        Zone.Story => ("Defeat the guardian", BruteVitals.IsDead),
+        Zone.Story when !BruteVitals.IsDead => ("Defeat the guardian", false),
         Zone.Boss => ("Defeat the Warden", BruteVitals.IsDead),
-        Zone.Wilderness => ($"Camps cleared: {_cleared.Count}/{Wilderness.CampCount + 1}", _cleared.Count > Wilderness.CampCount),
-        _ => ("", false),
+        _ => (Objective, false),
     };
 
     private string? NearestPad(Player hero) => _pads
@@ -114,13 +130,16 @@ public partial class Boot
         "wilderness" => "Set out into the wilderness",
         "outpost" => "Bank finds and rest",
         "door" => "Face the Warden",
-        "witness" => "Talk to the witness",
-        "record" => "Read the old record",
+        "witness" => "Talk to Tamsin",
+        "record" => "Read the old ledger",
         "board" => "Read the faction board",
         "guild" => "Visit the guild hall",
         "fire" => "Sit by the campfire",
         "courier" => "Talk to the courier",
+        "stranger" => "Talk to the stranger",
         "former" => "Talk to your former partner",
+        "satchel" => "Look at the satchel",
+        "envoy" => "Talk to the envoy",
         _ => "Touch the weathered stone",
     };
 }

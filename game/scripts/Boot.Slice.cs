@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Content;
@@ -48,6 +49,8 @@ public partial class Boot
         // Only the plain shape is hidden; the picture and the trail pointer are children and stay.
         if (Art.Add(_petBody, "moth", new Vector2(24, 20)) is not null)
             _petBody.SelfModulate = Colors.Transparent;
+        _title = new TitlePanel(this);
+        AddChild(_title);
         ApplySettings();
     }
 
@@ -82,7 +85,8 @@ public partial class Boot
         }
 
         _outcome.AddThemeFontSizeOverride("font_size", Settings.LargeText ? 27 : 22);
-        _brute.StrongWarnings = Settings.StrongTelegraphs;
+        foreach (var enemy in _pack.Append(_brute))
+            enemy.StrongWarnings = Settings.StrongTelegraphs;
 
         if (_settingsPath is null)
             return;
@@ -143,7 +147,7 @@ public partial class Boot
                 Loadout.Materials.AddRune(StableId.Parse("enchant.spellweaver"));
                 _notice = "You found the Hollow Bell and a Spellweaver rune." +
                     (Story.Knowledge.Knows(StoryState.Player, PrototypeStory.Record)
-                        ? " Its inscription matches the dated record. (placeholder lore)"
+                        ? " The date cast into it is the date on the dispatch."
                         : "");
             }
         }
@@ -161,11 +165,11 @@ public partial class Boot
         }
 
         var parts = new List<string>();
-        if (!Story.Flags.Contains(BossDefeated + ".xp"))
+        if (!Story.Flags.Contains(MainRoad.WardenBeaten))
         {
             Loadout.Journey.Earn(BossXp);
             Loadout.Materials.AddWard();
-            Story.Flags.Add(BossDefeated + ".xp");
+            Story.Flags.Add(MainRoad.WardenBeaten);
             parts.AddRange(new[] { $"+{BossXp} XP", "a protection rune" });
         }
         if (Loadout.Inventory.Add(StableId.Parse("item.weapon.wardens_key")) is null)
@@ -209,7 +213,7 @@ public partial class Boot
 
         var wanted = hero.GlobalPosition + new Vector2(30, -34);
         _petBody.Position = _petBody.Position.Lerp(wanted, Mathf.Min(1f, delta * 6f));
-        if (_brute.ProcessMode != ProcessModeEnum.Disabled && _brute.Phase != 0 && !BruteVitals.IsDead)
+        if (FightOn)
             _pet.Advance(delta, hero.Vitals.Actor);
 
         // While a trail is under way, the moth leans towards the next stone in this place.

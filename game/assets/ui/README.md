@@ -1,6 +1,6 @@
 # Interface assets
 
-Provisional playtest look (S07-05): slate, ivory, jade and brass with cut corners, following the direction of Avinash's
+Provisional playtest look (S07-05): clear glass panels, white text and light blue highlights (Avinash asked for a look like iOS Liquid Glass; the shader is our own, `game/shaders/glass.gdshader`), laid out following the direction of Avinash's
 concept picture.
 
 | Asset | Source | Licence | Changes |

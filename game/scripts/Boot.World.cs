@@ -39,7 +39,7 @@ public partial class Boot
 
     public StoryState Story { get; private set; } = new();
 
-    /// <summary>The first prototype stands for origin "a", the other for "b". Both are placeholders.</summary>
+    /// <summary>The Lancer is Mira (origin "a") and the Blade is Cael ("b").</summary>
     public StoryState.Context StoryContext => new(_hero == Kit.Lancer ? "a" : "b", Companion.Id, HasPartner);
 
     public string DialogueText => _dialogue.Text;
@@ -60,6 +60,7 @@ public partial class Boot
     public string Notice => _notice;
     public string SavingOff => _savingOff;
     public Vector2 Pad(string name) => _pads[name];
+    public bool HasPad(string name) => _pads.ContainsKey(name);
 
     private static Vector2 Center(Cell cell) => new((cell.Column + 0.5f) * CellSize, (cell.Row + 0.5f) * CellSize);
 
@@ -95,7 +96,9 @@ public partial class Boot
     private void AddRock(Vector2 at, Vector2 size, Color color, string picture)
     {
         var body = new StaticBody2D { Position = at };
-        body.AddChild(new CollisionShape2D { Shape = new RectangleShape2D { Size = size } });
+        // Let go of the shape here: the engine complains on exit about shapes still waiting for C# to clean up.
+        using var shape = new RectangleShape2D { Size = size };
+        body.AddChild(new CollisionShape2D { Shape = shape });
         var half = size / 2;
         var plain = new Polygon2D
         {
@@ -146,6 +149,7 @@ public partial class Boot
 
     private void BuildPads()
     {
+        _padsShownFor = (SatchelDue, EnvoyDue);
         foreach (var pad in _padLayer.GetChildren())
         {
             _padLayer.RemoveChild(pad);
@@ -161,18 +165,24 @@ public partial class Boot
             case Zone.Town:
                 AddPad("story", new Vector2(1600, 600), "Trial arena (F)");
                 AddPad("wilderness", new Vector2(320, 600), "Wilderness (F)");
-                AddPad("witness", new Vector2(700, 760), "Witness (F)");
-                AddPad("record", new Vector2(1220, 760), "Old record (F)");
+                AddPad("witness", new Vector2(700, 760), "Tamsin, records (F)");
+                AddPad("record", new Vector2(1220, 760), "Old ledger (F)");
                 AddPad("board", new Vector2(700, 500), "Faction board (F)");
                 AddPad("guild", new Vector2(1220, 500), "Guild hall (F)");
                 AddPad("fire", new Vector2(960, 760), "Campfire (F)");
                 _courierShownInSquare = _realm.CourierInSquare;
                 AddPad("courier", _courierShownInSquare ? new Vector2(960, 420) : new Vector2(320, 860), "Courier (F)");
+                if (EnvoyDue)
+                    AddPad("envoy", new Vector2(1600, 800), "The envoy (F)");
                 if (Story.With(Companion.Id).Former is not null)
-                    AddPad("former", new Vector2(1600, 1000), "Former partner (F)");
+                    AddPad("former", new Vector2(1600, 1000), $"{CompanionName} (F)");
+                else if (!HasPartner && Story.Flags.Contains(PrototypeStory.Begun))
+                    AddPad("stranger", new Vector2(1600, 1000), $"{CompanionName} (F)");
                 break;
             case Zone.Wilderness:
                 AddPad("gate", Center(Wilderness.Gate), "To town (F)");
+                if (SatchelDue)
+                    AddPad("satchel", Center(Wilderness.Gate) + new Vector2(0, 160), "Grey satchel (F)");
                 AddPad("outpost", Center(Wilderness.Outpost), "Outpost: bank and rest (F)");
                 break;
         }
@@ -180,8 +190,10 @@ public partial class Boot
         AddSlicePads();
     }
 
-    private void EnterZone(Zone zone, Vector2? at = null)
+    /// <param name="notice">What to say on arrival. Whatever was said before is out of date.</param>
+    private void EnterZone(Zone zone, Vector2? at = null, string notice = "")
     {
+        _notice = notice;
         _zone = zone;
         _miniboss &= zone == Zone.Story;
         if (zone == Zone.Town)
@@ -224,6 +236,7 @@ public partial class Boot
             _brute.BecomeBoss();
         else
             _brute.Become(miniboss, Difficulty.Scale(_zone, Loadout.Journey.Level));
+        PlacePack(Difficulty.Scale(_zone, Loadout.Journey.Level));
         _pet.NewFight();
         _brute.ResetPhysicsInterpolation();
     }
@@ -240,7 +253,10 @@ public partial class Boot
     /// <summary>What Enter does once a fight is over.</summary>
     private void Continue(bool lost)
     {
-        if (_zone == Zone.Boss && !lost)
+        // Enter must not skip past the traveller who is about to speak.
+        if (!lost && MeetingDue)
+            OpenMeeting();
+        else if (_zone == Zone.Boss && !lost)
             EnterZone(Zone.Town);
         else if (_zone != Zone.Wilderness)
             Restart();
@@ -263,14 +279,12 @@ public partial class Boot
         switch (pad)
         {
             case "door":
-                _notice = "The Warden waits. Read the ground: move out of circles, and into rings.";
-                EnterZone(Zone.Boss);
+                EnterZone(Zone.Boss, notice: "The Warden waits. Read the ground: move out of circles, and into rings.");
                 break;
             case "stone0" or "stone1" or "stone2":
                 TouchStone(pad[^1] - '0');
                 break;
             case "town" or "gate" or "leave":
-                _notice = "";
                 // Counted on arrival by gateway only, so that reloading does not move anyone on.
                 Story.TimePasses();
                 EnterZone(Zone.Town);
@@ -279,8 +293,7 @@ public partial class Boot
                 EnterZone(Zone.Story);
                 break;
             case "wilderness":
-                _notice = "Loot found out here is lost if you fall, until you bank it at the outpost.";
-                EnterZone(Zone.Wilderness);
+                EnterZone(Zone.Wilderness, notice: "Loot found out here is lost if you fall, until you bank it at the outpost.");
                 break;
             case "outpost":
                 Rest();
@@ -300,17 +313,26 @@ public partial class Boot
             case "courier":
                 _boardNews = _realm.ClaimRainSupplies() == RealmResult.Ok
                     ? $"Supplies washed loose in the rain. Take these: +{Realm.ShardsPerWin} shards."
-                    : _realm.Weather == Weather.Rain ? "You already have today's supplies." : "";
+                    : _realm.Weather == Weather.Rain ? "No more supplies yet. Win a fight in the wild, then ask again on a rainy day." : "";
                 _dialogue.OpenMenu(CourierPage);
                 break;
             case "witness":
-                _dialogue.Open(PrototypeStory.Witness);
+                _dialogue.Open(Telling.Witness);
                 break;
             case "record":
-                _dialogue.Open(PrototypeStory.Archive);
+                _dialogue.Open(Telling.Archive);
                 break;
             case "former" when !HasPartner:
-                _dialogue.Open(PrototypeStory.Former);
+                _dialogue.Open(Telling.Former);
+                break;
+            case "satchel":
+                _dialogue.Open(Telling.Satchel);
+                break;
+            case "envoy":
+                _dialogue.Open(Story.Flags.Contains(PrototypeStory.EnvoyAnswered) ? Telling.EnvoyWaits : Telling.Envoy);
+                break;
+            case "stranger":
+                _dialogue.Open(Story.Flags.Contains(PrototypeStory.Met) ? Telling.Stranger : Telling.MeetingInTown);
                 break;
             case "former":
                 _notice = "Not while someone else travels with you.";
@@ -339,8 +361,8 @@ public partial class Boot
 
     private (string, IReadOnlyList<(string, System.Action)>) BoardPage()
     {
-        var holder = _realm.Holder is { } h ? Realm.Name(h) : "nobody yet";
-        var lines = new List<string> { "FACTION BOARD   (placeholder factions)", $"{Clock}", $"The crossing is held by {holder}." };
+        var holder = _realm.Holder is { } h ? $"the {Realm.Name(h)}" : "nobody yet";
+        var lines = new List<string> { "FACTION BOARD", $"{Clock}", $"The crossing is held by {holder}." };
         var actions = new List<(string, System.Action)>();
         foreach (var faction in Realm.Factions)
         {
@@ -349,18 +371,18 @@ public partial class Boot
                 (rank > 0 ? $", member, rank {rank}" : "") + $". Their strength {_realm.Strength[faction.Id]}.");
             var id = faction.Id;
             if (_realm.Member is null)
-                actions.Add(($"Join {faction.Name} (for good)", () => _realm.Join(id)));
+                actions.Add(($"Join the {faction.Name} (for good)", () => _realm.Join(id)));
             if (_realm.Contract is null && !_realm.Awarded.Contains(Realm.ContractId(id)))
-                actions.Add(($"Take {faction.Name}'s contract: +{Realm.ContractReputation} with them, -{Realm.RivalPenalty} with the other",
+                actions.Add(($"Take the {faction.Name}'s contract: +{Realm.ContractReputation} with them, -{Realm.RivalPenalty} with the other",
                     () => _realm.Accept(id)));
             if (_realm.SkirmishOpen && _realm.Pledge is null)
-                actions.Add(($"Fight for {faction.Name} in today's skirmish", () => _realm.Back(id)));
+                actions.Add(($"Fight for the {faction.Name} in today's skirmish", () => _realm.Back(id)));
         }
 
         if (_realm.Contract is { } client)
-            lines.Add($"Open contract: win one fight in the wilderness for {Realm.Name(client)}.");
+            lines.Add($"Open contract: win one fight in the wilderness for the {Realm.Name(client)}.");
         if (_realm.Pledge is { } side)
-            lines.Add($"You are pledged to {Realm.Name(side)}. Win a wilderness fight before midnight.");
+            lines.Add($"You are pledged to the {Realm.Name(side)}. Win a wilderness fight before midnight.");
         if (!_realm.SkirmishOpen)
             lines.Add("Today's skirmish is over.");
         return (string.Join('\n', lines), actions);
@@ -400,7 +422,7 @@ public partial class Boot
             ? "Both sides meet at the crossing today. The board takes pledges."
             : "The crossing is quiet until tomorrow.";
         const string trail = "Three weathered stones, in order: the town corner, the trial floor, then by the wild gate.";
-        return ($"COURIER   (placeholder)\n{hint}\nWhen it rains, find me: things wash loose.\n{trail}\n{_boardNews}",
+        return ($"COURIER\n{hint}\nWhen it rains, find me: things wash loose.\n{trail}\n{_boardNews}",
             new List<(string, System.Action)>());
     }
 
@@ -408,7 +430,7 @@ public partial class Boot
     private void TalkToPartner()
     {
         if (_zone == Zone.Town && HasPartner)
-            _dialogue.Open(PrototypeStory.Partner);
+            _dialogue.Open(Telling.Partner);
         else if (HasPartner)
             _notice = "Talk when you are back in town.";
     }
@@ -416,6 +438,12 @@ public partial class Boot
     /// <summary>Carries out what a reply did to the party. Nobody is moved or healed by it.</summary>
     public void Apply(PartyChange change)
     {
+        if (change is PartyChange.PlayMira or PartyChange.PlayCael)
+        {
+            ChooseHero(change == PartyChange.PlayCael);
+            return;
+        }
+
         var companion = Companion.Id;
         if (change == PartyChange.Depart && HasPartner)
         {
@@ -427,16 +455,17 @@ public partial class Boot
 
             Story.Departed(companion);
             _party.Depart();
-            _notice = "Your partner has left. Their gear is in your bag.";
+            _notice = $"{CompanionName} has left. Their gear is in your bag.";
         }
-        else if (change == PartyChange.Reunite && !HasPartner)
+        else if (change is PartyChange.Reunite or PartyChange.Recruit && !HasPartner)
         {
-            Story.Reunited(companion);
+            if (change == PartyChange.Reunite)
+                Story.Reunited(companion);
             _party.Recruit(companion);
             _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
             _partner.Position = _player.Position + new Vector2(-70, 0);
             _partner.ResetPhysicsInterpolation();
-            _notice = "You travel together again.";
+            _notice = change == PartyChange.Reunite ? "You travel together again." : $"{CompanionName} travels with you." + (_zone == Zone.Story ? " " + FindTamsin : "");
         }
         else
         {
@@ -451,13 +480,15 @@ public partial class Boot
 
     private void Rest()
     {
-        if (_brute.ProcessMode != ProcessModeEnum.Disabled && !BruteVitals.IsDead && _brute.Phase != 0)
+        if (FightOn)
         {
             _notice = "Not while something is after you.";
             return;
         }
 
         var moved = _pouch.Bank(Loadout, atOutpost: true);
+        if (moved > 0)
+            Reached(MainRoad.Banked);
         _checkpoint = Checkpoint.Outpost;
         _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
         _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
@@ -496,6 +527,7 @@ public partial class Boot
         try
         {
             _store.Save(save);
+            HasSave = true;
         }
         catch (System.Exception error) when (error is System.IO.IOException or System.UnauthorizedAccessException
             or System.IO.InvalidDataException)
@@ -526,6 +558,7 @@ public partial class Boot
         if (result.Save is not { } save)
             return;
 
+        HasSave = true;
         (Loadout, _pouch) = save.Restore();
         Story = save.RestoreStory();
         _realm = save.RestoreRealm();
@@ -536,15 +569,16 @@ public partial class Boot
         _checkpoint = save.Checkpoint;
         _cleared.Clear();
         _cleared.UnionWith(save.ClearedCamps);
+        FindRoad();
         _hero = save.Hero == Kit.Blade.Id.Value ? Kit.Blade : Kit.Lancer;
         _party = new PartyState(_hero.Id, Roster);
         if (save.HasPartner)
             _party.Recruit(Companion.Id);
-        _notice = result.Status == LoadStatus.RecoveredBackup ? "The save was damaged; loaded the backup." : "";
+        var notice = result.Status == LoadStatus.RecoveredBackup ? "The save was damaged; loaded the backup." : "";
         if (_checkpoint == Checkpoint.Outpost)
-            EnterZone(Zone.Wilderness, Center(Wilderness.Outpost));
+            EnterZone(Zone.Wilderness, Center(Wilderness.Outpost), notice);
         else
-            EnterZone(Zone.Town);
+            EnterZone(Zone.Town, notice: notice);
     }
 
     public override void _ExitTree()
@@ -559,7 +593,8 @@ public partial class Boot
 
     public override void _Notification(int what)
     {
-        if (what == NotificationWMCloseRequest)
+        // A game that has not begun is not worth continuing.
+        if (what == NotificationWMCloseRequest && HasSave)
             Save();
     }
 }

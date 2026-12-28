@@ -93,6 +93,9 @@ public partial class Figure : Sprite2D
         return Visible = true;
     }
 
+    /// <summary>True for a point on the drawn figure itself, not on the empty space around it.</summary>
+    public bool Covers(Vector2 point) => Visible && IsPixelOpaque(ToLocal(point));
+
     public void Face(float direction)
     {
         if (Mathf.Abs(direction) <= 4f)

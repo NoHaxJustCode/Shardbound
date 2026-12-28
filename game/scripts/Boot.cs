@@ -6,6 +6,7 @@ using Shardbound.Core.Content;
 using Shardbound.Core.Items;
 using Shardbound.Core.Party;
 using Shardbound.Core.Progression;
+using Shardbound.Core.Story;
 using Shardbound.Core.World;
 
 namespace Shardbound.Game;
@@ -98,6 +99,7 @@ public partial class Boot : Node2D
         AddChild(_gear);
         SetUpHud();
         SetUpWorld();
+        HideHudBehindScreens();
         NewRun(Kit.Lancer, withPartner: false);
         AddChild(new AudioDirector(this));
         // Only the real game saves; test scripts add this scene by hand and turn saving on if they mean to.
@@ -107,6 +109,8 @@ public partial class Boot : Node2D
         {
             EnableSettings(ProjectSettings.GlobalizePath("user://settings.json"));
             EnableSaves(ProjectSettings.GlobalizePath("user://save.json"));
+            BeginStory();
+            ShowTitle();
         }
         GD.Print($"Shardbound booted with {_party.Protagonist}");
     }
@@ -153,6 +157,7 @@ public partial class Boot : Node2D
             _party.Recruit(Companion.Id);
 
         Restart();
+        BuildPads();
         Save();
     }
 
@@ -213,6 +218,8 @@ public partial class Boot : Node2D
         _party.Advance((float)delta);
         TickRealm((float)delta);
         TickSlice((float)delta);
+        TickPack();
+        TickStory((float)delta);
 
         // If the controlled fighter falls, control passes to the survivor without waiting.
         var active = ControllingPartner ? _partner : _player;
@@ -227,7 +234,7 @@ public partial class Boot : Node2D
             TickBenchmark();
 
         var lost = _player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead);
-        var won = BruteVitals.IsDead;
+        var won = AllDown;
         // A lance still in flight must not turn a defeat into a double knockout.
         if (lost)
         {
@@ -253,9 +260,11 @@ public partial class Boot : Node2D
             (true, _) => "Defeated. Press Enter to try again.",
             (false, Zone.Boss) => $"Victory. {_spoils}\nPress Enter to return to town.",
             (false, Zone.Wilderness) => $"Victory. {_spoils}\nPress Enter to carry on.",
+            _ when MeetingDue => $"Victory. {_spoils}\nPress Enter to go on.",
             _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
         };
         UpdateHud();
+        TickTitle();
     }
 
     /// <summary>Pays out this fight, once however many frames see the victory.</summary>
@@ -273,11 +282,13 @@ public partial class Boot : Node2D
             Loadout.Journey.Earn(reward.Xp);
             _pouch.Add(reward);
             _cleared.Add(_camp);
+            Reached(_camp == Wilderness.CampCount ? MainRoad.LairCleared : MainRoad.CampCleared);
             news.AddRange(_realm.FightWon());
         }
         else
         {
             kept = Loadout.Take(reward);
+            Reached(MainRoad.TrialWon);
         }
 
         var parts = new List<string> { $"+{reward.Xp} XP" };
