@@ -6,7 +6,7 @@ public enum Weather { Clear, Rain, Fog }
 
 public enum RealmResult { Ok, AlreadyMember, NotMember, Unknown, Busy, AlreadyDone, NotEnoughShards, RankTooLow }
 
-/// <summary>A placeholder faction. Names and natures are the owner's to decide (D017, D022).</summary>
+/// <summary>A faction. The two IDs predate the names and are written to saves, so they stay.</summary>
 public sealed record FactionDef(string Id, string Name);
 
 /// <summary>
@@ -17,8 +17,8 @@ public sealed class Realm
 {
     public static readonly IReadOnlyList<FactionDef> Factions = new FactionDef[]
     {
-        new("faction.placeholder.a", "Faction A"),
-        new("faction.placeholder.b", "Faction B"),
+        new("faction.placeholder.a", "Auric Dominion"),
+        new("faction.placeholder.b", "Verdant Covenant"),
     };
 
     public const int MinutesPerDay = 1440;
@@ -185,14 +185,14 @@ public sealed class Realm
                 Gain(rival.Id, -RivalPenalty);
             Shards += ContractShards;
             Contract = null;
-            news.Add($"Contract for {Name(client)} done");
+            news.Add($"Contract for the {Name(client)} done");
         }
 
         if (Pledge is { } side && SkirmishOpen && Awarded.Add($"skirmish.{Day}"))
         {
             Gain(side, SkirmishReputation);
             Decide(playerFought: true);
-            news.Add($"{Name(Holder!)} holds the crossing");
+            news.Add($"The {Name(Holder!)} holds the crossing");
         }
 
         return news;

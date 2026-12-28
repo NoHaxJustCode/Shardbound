@@ -1,6 +1,6 @@
 # World bible (spoilers)
 
-Status: core mystery is confirmed; proper nouns, revelation mechanics, leader motives and endings are proposed canon pending owner review.
+Status: the core mystery, names, history, leader motives and endings are confirmed (D033, D034). [story.md](story.md) is the current account and wins where the two differ. Races, locations and other details here remain proposed.
 
 ## The Archive and the Sundering
 The Archive once recorded and passed down knowledge, emotions and lived experiences as tangible magical memories. Five founding civilizations collaborated on it. As dependence grew, leaders discovered that shaping inherited memories also shaped public perception and allegiance. A shutdown attempt caused instability. The founders deliberately separated reality into Realms to prevent a complete collapse, creating isolated Archive fragments. The inhabitants inherited altered versions of the catastrophe.

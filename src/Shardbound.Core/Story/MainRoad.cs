@@ -23,6 +23,10 @@ public static class MainRoad
             return "Face the Warden behind the sealed door in town.";
         if (story.Flags.Contains(Banked))
             return "Clear every camp in the wilderness and defeat the elder guardian.";
+        // Only someone who heard the bell is sent to ask about it, and not once they are out exploring.
+        if (story.Flags.Contains(TrialWon) && !story.Flags.Contains(CampCleared)
+            && story.Flags.Contains(PrototypeStory.Begun) && !story.Knowledge.Knows(StoryState.Player, PrototypeStory.Testimony))
+            return "Take the gateway to town and find Tamsin, the records keeper.";
         if (story.Flags.Contains(CampCleared) || story.Flags.Contains(TrialWon))
             return "Set out into the wilderness, clear a camp and bank what you find.";
         return "Defeat the guardian in the trial arena.";

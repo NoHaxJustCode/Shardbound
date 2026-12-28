@@ -100,4 +100,10 @@ func _run() -> void:
 	await wait(0.2)
 	await open_game()
 	check("and it is what a reload brings back", n.HasSave and n.Xp == 0 and hero.MaxHealthNow == 100.0)
+	n.BeginStory()
+	n.StartNewGame(true)
+	await wait(0.2)
+	var told: String = n.DialogueText
+	await press(KEY_ESCAPE)
+	check("a new game opens with the story, for the fighter already chosen", told.contains("Market day") and n.HudText.contains("Cael You"), told + n.HudText)
 	finish()

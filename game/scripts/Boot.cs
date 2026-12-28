@@ -100,6 +100,7 @@ public partial class Boot : Node2D
         SetUpHud();
         SetUpWorld();
         NewRun(Kit.Lancer, withPartner: false);
+        AddChild(new AudioDirector(this));
         // Only the real game saves; test scripts add this scene by hand and turn saving on if they mean to.
         if (OS.GetCmdlineUserArgs().Contains("--benchmark"))
             StartBenchmark();
@@ -107,6 +108,7 @@ public partial class Boot : Node2D
         {
             EnableSettings(ProjectSettings.GlobalizePath("user://settings.json"));
             EnableSaves(ProjectSettings.GlobalizePath("user://save.json"));
+            BeginStory();
         }
         GD.Print($"Shardbound booted with {_party.Protagonist}");
     }
@@ -215,6 +217,7 @@ public partial class Boot : Node2D
         TickRealm((float)delta);
         TickSlice((float)delta);
         TickPack();
+        TickStory((float)delta);
 
         // If the controlled fighter falls, control passes to the survivor without waiting.
         var active = ControllingPartner ? _partner : _player;
@@ -255,6 +258,7 @@ public partial class Boot : Node2D
             (true, _) => "Defeated. Press Enter to try again.",
             (false, Zone.Boss) => $"Victory. {_spoils}\nPress Enter to return to town.",
             (false, Zone.Wilderness) => $"Victory. {_spoils}\nPress Enter to carry on.",
+            _ when MeetingDue => $"Victory. {_spoils}\nPress Enter to go on.",
             _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
         };
         UpdateHud();

@@ -41,6 +41,8 @@ public partial class Boot
         _realm = new Realm(_worldSeed);
         Loadout = new Loadout();
         Story = new StoryState();
+        // The fighter is already picked, so the opening must not ask again.
+        Story.Flags.Add(PrototypeStory.Chosen);
         _pouch = new Pouch();
         _cleared.Clear();
         _encounter = 0;
