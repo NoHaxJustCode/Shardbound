@@ -194,11 +194,18 @@ func _run() -> void:
 	for reply in ["The page", "Who has", "Then somebody"]:
 		await say(reply)
 	await use("wilderness")
+	p.position = n.Pad("outpost")
+	await wait(0.1)
+	check("the arrow follows the lead", n.HudText.contains("Satchel") and not n.HudText.contains("Next camp"), n.HudText)
 	await use("satchel")
 	for reply in ["Open", "Listen", "It is her", "Keep the"]:
 		await say(reply)
 	await wait(0.1)
 	check("the crystal is taken once and the player is sent back", not n.HasPad("satchel") and n.Notice.contains("Somebody in town"), n.Notice)
+	# Far enough from the gate that it is not already in view.
+	p.position = n.Pad("outpost") + Vector2(60, 0)
+	await wait(0.1)
+	check("then the arrow leads home", not n.HudText.contains("Next camp") and n.HudText.contains("Town"), n.HudText)
 	await use("gate")
 	await use("envoy")
 	check("the envoy comes from the player's own side", text().contains("Mister Varyn") and offered("Hand over") and offered("Refuse"), text())
