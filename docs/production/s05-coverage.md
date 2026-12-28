@@ -7,7 +7,7 @@ All story text lives in `src/Shardbound.Core/Story/PrototypeStory.cs` and is sta
 | Identities | 8 placeholder slots, 56 directed pairings and 8 solo states validate as data | No pairing beyond the two prototype kits is playable; no kits marked complete |
 | Origins | 2 placeholder beliefs, same required evidence with or without a partner | Separate prologue scenes |
 | Conversations | Witness, record, partner (reveal/withhold, confront, vow, parting), former partner | Portrait art, voice, branching beyond one investigation |
-| Partings | Ally, Rival, Hostile (unit tests); hostile refusal and friendly reunion (engine) | Former partner as an encounter or enemy |
+| Partings | Ally, Rival, Hostile (unit tests); hostile refusal and friendly reunion (engine) | Former partner as an encounter or enemy; recruiting a replacement (only two prototype kits exist, so a hostile parting leaves that hero solo) |
 | Romance | An optional vow that changes one confrontation reply | Romance content |
 
 ## For the owner to decide

@@ -161,7 +161,6 @@ public partial class Boot
         _miniboss &= zone == Zone.Story;
         if (zone == Zone.Town)
         {
-            Story.TimePasses();
             _checkpoint = Checkpoint.Town;
             _cleared.Clear();
         }
@@ -233,6 +232,8 @@ public partial class Boot
         {
             case "town" or "gate":
                 _notice = "";
+                // Counted on arrival by gateway only, so that reloading does not move anyone on.
+                Story.TimePasses();
                 EnterZone(Zone.Town);
                 break;
             case "story":

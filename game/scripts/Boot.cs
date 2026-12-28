@@ -40,7 +40,9 @@ public partial class Boot : Node2D
     public Loadout Loadout { get; private set; } = new();
 
     /// <summary>The prototypes, protagonist first.</summary>
-    public IReadOnlyList<Kit> Members => new[] { _hero, Companion };
+    public IReadOnlyList<Kit> Members => Story.With(Companion.Id).Former is null
+        ? new[] { _hero, Companion }
+        : new[] { _hero };
 
     public bool FightOver => _outcome.Visible;
 
@@ -114,9 +116,11 @@ public partial class Boot : Node2D
     {
         _hero = hero;
         _party = new PartyState(hero.Id, Roster);
-        if (withPartner)
+        // Picking a hero never brings back someone who left.
+        if (withPartner && Story.With(Companion.Id).Former is null)
             _party.Recruit(Companion.Id);
         Restart();
+        BuildPads();
     }
 
     private Kit Companion => _hero == Kit.Lancer ? Kit.Blade : Kit.Lancer;

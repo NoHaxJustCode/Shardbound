@@ -22,6 +22,10 @@ public sealed class StoryState
     /// <param name="Origin">"a" or "b": which provisional origin the protagonist comes from.</param>
     public sealed record Context(string Origin, StableId Companion, bool HasPartner);
 
+    /// <summary>Flags starting with "bond." are remembered separately for each companion.</summary>
+    private static string Key(string flag, Context context) =>
+        flag.StartsWith("bond.", StringComparison.Ordinal) ? $"{flag}@{context.Companion.Value}" : flag;
+
     public bool Holds(Condition condition, Context context)
     {
         var bond = With(context.Companion);
@@ -29,8 +33,8 @@ public sealed class StoryState
         {
             ConditionKind.Knows => Knowledge.Knows(Player, condition.Arg),
             ConditionKind.NotKnows => !Knowledge.Knows(Player, condition.Arg),
-            ConditionKind.Flag => Flags.Contains(condition.Arg),
-            ConditionKind.NotFlag => !Flags.Contains(condition.Arg),
+            ConditionKind.Flag => Flags.Contains(Key(condition.Arg, context)),
+            ConditionKind.NotFlag => !Flags.Contains(Key(condition.Arg, context)),
             ConditionKind.HasPartner => context.HasPartner,
             ConditionKind.Solo => !context.HasPartner,
             ConditionKind.Origin => context.Origin == condition.Arg,
@@ -69,7 +73,7 @@ public sealed class StoryState
                     Knowledge.Disclose(Player, partner, effect.Arg);
                     break;
                 case EffectKind.SetFlag:
-                    Flags.Add(effect.Arg);
+                    Flags.Add(Key(effect.Arg, context));
                     break;
                 case EffectKind.Trust when context.HasPartner || bond.Former is not null:
                     bond.Adjust(trust: effect.Value);

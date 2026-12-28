@@ -90,6 +90,24 @@ public class StoryTests
     }
 
     [Fact]
+    public void A_vow_can_be_made_and_then_called_on_after_withholding()
+    {
+        var story = new StoryState();
+        Investigate(story, Ctx());
+        Say(story, PrototypeStory.Partner, "start", "Ask what", Ctx());
+        Say(story, PrototypeStory.Partner, "start", "Keep", Ctx());
+        Say(story, PrototypeStory.Partner, "start", "Ask them to stand", Ctx());
+        Say(story, PrototypeStory.Partner, "vow", "I mean", Ctx());
+
+        Assert.NotNull(Say(story, PrototypeStory.Partner, "confront", "I promised", Ctx()));
+        // What happened with one companion is not held against, or for, another.
+        var other = new StoryState.Context("b", Kit.Lancer.Id, true);
+        var replies = story.Legal(PrototypeStory.Partner.Start, other).Select(c => c.Text).ToList();
+        Assert.Contains("Show them the record.", replies);
+        Assert.DoesNotContain("About what I kept from you.", replies);
+    }
+
+    [Fact]
     public void Affection_alone_never_makes_an_enemy()
     {
         var bond = new Relationship();
