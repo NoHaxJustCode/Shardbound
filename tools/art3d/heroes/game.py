@@ -85,6 +85,8 @@ def model():   # ONLY=Cloth bakes just that one and keeps the others already in 
     # skeleton in centimetres, arms lowered into an A pose, adult height
     for o in (head, outfit, H): SK.dress(o)
     sp.data.transform(Matrix.Scale(100 * SK.scale, 4)); [sp.vertex_groups.remove(g) for g in list(sp.vertex_groups)]
+    # The shader draws one hard shadow, so the front of the tunic is lit like a plain curved torso: no small islands of shade.
+    v, n = coords(outfit), np.array([q.vector for q in outfit.data.vertex_normals]); st = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1); w = (st(0, 3, v[:, 0]) * st(15, 12, np.abs(v[:, 1])) * st(116, 121, v[:, 2]) * st(143, 138, v[:, 2]))[:, None]; c = unit(np.c_[v[:, 0] + 3, v[:, 1] * 1.1, np.full(len(v), 1.)]); outfit.data.normals_split_custom_set_from_vertices(unit(n * (1 - .8 * w) + c * .8 * w).tolist())
     arm = SK.build(); 
     for o in (head, outfit, H): o.parent = arm; m = o.modifiers.new("Armature", "ARMATURE"); m.object = arm
     sc.unit_settings.scale_length = .01

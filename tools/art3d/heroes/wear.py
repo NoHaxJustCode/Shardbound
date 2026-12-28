@@ -66,10 +66,11 @@ def pouch(y, z, s, mat):
 for r, s in (("", 1), ("R", -1)):
     ay = lambda p: X(p, 1) * s; lohi = lambda y0, y1, z0=1.20, z1=1.40, x0=-.09, x1=.10: (A(x0, min(y0 * s, y1 * s), z0), A(x1, max(y0 * s, y1 * s), z1)); ON = ["arm" + r, "fore" + r, "hand" + r, "chest"]
     # Short ivory sleeve cut to a point, a long dark undersleeve, one smooth bracer.
-    lo, hi = lohi(.07, .60, 1.20, 1.40); worn("under" + r, lambda p, d: SM(d - .0032, SM(ay(p) - .550, .095 - ay(p), .003), .003), lo, hi, CHAR, .0035, only=ON)
+    tube = lambda p, R_: np.hypot(X(p, 2) - 1.302, X(p, 0) + .004) - R_ + .25 * clip(.150 - ay(p), 0, .05)   # keeps sleeves on the arm, off the chest
+    lo, hi = lohi(.07, .60, 1.20, 1.40); worn("under" + r, lambda p, d: SM(SM(d - .0032, tube(p, .058), .003), SM(ay(p) - .550, .102 - ay(p), .003), .003), lo, hi, CHAR, .0035, only=ON)
     lo, hi = lohi(.07, .26); fl = lambda p: .0075 + .10 * clip(ay(p) - .125, 0, .12); hem = lambda p: ay(p) - (.192 if s < 0 else .160) - .45 * (X(p, 2) - 1.300)
-    worn("sleeve" + r, lambda p, d: SM(d - fl(p), SM(hem(p), .098 - ay(p), .004), .004), lo, hi, IVORY, .003, 4., only=ON)
-    worn("cuff" + r, lambda p, d: SM(d - fl(p) - .002, np.abs(hem(p) + .005) - .0042, .002), lo, hi, GOLD, .003, only=ON)
+    worn("sleeve" + r, lambda p, d: SM(SM(d - fl(p), tube(p, .070), .003), SM(hem(p), .104 - ay(p), .004), .004), lo, hi, IVORY, .003, 4., only=ON)
+    worn("cuff" + r, lambda p, d: SM(SM(d - fl(p) - .002, tube(p, .072), .002), np.abs(hem(p) + .005) - .0042, .002), lo, hi, GOLD, .003, only=ON)
     lo, hi = lohi(.33, .60, 1.24, 1.36); edge = lambda p: .372 - ay(p) - .6 * clip(X(p, 0), -.03, .04)
     worn("bracer" + r, lambda p, d: SM(d - .0090 - .08 * clip(.41 - ay(p), 0, .06), SM(ay(p) - .520, edge(p), .003), .003), lo, hi, LEATHER, .003, only=ON)
     worn("ring" + r, lambda p, d: SM(d - .0110 - .08 * clip(.41 - ay(p), 0, .06), np.abs(edge(p) + .004) - .0034, .002), lo, hi, GOLD, .003, only=ON); worn("ring" + r, lambda p, d: SM(d - .0110, np.abs(ay(p) - .514) - .0034, .002), lo, hi, GOLD, .003, only=ON)
