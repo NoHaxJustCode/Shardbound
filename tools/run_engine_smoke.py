@@ -35,7 +35,7 @@ SUITES = [
     ("flow_smoke", 16),
     ("pack_smoke", 13),
     ("title_smoke", 16),
-    ("audio_smoke", 22),
+    ("audio_smoke", 29),
 ]
 LOGS = ROOT / "build" / "engine-smoke"
 ERROR_LINE = re.compile(r"^\s*(SCRIPT ERROR|USER SCRIPT ERROR|USER ERROR|ERROR|Parse Error|handle_crash)\b")

@@ -26,10 +26,12 @@ def recording(name: str) -> np.ndarray:
     return sound / np.abs(sound).max()
 
 
-def layer(name, gain, at=0.0, speed=1.0, low=20, high=20000, hold=None, fade=0.08, peak=False):
+def layer(name, gain, at=0.0, speed=1.0, low=20, high=20000, hold=None, fade=0.08, peak=False,
+          backwards=False):
     """One recording. at is where it starts in seconds, or where its loudest moment falls if peak is set.
 
     speed below 1 makes it deeper and longer. hold cuts it after that many seconds, fading over fade.
+    backwards turns the shortened sound around, so that it swells instead of dying away.
     """
     source = recording(name)
     sound = np.interp(np.arange(0, len(source) - 1, speed), np.arange(len(source)), source)
@@ -37,6 +39,8 @@ def layer(name, gain, at=0.0, speed=1.0, low=20, high=20000, hold=None, fade=0.0
     if hold is not None:
         end = min(len(sound), int((hold + fade) * RATE))
         sound = sound[:end] * np.interp(np.arange(end), [0, int(hold * RATE), end], [1, 1, 0]) ** 2
+    if backwards:
+        sound = sound[::-1]
     if peak:
         window = np.convolve(np.abs(sound), np.ones(220) / 220, "same")
         start = int(at * RATE) - int(window.argmax())
@@ -72,13 +76,6 @@ def dense(sound, above=220.0, allowed=5.0):
     return sound * (1 - onset) + clean * onset
 
 
-def scoop(sound, centre, amount, width=0.45):
-    """Lowers (or raises) a region of the spectrum by amount in dB. width is in octaves either side."""
-    f = np.maximum(np.fft.rfftfreq(len(sound), 1 / RATE), 1)
-    gain = amount * np.exp(-0.5 * (np.log2(f / centre) / width) ** 2)
-    return np.fft.irfft(np.fft.rfft(sound) * 10 ** (gain / 20), len(sound))
-
-
 EDGES = (20, 60, 150, 350, 900, 2500, 6000, 16000)
 
 
@@ -100,8 +97,11 @@ def balance(sound, target, most=14.0):
     return np.fft.irfft(spectrum * 10 ** (np.interp(np.log2(f), middles, gain) / 20), len(sound))
 
 
-def build(layers, loud=-13.0, drive=1.0, echo=0.0, tail=0.1, boxy=0.0, target=None):
-    """Sums layers, adds warmth and the shared echo, and sets the loudest 50 ms to the loud level in dB."""
+def build(layers, loud=-13.0, drive=1.0, echo=0.0, tail=0.1, target=None, tonal=False):
+    """Sums layers, adds warmth and the shared echo, and sets the loudest 50 ms to the loud level in dB.
+
+    tonal keeps ringing tones, for the few sounds that are meant to be bells.
+    """
     size = max(start + len(sound) for start, sound in layers) + int(tail * RATE)
     out = np.zeros(size)
     for start, sound in layers:
@@ -109,11 +109,10 @@ def build(layers, loud=-13.0, drive=1.0, echo=0.0, tail=0.1, boxy=0.0, target=No
         there = out[start:start + len(sound)]
         flip = -1 if np.dot(band(there, 20, 200), band(sound, 20, 200)) < 0 else 1
         out[start:start + len(sound)] += sound * flip
-    out = dense(out)
+    if not tonal:
+        out = dense(out)
     if target is not None:
         out = balance(out, target)
-    if boxy:
-        out = scoop(out, 560, -boxy)
     out = np.tanh(out / np.abs(out).max() * 1.2 * drive) / np.tanh(drive)
     hall = synth.room(0.45, 90, 4200)[:, 0]
     out = out + np.fft.irfft(np.fft.rfft(out, size) * np.fft.rfft(hall, size), size) * echo * 2
