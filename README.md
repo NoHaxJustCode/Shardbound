@@ -1,5 +1,7 @@
 # Shardbound
 
+> **Picking this project up? Read [docs/HANDOFF.md](docs/HANDOFF.md) first.** On 2026-12-28 the game moved to 3D in Unreal Engine; the Godot game described below is reference only.
+
 Working title for an original, single-player, 2D top-down action RPG for Windows.
 
 Five factions remember five incompatible versions of a catastrophic event. Choose one of eight established protagonists, investigate the Sundering, and journey alone or with one other character. Your partner can become a friend, lover, rival, or enemy. Combat combines skillshots, character-specific resources, build-defining enchantments, and cross-character Resonance. Contested Warfronts connect exploration, dynamic faction events, and high-risk loot.
