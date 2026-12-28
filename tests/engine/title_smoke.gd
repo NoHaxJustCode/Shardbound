@@ -46,7 +46,7 @@ func _run() -> void:
 	await press(KEY_3)
 	await press(KEY_M)
 	for i in 2: await press(KEY_E)
-	check("music and effects have their own volume", n.SettingsText.contains("Music: 80%") and n.SettingsText.contains("Effects: 0%") and n.SettingsClipped == "", n.SettingsText)
+	check("music and effects have their own volume", n.SettingsText.contains("Music: 80%") and n.SettingsText.contains("Effects: 0%") and not n.SettingsText.contains("Quit") and n.SettingsClipped == "", n.SettingsText)
 	await press(KEY_ESCAPE)
 	check("settings go back to the title, still paused", paused and title().contains("Continue") and n.SettingsText == "", title())
 	await press(KEY_2)
@@ -57,6 +57,13 @@ func _run() -> void:
 	await press(KEY_1)
 	await wait(0.1)
 	check("continuing keeps everything", not paused and n.Level == 2 and n.ItemCount == 1)
+
+	await press(KEY_ESCAPE)
+	check("pausing offers the title and quitting", n.SettingsText.contains("Title screen") and n.SettingsText.contains("Quit") and n.SettingsClipped == "", n.SettingsText)
+	await press(KEY_T)
+	check("the pause screen leads back to the title", paused and n.SettingsText == "" and title().contains("Continue"), title())
+	await press(KEY_1)
+	check("and the game goes on", not paused and title() == "" and n.Level == 2 and n.ItemCount == 1)
 
 	await use("town")
 	await use("wilderness")

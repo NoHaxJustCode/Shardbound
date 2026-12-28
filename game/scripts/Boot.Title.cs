@@ -24,6 +24,15 @@ public partial class Boot
         _title.OpenMenu();
     }
 
+    /// <summary>Leaves play for the title. Continue picks it up again from where it was.</summary>
+    public void BackToTitle()
+    {
+        if (HasSave)
+            Save();
+        _title.Underway = true;
+        ShowTitle();
+    }
+
     public void OpenSettings() => _settingsPanel.Open();
 
     /// <summary>The saved game in a few words.</summary>

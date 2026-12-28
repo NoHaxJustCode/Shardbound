@@ -93,6 +93,13 @@ public partial class SettingsPanel : CanvasLayer
                     // Opened from the title screen, it goes back to it.
                     GetTree().Paused = _boot.TitleOpen;
                     break;
+                case Key.T when !_boot.TitleOpen:
+                    Visible = false;
+                    _boot.BackToTitle();
+                    break;
+                case Key.X when !_boot.TitleOpen:
+                    _boot.Quit();
+                    break;
                 case >= Key.Key1 and <= Key.Key6:
                     _waiting = Actions[(int)(pressed - Key.Key1)].Action;
                     _message = "";
@@ -131,6 +138,12 @@ public partial class SettingsPanel : CanvasLayer
         _page.Diamond(new Vector2(370, 60), 8, Ui.Jade);
         _page.Text(Ui.Title, _boot.TitleOpen ? "Settings" : "Paused", new Vector2(386, 38), 32, Ui.Ivory);
         _page.Button(new Rect2(786, 44, 134, 34), "Esc", () => Press(Key.Escape), _boot.TitleOpen ? "Back" : "Resume", 16 + extra);
+        if (!_boot.TitleOpen)
+        {
+            _page.Button(new Rect2(512, 44, 154, 34), "T", () => Press(Key.T), "Title screen", 16 + extra);
+            _page.Button(new Rect2(674, 44, 104, 34), "X", () => Press(Key.X), "Quit", 16 + extra);
+        }
+
         _page.Rule(new Vector2(360, 90), new Vector2(920, 90), new Color(Ui.Brass, 0.5f));
 
         var y = 102f;
