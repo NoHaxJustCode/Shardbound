@@ -1,0 +1,434 @@
+{
+  "Items": [
+    {
+      "Id": "item.weapon.worn_edge",
+      "Name": "Worn Edge",
+      "Kind": "Weapon",
+      "Rarity": "Common",
+      "Capacity": 2,
+      "Health": 0,
+      "Damage": 2
+    },
+    {
+      "Id": "item.armor.patched_coat",
+      "Name": "Patched Coat",
+      "Kind": "Armor",
+      "Rarity": "Common",
+      "Capacity": 2,
+      "Health": 15,
+      "Damage": 0
+    },
+    {
+      "Id": "item.accessory.copper_loop",
+      "Name": "Copper Loop",
+      "Kind": "Accessory",
+      "Rarity": "Uncommon",
+      "Capacity": 2,
+      "Health": 10,
+      "Damage": 0
+    },
+    {
+      "Id": "item.accessory.sight_bead",
+      "Name": "Sight Bead",
+      "Kind": "Accessory",
+      "Rarity": "Rare",
+      "Capacity": 2,
+      "Health": 0,
+      "Damage": 3
+    },
+    {
+      "Id": "item.weapon.glass_edge",
+      "Name": "Glass Edge",
+      "Kind": "Weapon",
+      "Rarity": "Epic",
+      "Capacity": 3,
+      "Health": 0,
+      "Damage": 6
+    },
+    {
+      "Id": "item.artifact.quiet_prism",
+      "Name": "Quiet Prism",
+      "Kind": "Artifact",
+      "Rarity": "Legendary",
+      "Capacity": 4,
+      "Health": 20,
+      "Damage": 3
+    },
+    {
+      "Id": "item.artifact.hollow_bell",
+      "Name": "Hollow Bell",
+      "Kind": "Artifact",
+      "Rarity": "Legendary",
+      "Capacity": 5,
+      "Health": 25,
+      "Damage": 0
+    },
+    {
+      "Id": "item.weapon.wardens_key",
+      "Name": "Warden's Key",
+      "Kind": "Weapon",
+      "Rarity": "Legendary",
+      "Capacity": 4,
+      "Health": 0,
+      "Damage": 7
+    }
+  ],
+  "Enchants": [
+    {
+      "Id": "enchant.fractured_second",
+      "Name": "Fractured Second",
+      "Rarity": "Rare",
+      "Cost": 2,
+      "Chance": 0.6,
+      "Trigger": "BasicHit",
+      "Effect": "BonusDamage",
+      "Value": 10,
+      "Every": 3,
+      "Risk": 0.3
+    },
+    {
+      "Id": "enchant.spellweaver",
+      "Name": "Spellweaver",
+      "Rarity": "Epic",
+      "Cost": 2,
+      "Chance": 0.5,
+      "Trigger": "SkillHit",
+      "Effect": "AlternatingDamage",
+      "Value": 12,
+      "Every": 1,
+      "Risk": 0.4
+    },
+    {
+      "Id": "enchant.deep_well",
+      "Name": "Deep Well",
+      "Rarity": "Common",
+      "Cost": 1,
+      "Chance": 0.8,
+      "Trigger": "SkillHit",
+      "Effect": "Resource",
+      "Value": 15,
+      "Every": 1,
+      "Risk": 0.1
+    },
+    {
+      "Id": "enchant.second_wind",
+      "Name": "Second Wind",
+      "Rarity": "Uncommon",
+      "Cost": 1,
+      "Chance": 0.7,
+      "Trigger": "SkillHit",
+      "Effect": "Heal",
+      "Value": 12,
+      "Every": 2,
+      "Risk": 0.2
+    },
+    {
+      "Id": "enchant.borrowed_time",
+      "Name": "Borrowed Time",
+      "Rarity": "Rare",
+      "Cost": 2,
+      "Chance": 0.6,
+      "Trigger": "Dodge",
+      "Effect": "CooldownRefund",
+      "Value": 1,
+      "Every": 1,
+      "Risk": 0.3
+    },
+    {
+      "Id": "enchant.quick_step",
+      "Name": "Quick Step",
+      "Rarity": "Common",
+      "Cost": 1,
+      "Chance": 0.8,
+      "Trigger": "Dodge",
+      "Effect": "Heal",
+      "Value": 4,
+      "Every": 1,
+      "Risk": 0.1
+    },
+    {
+      "Id": "enchant.first_cut",
+      "Name": "First Cut",
+      "Rarity": "Common",
+      "Cost": 1,
+      "Chance": 0.8,
+      "Trigger": "BasicHit",
+      "Effect": "BonusDamage",
+      "Value": 4,
+      "Every": 2,
+      "Risk": 0.1
+    },
+    {
+      "Id": "enchant.steady_hand",
+      "Name": "Steady Hand",
+      "Rarity": "Common",
+      "Cost": 1,
+      "Chance": 0.8,
+      "Trigger": "BasicHit",
+      "Effect": "Resource",
+      "Value": 4,
+      "Every": 1,
+      "Risk": 0.1
+    },
+    {
+      "Id": "enchant.ember_tithe",
+      "Name": "Ember Tithe",
+      "Rarity": "Common",
+      "Cost": 1,
+      "Chance": 0.8,
+      "Trigger": "SkillHit",
+      "Effect": "BonusDamage",
+      "Value": 6,
+      "Every": 1,
+      "Risk": 0.1
+    },
+    {
+      "Id": "enchant.still_water",
+      "Name": "Still Water",
+      "Rarity": "Common",
+      "Cost": 1,
+      "Chance": 0.8,
+      "Trigger": "Dodge",
+      "Effect": "Resource",
+      "Value": 10,
+      "Every": 1,
+      "Risk": 0.1
+    },
+    {
+      "Id": "enchant.long_breath",
+      "Name": "Long Breath",
+      "Rarity": "Uncommon",
+      "Cost": 1,
+      "Chance": 0.7,
+      "Trigger": "BasicHit",
+      "Effect": "Heal",
+      "Value": 6,
+      "Every": 4,
+      "Risk": 0.2
+    },
+    {
+      "Id": "enchant.sharp_return",
+      "Name": "Sharp Return",
+      "Rarity": "Uncommon",
+      "Cost": 1,
+      "Chance": 0.7,
+      "Trigger": "SkillHit",
+      "Effect": "CooldownRefund",
+      "Value": 0.5,
+      "Every": 1,
+      "Risk": 0.2
+    },
+    {
+      "Id": "enchant.counterweight",
+      "Name": "Counterweight",
+      "Rarity": "Uncommon",
+      "Cost": 2,
+      "Chance": 0.7,
+      "Trigger": "BasicHit",
+      "Effect": "BonusDamage",
+      "Value": 18,
+      "Every": 4,
+      "Risk": 0.2
+    },
+    {
+      "Id": "enchant.kindling",
+      "Name": "Kindling",
+      "Rarity": "Uncommon",
+      "Cost": 1,
+      "Chance": 0.7,
+      "Trigger": "SkillHit",
+      "Effect": "Resource",
+      "Value": 25,
+      "Every": 2,
+      "Risk": 0.2
+    },
+    {
+      "Id": "enchant.hourglass",
+      "Name": "Hourglass",
+      "Rarity": "Rare",
+      "Cost": 2,
+      "Chance": 0.6,
+      "Trigger": "BasicHit",
+      "Effect": "CooldownRefund",
+      "Value": 0.4,
+      "Every": 1,
+      "Risk": 0.3
+    },
+    {
+      "Id": "enchant.mending_song",
+      "Name": "Mending Song",
+      "Rarity": "Rare",
+      "Cost": 2,
+      "Chance": 0.6,
+      "Trigger": "SkillHit",
+      "Effect": "Heal",
+      "Value": 10,
+      "Every": 1,
+      "Risk": 0.3
+    },
+    {
+      "Id": "enchant.twin_echo",
+      "Name": "Twin Echo",
+      "Rarity": "Rare",
+      "Cost": 2,
+      "Chance": 0.6,
+      "Trigger": "SkillHit",
+      "Effect": "BonusDamage",
+      "Value": 25,
+      "Every": 2,
+      "Risk": 0.3
+    },
+    {
+      "Id": "enchant.slip_stream",
+      "Name": "Slip Stream",
+      "Rarity": "Epic",
+      "Cost": 2,
+      "Chance": 0.5,
+      "Trigger": "Dodge",
+      "Effect": "CooldownRefund",
+      "Value": 2,
+      "Every": 1,
+      "Risk": 0.4
+    },
+    {
+      "Id": "enchant.patient_star",
+      "Name": "Patient Star",
+      "Rarity": "Epic",
+      "Cost": 3,
+      "Chance": 0.5,
+      "Trigger": "BasicHit",
+      "Effect": "BonusDamage",
+      "Value": 40,
+      "Every": 5,
+      "Risk": 0.4
+    },
+    {
+      "Id": "enchant.world_thread",
+      "Name": "World Thread",
+      "Rarity": "Legendary",
+      "Cost": 3,
+      "Chance": 0.4,
+      "Trigger": "SkillHit",
+      "Effect": "AlternatingDamage",
+      "Value": 24,
+      "Every": 1,
+      "Risk": 0.5
+    }
+  ],
+  "Loot": [
+    {
+      "Id": "loot.prototype.gear",
+      "Entries": [
+        {
+          "Id": "item.weapon.worn_edge",
+          "Weight": 30
+        },
+        {
+          "Id": "item.armor.patched_coat",
+          "Weight": 30
+        },
+        {
+          "Id": "item.accessory.copper_loop",
+          "Weight": 25
+        },
+        {
+          "Id": "item.accessory.sight_bead",
+          "Weight": 10
+        },
+        {
+          "Id": "item.weapon.glass_edge",
+          "Weight": 4
+        },
+        {
+          "Id": "item.artifact.quiet_prism",
+          "Weight": 1
+        }
+      ]
+    },
+    {
+      "Id": "loot.prototype.runes",
+      "Entries": [
+        {
+          "Id": "enchant.deep_well",
+          "Weight": 35
+        },
+        {
+          "Id": "enchant.second_wind",
+          "Weight": 25
+        },
+        {
+          "Id": "enchant.fractured_second",
+          "Weight": 16
+        },
+        {
+          "Id": "enchant.borrowed_time",
+          "Weight": 16
+        },
+        {
+          "Id": "enchant.spellweaver",
+          "Weight": 8
+        },
+        {
+          "Id": "enchant.quick_step",
+          "Weight": 20
+        },
+        {
+          "Id": "enchant.first_cut",
+          "Weight": 20
+        },
+        {
+          "Id": "enchant.steady_hand",
+          "Weight": 20
+        },
+        {
+          "Id": "enchant.ember_tithe",
+          "Weight": 20
+        },
+        {
+          "Id": "enchant.still_water",
+          "Weight": 20
+        },
+        {
+          "Id": "enchant.long_breath",
+          "Weight": 12
+        },
+        {
+          "Id": "enchant.sharp_return",
+          "Weight": 12
+        },
+        {
+          "Id": "enchant.counterweight",
+          "Weight": 12
+        },
+        {
+          "Id": "enchant.kindling",
+          "Weight": 12
+        },
+        {
+          "Id": "enchant.hourglass",
+          "Weight": 7
+        },
+        {
+          "Id": "enchant.mending_song",
+          "Weight": 7
+        },
+        {
+          "Id": "enchant.twin_echo",
+          "Weight": 7
+        },
+        {
+          "Id": "enchant.slip_stream",
+          "Weight": 3
+        },
+        {
+          "Id": "enchant.patient_star",
+          "Weight": 3
+        },
+        {
+          "Id": "enchant.world_thread",
+          "Weight": 1
+        }
+      ]
+    }
+  ]
+}
