@@ -72,11 +72,18 @@ func _run() -> void:
 
 	await fresh()
 	await press(KEY_I)
-	check("chance and the price of failure are shown first", gear().contains("Chance 80") and gear().contains("lose the rune"), gear())
+	check("chance and the price of failure are shown first", gear().contains("Chance 80") and gear().contains("Gear destroyed 2") and gear().contains("may destroy the gear"), gear())
 	await press(KEY_P)
-	check("the ward's effect is shown", gear().contains("lose the ward and keep the rune"))
+	check("the protection rune's effect is shown", gear().contains("Your gear is safe") and not gear().contains("Gear destroyed"))
 	await press(KEY_P)
-	# Retry with new runes until one takes; each attempt uses exactly one.
+	var room := gear().contains("Deep Well x1")
+	await press(KEY_F)
+	check("risking gear asks first and spends nothing", room and gear().contains("Press F again") and gear().contains("Deep Well x1"), gear())
+	await press(KEY_UP)
+	await press(KEY_DOWN)
+	await press(KEY_F)
+	check("any other key takes the confirmation back", gear().contains("Press F again") and not gear().contains("is now on"), gear())
+	# Retry with new runes until one takes. A failure can destroy the coat, and each grant brings another.
 	var tries := 0
 	while not gear().contains("is now on") and tries < 20:
 		await press(KEY_F)
@@ -115,8 +122,8 @@ func _run() -> void:
 	check("a click picks an item", gear().contains("Items 6/14"), gear().left(200))
 	for k in [KEY_I, KEY_ESCAPE, KEY_4, KEY_ESCAPE, KEY_I]:
 		await press(k)
-	await click(Vector2(1030, 535))
-	check("a click works a button, and large text still fits", gear().contains("Ward: on") and n.GearClipped == "", n.GearClipped)
+	await click(Vector2(1030, 531))
+	check("a click works a button, and large text still fits", gear().contains("Protection rune: on") and n.GearClipped == "", n.GearClipped)
 	for k in [KEY_I, KEY_ESCAPE, KEY_4, KEY_ESCAPE, KEY_I]:
 		await press(k)
 	await press(KEY_X)
@@ -130,7 +137,7 @@ func _run() -> void:
 	await wait(0.2)
 	check("the miniboss is tougher", enemy.MaxHealthNow == 600.0 and brute.SlamRadius == 110.0)
 	await win()
-	check("the miniboss pays more, with a rune and a ward", n.Xp == 150 and outcome.text.contains("rune") and outcome.text.contains("a ward"), outcome.text)
+	check("the miniboss pays more, with a rune and a ward", n.Xp == 150 and outcome.text.contains("rune") and outcome.text.contains("a protection rune"), outcome.text)
 	await press(KEY_ENTER)
 	await wait(0.1)
 	await win()

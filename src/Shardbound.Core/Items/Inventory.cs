@@ -150,6 +150,13 @@ public sealed class Inventory
         return GearResult.Ok;
     }
 
+    /// <summary>Removes an item for good, even one that is worn.</summary>
+    internal void Destroy(int id)
+    {
+        _equipped.Remove(id);
+        _items.RemoveAll(item => item.Id == id);
+    }
+
     public ItemInstance? At(StableId character, GearSlot slot) =>
         _items.Find(item => Owner(item.Id) == (character, slot));
 

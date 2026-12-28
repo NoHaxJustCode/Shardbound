@@ -14,10 +14,14 @@ public enum EffectKind { BonusDamage, Resource, Heal, CooldownRefund, Alternatin
 public sealed record ItemDef(
     StableId Id, string Name, ItemKind Kind, Rarity Rarity, int Capacity, float Health = 0f, float Damage = 0f);
 
-/// <summary>An inscription as designed. <paramref name="Every"/> is how many triggers it takes to fire once.</summary>
+/// <summary>
+/// An inscription as designed. <paramref name="Every"/> is how many triggers it takes to fire once.
+/// <paramref name="Chance"/> is the basic chance to take. <paramref name="Risk"/> is the chance that a failed
+/// attempt also destroys the gear.
+/// </summary>
 public sealed record EnchantDef(
     StableId Id, string Name, Rarity Rarity, int Cost, double Chance,
-    Trigger Trigger, EffectKind Effect, float Value, int Every = 1)
+    Trigger Trigger, EffectKind Effect, float Value, int Every = 1, double Risk = 0)
 {
     /// <summary>What the player is told. Built from the same data the rules use, so it cannot drift.</summary>
     public string Describe()
