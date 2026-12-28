@@ -25,7 +25,8 @@ func use(pad: String) -> void:
 	await press(KEY_F)
 
 func win() -> void:
-	enemy.Harm(10000.0)
+	for node in get_nodes_in_group("enemies"):
+		node.get_node("Vitals").Harm(10000.0)
 	await wait(0.3)
 
 func die() -> void:

@@ -8,6 +8,14 @@ public sealed record ActionDef(StableId Id, float Damage, float Range, float Coo
 
     /// <summary>Resonance tag that can set off a mark already on the target.</summary>
     public string? Tag { get; init; }
+
+    /// <summary>How much of its speed a target loses when hit, from 0 to 1, and for how long.</summary>
+    public float Slow { get; init; }
+    public float SlowSeconds { get; init; }
+
+    /// <summary>Damage the user can absorb after using this, and for how long.</summary>
+    public float Shield { get; init; }
+    public float ShieldSeconds { get; init; }
 }
 
 public enum ActionResult
@@ -52,6 +60,8 @@ public static class CombatRules
         if (action.Cost > 0f)
             actor.Resource!.Spend(action.Cost);
         actor.StartCooldown(action.Id, action.Cooldown);
+        if (action.Shield > 0f)
+            actor.SetShield(action.Shield, action.ShieldSeconds);
         return ActionResult.Ok;
     }
 
@@ -108,6 +118,9 @@ public static class CombatRules
         {
             target.SetMark(applies, Resonance.MarkSeconds);
         }
+
+        if (action.Slow > 0f && !target.IsDead)
+            target.SetSlow(action.Slow, action.SlowSeconds);
 
         return new StrikeResult(hit, bonus);
     }

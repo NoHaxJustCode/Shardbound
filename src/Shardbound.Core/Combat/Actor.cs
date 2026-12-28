@@ -42,6 +42,36 @@ public sealed class Actor
 
     public bool CanResonate => _resonanceLockout <= 0f;
 
+    /// <summary>Damage that will be absorbed before health is touched.</summary>
+    public float Shield { get; private set; }
+
+    private float _shieldRemaining;
+    private float _slow;
+    private float _slowRemaining;
+
+    /// <summary>1 at full speed, less while slowed.</summary>
+    public float SpeedFactor => 1f - _slow;
+
+    /// <summary>A new shield replaces a smaller one; shields never add up.</summary>
+    internal void SetShield(float amount, float seconds)
+    {
+        if (amount < Shield)
+            return;
+
+        Shield = amount;
+        _shieldRemaining = seconds;
+    }
+
+    /// <summary>The stronger slow wins; slows never add up.</summary>
+    internal void SetSlow(float fraction, float seconds)
+    {
+        if (fraction < _slow)
+            return;
+
+        _slow = Math.Clamp(fraction, 0f, 1f);
+        _slowRemaining = seconds;
+    }
+
     internal void SetMark(string mark, float seconds)
     {
         Mark = mark;
@@ -75,7 +105,12 @@ public sealed class Actor
 
     internal void StartCooldown(StableId ability, float seconds) => _cooldowns[ability] = seconds;
 
-    internal void TakeDamage(float amount) => Health = MathF.Max(0f, Health - amount);
+    internal void TakeDamage(float amount)
+    {
+        var absorbed = MathF.Min(Shield, amount);
+        Shield -= absorbed;
+        Health = MathF.Max(0f, Health - (amount - absorbed));
+    }
 
     internal void Restore(float amount) => Health = MathF.Min(MaxHealth, Health + amount);
 
@@ -86,6 +121,10 @@ public sealed class Actor
 
         Resource?.Regenerate(seconds);
         _resonanceLockout = MathF.Max(0f, _resonanceLockout - seconds);
+        if (Shield > 0f && (_shieldRemaining -= seconds) <= 0f)
+            Shield = 0f;
+        if (_slow > 0f && (_slowRemaining -= seconds) <= 0f)
+            _slow = 0f;
         if (Mark is not null && (_markRemaining -= seconds) <= 0f)
             Mark = null;
         foreach (var ability in _cooldowns.Keys.ToArray())
