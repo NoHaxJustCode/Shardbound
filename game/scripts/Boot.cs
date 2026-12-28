@@ -5,6 +5,7 @@ using Shardbound.Core.Content;
 using Shardbound.Core.Items;
 using Shardbound.Core.Party;
 using Shardbound.Core.Progression;
+using Shardbound.Core.World;
 
 namespace Shardbound.Game;
 
@@ -44,8 +45,8 @@ public partial class Boot : Node2D
     public bool FightOver => _outcome.Visible;
 
     /// <summary>Only between fights: after one ends, or before anyone has been hurt.</summary>
-    public bool CanChangeBuild => FightOver
-        || (Untouched(_player.Vitals) && (!HasPartner || Untouched(_partner.Vitals)) && Untouched(BruteVitals));
+    public bool CanChangeBuild => _zone != Zone.Wilderness && (_zone == Zone.Town || FightOver
+        || (Untouched(_player.Vitals) && (!HasPartner || Untouched(_partner.Vitals)) && Untouched(BruteVitals)));
 
     public double Roll() => _rolls.NextDouble();
 
@@ -65,6 +66,8 @@ public partial class Boot : Node2D
         _rewards = new Rewards((ulong)seed);
         _rolls = new SeededRandom((ulong)seed + 1);
         Loadout = new Loadout();
+        _pouch = new Pouch();
+        _worldSeed = (ulong)seed;
         _encounter = 0;
     }
 
@@ -89,13 +92,20 @@ public partial class Boot : Node2D
         _bruteStart = _brute.Position;
         _gear = new GearPanel(this);
         AddChild(_gear);
+        SetUpWorld();
         NewRun(Kit.Lancer, withPartner: false);
+        // Only the real game saves; test scripts add this scene by hand and turn saving on if they mean to.
+        if (GetTree().CurrentScene == this)
+            EnableSaves(ProjectSettings.GlobalizePath("user://save.json"));
         GD.Print($"Shardbound booted with {_party.Protagonist}");
     }
 
     /// <summary>Picks the other protagonist and restarts. What was earned is kept, as this is only a test key.</summary>
     public void ChooseHero(bool blade)
     {
+        if (_zone == Zone.Wilderness)
+            return;
+
         NewRun(blade ? Kit.Blade : Kit.Lancer, HasPartner);
     }
 
@@ -113,7 +123,8 @@ public partial class Boot : Node2D
     /// <summary>Changing the party starts the fight over, so it cannot be used to heal or to undo a defeat.</summary>
     public void TogglePartner()
     {
-        if (_outcome.Visible)
+        // Re-forming the party restarts and heals, which would undo the risk of an expedition.
+        if (_outcome.Visible || _zone == Zone.Wilderness)
             return;
 
         if (HasPartner)
@@ -122,12 +133,13 @@ public partial class Boot : Node2D
             _party.Recruit(Companion.Id);
 
         Restart();
+        Save();
     }
 
     /// <summary>Switches between the ordinary enemy and the miniboss, starting the fight over.</summary>
     public void ToggleMiniboss()
     {
-        if (_outcome.Visible)
+        if (_outcome.Visible || _zone != Zone.Story)
             return;
 
         _miniboss = !_miniboss;
@@ -194,31 +206,52 @@ public partial class Boot : Node2D
         var swap = !HasPartner ? ""
             : _party.SwapRemaining > 0f ? $"    Tab swap: {_party.SwapRemaining:0.0} s"
             : "    Tab swap: ready";
-        _status.Text = $"You: {(ControllingPartner ? Companion : _hero).Name} ({party})    {active.AbilityStatus}{swap}";
+        var expedition = _pouch.IsEmpty ? "" : $"    Unbanked: {_pouch.Count}";
+        var notice = _notice.Length == 0 ? "" : "\n" + _notice;
+        _status.Text = $"You: {(ControllingPartner ? Companion : _hero).Name} ({party})    {active.AbilityStatus}{swap}{expedition}{notice}";
 
         var lost = _player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead);
         var won = BruteVitals.IsDead;
         // A lance still in flight must not turn a defeat into a double knockout.
         if (lost)
+        {
             ClearProjectiles();
+            Die();
+        }
 
         if (won && !lost)
             Reward();
 
         _outcome.Visible = lost || won;
-        _outcome.Text = lost
-            ? "Defeated. Press Enter to try again."
-            : $"Victory. {_spoils}\nPress I for gear, Enter to fight again.";
+        _outcome.Text = (lost, _zone) switch
+        {
+            (true, Zone.Wilderness) => $"Defeated. {_notice}\nPress Enter to return to your checkpoint.",
+            (true, _) => "Defeated. Press Enter to try again.",
+            (false, Zone.Wilderness) => $"Victory. {_spoils}\nPress Enter to carry on.",
+            _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
+        };
     }
 
     /// <summary>Pays out this fight, once however many frames see the victory.</summary>
     private void Reward()
     {
-        if (_rewards.Claim(_encounter, _miniboss) is not { } reward)
+        if (_rewards.Claim(_encounter, _brute.Miniboss) is not { } reward)
             return;
 
         var content = PrototypeContent.Registry;
-        var kept = Loadout.Take(reward);
+        var kept = true;
+        if (_zone == Zone.Wilderness)
+        {
+            // Experience is safe at once; everything else waits in the pouch.
+            Loadout.Journey.Earn(reward.Xp);
+            _pouch.Add(reward);
+            _cleared.Add(_camp);
+        }
+        else
+        {
+            kept = Loadout.Take(reward);
+        }
+
         var parts = new List<string> { $"+{reward.Xp} XP" };
         if (reward.Item is { } item)
             parts.Add(kept ? content.Item(item).Name : $"{content.Item(item).Name} (bag full, left behind)");
@@ -228,7 +261,10 @@ public partial class Boot : Node2D
             parts.Add("a ward");
 
         _spoils = string.Join(", ", parts);
+        if (_zone == Zone.Wilderness)
+            _spoils += _cleared.Count > Wilderness.CampCount ? " (unbanked). All camps cleared." : " (unbanked)";
         GD.Print($"reward: {_spoils}");
+        Save();
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -250,8 +286,11 @@ public partial class Boot : Node2D
             case Key.Tab:
                 SwapControl();
                 break;
+            case Key.F:
+                Interact();
+                break;
             case Key.Enter or Key.KpEnter when _outcome.Visible:
-                Restart();
+                Continue(_player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead));
                 break;
         }
     }
@@ -273,18 +312,17 @@ public partial class Boot : Node2D
         if (hadPartner)
             _party.Recruit(Companion.Id);
 
-        _player.Position = _playerStart;
-        _partner.Position = _playerStart + new Vector2(-70, 0);
-        _brute.Position = _bruteStart;
+        _player.Position = _spawn;
+        _partner.Position = _spawn + new Vector2(-70, 0);
         _encounter++;
+        _deathHandled = false;
         _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
         _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
-        _brute.Become(_miniboss);
+        PlaceEnemy();
         ShowPartner();
         ApplyControl();
         _player.ResetPhysicsInterpolation();
         _partner.ResetPhysicsInterpolation();
-        _brute.ResetPhysicsInterpolation();
         _outcome.Visible = false;
     }
 }

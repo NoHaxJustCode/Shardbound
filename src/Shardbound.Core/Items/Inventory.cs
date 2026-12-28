@@ -104,6 +104,17 @@ public sealed class Inventory
         return GearResult.Ok;
     }
 
+    /// <summary>Puts a saved inscription back, within the item's room and without repeats.</summary>
+    internal bool Inscribe(int id, StableId enchant)
+    {
+        if (Find(id) is not { } item || item.Inscriptions.Contains(enchant)
+            || _content.Enchant(enchant).Cost > Inscribing.FreeCapacity(_content, item))
+            return false;
+
+        item.Inscribed.Add(enchant);
+        return true;
+    }
+
     /// <summary>Throws an unworn item away for good.</summary>
     public GearResult Discard(int id)
     {

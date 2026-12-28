@@ -30,10 +30,16 @@ Enchantments are character/item modifiers with triggers and reusable effects, no
 Use inscription capacity; costly effects consume more capacity. Chance-based application with optional protection materials. Failure outcome and exact probabilities must be displayed before committing. Proposed default: failure consumes inscription unless protected, never destroys permanent equipment; decide exact probability and protection semantics before implementation. Simple crafting/upgrades and item salvage; no mandatory profession trees.
 
 ### Prototype rules (provisional, S03)
-- One session only; nothing is saved yet. Gear, skills and inscriptions change between fights only.
+- Gear, skills and inscriptions change between fights only.
 - 100 XP per level, maximum level 10, one point per level per character (Vigor +10 health, Edge +2 damage, 3 ranks each).
 - TEMPORARY while D025 is open: an attempt uses up the rune; a committed ward is used up instead if it fails; a ward is kept on success; gear is never lost. Chances are 50 to 80% and shown before committing.
 - Definitions are C# data checked by `ContentRegistry` (`PrototypeContent.cs`); no JSON or Godot Resources yet.
+
+### Prototype expedition and save rules (provisional, S04)
+- TEMPORARY while D024 is open: death loses all unbanked items, runes and wards; gear, banked things and XP are kept. Unbanked items cannot be equipped.
+- Only the outpost banks; it also heals. Camps refill after returning to town.
+- Save file `user://save.json` (Windows: `%APPDATA%\Godot\app_userdata\Shardbound`), one backup. An unusable save is never overwritten; move it away to start over.
+- A load resumes at the last checkpoint. Quitting during a fight therefore escapes it; anti-reload rules are undecided.
 
 ## Warfront loot state
 Loot acquired in a Warfront is unsecured until banking at a valid outpost. Equipment already equipped/secured persists through death. Death respawns at checkpoint/outpost and risks a defined amount of unsecured resources only. Prevent duplication on banking, reload and death. Decision on save restrictions in expeditions is open; don't silently implement save-scumming prevention.
