@@ -17,10 +17,15 @@ Do not use F5-TTS weights or XTTS-v2: both are non-commercial. Do not imitate a 
 
 ## Audition
 
-Four takes made with `tools/voices/audition.py` (voice descriptions are in the script). They are in the project's shared files under `voice-samples/`, not in git. The owner has not picked. Wording was not checked by ear.
+Four takes made with `tools/voices/audition.py` (voice descriptions are in the script). They are in the project's shared files under `voice-samples/`, not in git. Wording was not checked by ear.
 
 - Mira (mira-1, mira-2): "She asked me to come with her and I said in a minute..."
 - Cael (cael-1, cael-2): "I wrote down the time..." (line A5)
+
+Owner's verdict (CONFIRMED, 2026-12-28 19:14 UTC):
+
+- **Cael: cael-1 is chosen.** Reference clip: `art-source/voices/cael-reference.wav`.
+- **Mira: mira-1 and mira-2 rejected**, "a little too kid ish". Three adult takes followed (mira-3, mira-4, mira-5; `tools/voices/audition_mira_adult.py`), lower and steadier. Waiting for a pick.
 
 After a pick: keep one short clip of the chosen take as that character's reference, so later lines stay the same voice. VoiceDesign makes a new voice on each call, so generate the other lines with Qwen3-TTS Base (voice cloning from that synthetic clip). This step is untried.
 
@@ -37,6 +42,6 @@ The script is [../story/first-day.md](../story/first-day.md). Every line has a f
 
 ## Next steps
 
-1. Owner picks a voice for Mira and Cael; then cast Wren (provisional, not approved), Marta and Tamsin.
+1. Owner picks a Mira take (Cael is settled); then cast Wren (provisional, not approved), Marta and Tamsin.
 2. Once the Unreal project compiles: build the cutscene player and section 1 (the attic) as the first test.
 3. Generate all first-day lines, check each against the script by transcription, and mix levels.
