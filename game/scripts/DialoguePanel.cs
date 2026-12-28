@@ -259,8 +259,8 @@ public partial class DialoguePanel : CanvasLayer
         _choices = _boot.Story.Legal(line, _boot.StoryContext);
         var options = _choices.Select((choice, i) => $"{i + 1}. {choice.Text}");
         var optionText = string.Join('\n', options);
-        _text = $"PLACEHOLDER STORY   (Esc leaves)\n\n{line.Speaker}\n{line.Text}\n\n{optionText}";
-        Render("", line.Text, (_choices.Count > 0 ? "Click or press a number to answer. " : "") + "Esc leaves. Placeholder story.",
+        _text = $"{line.Speaker}\n{line.Text}\n\n{optionText}";
+        Render("", line.Text, (_choices.Count > 0 ? "Click or press a number to answer. " : "") + "Esc leaves.",
             line.Speaker, _choices.Select(choice => choice.Text));
     }
 
@@ -268,7 +268,7 @@ public partial class DialoguePanel : CanvasLayer
     {
         var story = _boot.Story;
         var known = story.Knowledge.Of(StoryState.Player).Select(id => PrototypeStory.Facts[id]).ToList();
-        var parts = new List<string> { "JOURNAL   (J or Esc closes)   placeholder text" };
+        var parts = new List<string> { "JOURNAL   (J or Esc closes)" };
         foreach (var (kind, title) in new[]
         {
             (FactKind.Belief, "What you were raised to believe"),
@@ -293,7 +293,7 @@ public partial class DialoguePanel : CanvasLayer
         _line = null;
         _text = string.Join('\n', parts);
         Render("Journal", string.Join('\n', parts.Skip(1)).TrimStart('\n'),
-            "Up and Down scroll. J or Esc closes. Placeholder text.");
+            "Up and Down scroll. J or Esc closes.");
         Visible = true;
         GetTree().Paused = true;
     }

@@ -113,10 +113,12 @@ func _run() -> void:
 	# Clicking a row picks it, and clicking a button does what its key does.
 	await click(Vector2(600, 157))
 	check("a click picks an item", gear().contains("Items 6/14"), gear().left(200))
-	n.Settings.LargeText = true
+	for k in [KEY_I, KEY_ESCAPE, KEY_4, KEY_ESCAPE, KEY_I]:
+		await press(k)
 	await click(Vector2(1030, 535))
 	check("a click works a button, and large text still fits", gear().contains("Ward: on") and n.GearClipped == "", n.GearClipped)
-	n.Settings.LargeText = false
+	for k in [KEY_I, KEY_ESCAPE, KEY_4, KEY_ESCAPE, KEY_I]:
+		await press(k)
 	await press(KEY_X)
 	check("one press does not discard", n.ItemCount == 14 and gear().contains("Press X again"))
 	await press(KEY_X)
