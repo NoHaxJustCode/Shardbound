@@ -22,6 +22,26 @@ public sealed class Settings
     public bool LargeText { get; set; }
     public bool StrongTelegraphs { get; set; }
 
+    public const float DefaultMusicVolume = 0.6f;
+    public const float DefaultSfxVolume = 0.8f;
+
+    private float _musicVolume = DefaultMusicVolume;
+    private float _sfxVolume = DefaultSfxVolume;
+
+    /// <summary>From 0 (silent) to 1. Values outside that are brought back in.</summary>
+    public float MusicVolume
+    {
+        get => _musicVolume;
+        set => _musicVolume = float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : DefaultMusicVolume;
+    }
+
+    /// <summary>From 0 (silent) to 1. Covers every sound that is not music.</summary>
+    public float SfxVolume
+    {
+        get => _sfxVolume;
+        set => _sfxVolume = float.IsFinite(value) ? Math.Clamp(value, 0f, 1f) : DefaultSfxVolume;
+    }
+
     /// <summary>Refuses reserved keys and keys already bound to another action.</summary>
     public bool Bind(string action, string key)
     {
@@ -38,6 +58,8 @@ public sealed class Settings
         Keys = new(Defaults);
         LargeText = false;
         StrongTelegraphs = false;
+        MusicVolume = DefaultMusicVolume;
+        SfxVolume = DefaultSfxVolume;
     }
 
     public string Write() => JsonSerializer.Serialize(this);
@@ -54,6 +76,8 @@ public sealed class Settings
 
             settings.LargeText = saved.LargeText;
             settings.StrongTelegraphs = saved.StrongTelegraphs;
+            settings.MusicVolume = saved.MusicVolume;
+            settings.SfxVolume = saved.SfxVolume;
             var keys = Defaults.Keys.ToDictionary(a => a, a => saved.Keys.GetValueOrDefault(a) ?? Defaults[a]);
             if (keys.Values.Distinct().Count() == keys.Count && !keys.Values.Any(Reserved.Contains))
                 settings.Keys = keys;
