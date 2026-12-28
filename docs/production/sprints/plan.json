@@ -1466,7 +1466,7 @@
           "acceptance": "No obstructed indicators, clear locked choices and loss risk, controls persist and can be restored; critical cues not color-only.",
           "verification": "Manual settings/remap/reset/pause, resolution and readability checks, color-agnostic cues and negative UX cases; document unresolved accessibility.",
           "status": "blocked",
-          "evidence": "Pause/settings with three remappable keys, large HUD text, stronger warnings with words, restore defaults; persisted. New HUD, gear, dialogue, journal and settings screens in the slate, ivory, jade and brass style, all usable by mouse; large text applies to every screen, and a smoke suite checks that no HUD, gear or settings text is cut off. Screenshots checked at 720p and 1080p. Readability review by a person NOT_RUN. Implemented; Linux only. Blocked until the S06 gate is done.",
+          "evidence": "Pause/settings with three remappable keys, large HUD text, stronger warnings with words, restore defaults; persisted. New HUD, gear, dialogue, journal and settings screens in a clear glass style, all usable by mouse; large text applies to every screen, and a smoke suite checks that no HUD, gear or settings text is cut off. Screenshots checked at 720p and 1080p. Readability review by a person NOT_RUN. Implemented; Linux only. Blocked until the S06 gate is done.",
           "references": [
             "docs/design/art-audio.md",
             "docs/technical/testing.md",
