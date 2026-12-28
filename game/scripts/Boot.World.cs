@@ -192,7 +192,7 @@ public partial class Boot
             case Zone.Wilderness:
                 AddPad("gate", Center(Wilderness.Gate), "To town (F)");
                 if (SatchelDue)
-                    AddPad("satchel", Center(Wilderness.Gate) + new Vector2(0, 160), "Grey satchel (F)");
+                    AddPad("satchel", Center(_wild.Satchel()), "Grey satchel (F)");
                 AddPad("outpost", Center(Wilderness.Outpost), "Outpost: bank and rest (F)");
                 break;
         }
