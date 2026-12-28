@@ -392,8 +392,11 @@ public partial class Player : CharacterBody2D
         var enemy = NearestEnemy();
         var leader = OtherHero() ?? this;
         var brute = enemy?.GetParent() as Brute;
-        var inDanger = brute is not null && brute.WindupProgress >= PartnerReaction
-            && GlobalPosition.DistanceTo(brute.SlamCenter) <= brute.SlamRadius;
+        // A ring is safe only inside, with a margin; it is walked to, never dodged.
+        var inDanger = brute is not null && brute.WindupProgress >= (brute.Inverted ? 0.15f : PartnerReaction)
+            && (brute.Inverted
+                ? GlobalPosition.DistanceTo(brute.SlamCenter) > brute.SlamRadius - 30f
+                : GlobalPosition.DistanceTo(brute.SlamCenter) <= brute.SlamRadius);
 
         var view = new PartnerView(
             ToLeader: GlobalPosition.DistanceTo(leader.GlobalPosition),
@@ -401,7 +404,7 @@ public partial class Player : CharacterBody2D
             LeaderToEnemy: enemy is null ? float.MaxValue : leader.GlobalPosition.DistanceTo(enemy.GlobalPosition),
             EnemyAlive: enemy is not null,
             InDanger: inDanger,
-            DodgeReady: CombatRules.CanUse(_vitals.Actor, Dodge) == ActionResult.Ok);
+            DodgeReady: brute?.Inverted != true && CombatRules.CanUse(_vitals.Actor, Dodge) == ActionResult.Ok);
 
         _repathIn -= delta;
         switch (PartnerBrain.Choose(_vitals.Actor, Kit, view))
@@ -410,7 +413,7 @@ public partial class Player : CharacterBody2D
                 StartDodge(AwayFrom(brute!));
                 break;
             case PartnerOrder.Retreat:
-                Head(brute!.SlamCenter + AwayFrom(brute) * (brute.SlamRadius + 24f));
+                Head(brute!.Inverted ? brute.SlamCenter : brute.SlamCenter + AwayFrom(brute) * (brute.SlamRadius + 24f));
                 break;
             case PartnerOrder.Follow:
                 Head(leader.GlobalPosition);

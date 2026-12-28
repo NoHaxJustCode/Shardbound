@@ -22,7 +22,7 @@ public sealed class EnemyBrain
 
     private readonly float _aggroRange;
     private readonly float _attackRange;
-    private readonly float _windup;
+    private float _windup;
     private readonly float _recovery;
     private float _remaining;
 
@@ -38,6 +38,15 @@ public sealed class EnemyBrain
 
     /// <summary>How far through the wind-up, from 0 to 1.</summary>
     public float WindupProgress => Phase == EnemyPhase.Windup ? Math.Clamp(1f - _remaining / _windup, 0f, 1f) : 0f;
+
+    /// <summary>Sets how long this and later wind-ups take, for enemies whose attacks differ.</summary>
+    public void SetWindup(float seconds)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seconds);
+        _windup = seconds;
+        if (Phase == EnemyPhase.Windup)
+            _remaining = seconds;
+    }
 
     public void Reset() => Phase = EnemyPhase.Idle;
 

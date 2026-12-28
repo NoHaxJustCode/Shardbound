@@ -47,5 +47,11 @@ Use inscription capacity; costly effects consume more capacity. Chance-based app
 - 4 game minutes per second, paused with the game. Weather changes every six hours and comes from the world seed.
 - Wilderness wins pay shards. Rank 2 and 10 shards hire a smith; 20 shards build a storeroom (+10 bag space).
 
+### Prototype slice rules (provisional, S07)
+- Boss: 900 health, phases at two thirds and one third. Circles hurt inside; rings hurt outside. First win: 300 XP, a ward and a unique weapon.
+- Three stones in order (town, trial, wilderness) give a unique artifact once.
+- Reforging: 15 shards, once per item, +8 health and/or +2 damage where the item already has it. The moth costs 10 shards and mends 5 health every 8 s of fighting, five times at most.
+- 20 inscriptions, built from five effects and three triggers.
+
 ## Warfront loot state
 Loot acquired in a Warfront is unsecured until banking at a valid outpost. Equipment already equipped/secured persists through death. Death respawns at checkpoint/outpost and risks a defined amount of unsecured resources only. Prevent duplication on banking, reload and death. Decision on save restrictions in expeditions is open; don't silently implement save-scumming prevention.

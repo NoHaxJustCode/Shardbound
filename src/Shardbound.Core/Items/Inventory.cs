@@ -20,6 +20,12 @@ public sealed class ItemInstance
     public int Id { get; }
     public ItemDef Def { get; }
     public IReadOnlyList<StableId> Inscriptions => Inscribed;
+
+    /// <summary>Reforged once, at the guild.</summary>
+    public bool Upgraded { get; internal set; }
+
+    public float Health => Def.Health + (Upgraded && Def.Health > 0f ? Crafting.Health : 0f);
+    public float Damage => Def.Damage + (Upgraded && Def.Damage > 0f ? Crafting.Damage : 0f);
 }
 
 /// <summary>

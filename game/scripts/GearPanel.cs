@@ -132,7 +132,7 @@ public partial class GearPanel : CanvasLayer
                 _ward = !_ward && Loadout.Materials.Wards > 0;
                 _message = _ward || Loadout.Materials.Wards > 0 ? "" : "You have no ward.";
                 break;
-            case Key.E or Key.X or Key.F or Key.Key1 or Key.Key2 or Key.Key0:
+            case Key.E or Key.V or Key.X or Key.F or Key.Key1 or Key.Key2 or Key.Key0:
                 if (!_boot.CanChangeBuild)
                     _message = "Change your build in town, or at the trial arena between fights.";
                 else
@@ -147,6 +147,10 @@ public partial class GearPanel : CanvasLayer
         {
             case Key.E when Selected is { } item:
                 ToggleEquip(item);
+                break;
+            case Key.V when Selected is { } item:
+                _message = _boot.Reforge(item.Id);
+                _changed |= item.Upgraded;
                 break;
             case Key.X when Selected is { } item:
                 Discard(item);
@@ -274,7 +278,7 @@ public partial class GearPanel : CanvasLayer
         text.AppendLine(_message);
         var selected = inventory.Items.Count == 0 ? 0 : _item % inventory.Items.Count;
         text.AppendLine();
-        text.AppendLine($"Items {(inventory.Items.Count == 0 ? 0 : selected + 1)}/{inventory.Items.Count}   (Up/Down picks, E equips or removes, X discards)");
+        text.AppendLine($"Items {(inventory.Items.Count == 0 ? 0 : selected + 1)}/{inventory.Items.Count}   (Up/Down picks, E equips or removes, V reforges, X discards)");
         if (inventory.Items.Count == 0)
             text.AppendLine("  Nothing yet. Win a fight.");
         var first = Math.Clamp(selected - ItemsShown / 2, 0, Math.Max(0, inventory.Items.Count - ItemsShown));
@@ -283,8 +287,9 @@ public partial class GearPanel : CanvasLayer
             var owner = inventory.Owner(item.Id) is { } place
                 ? $"  [{_boot.Members.FirstOrDefault(k => k.Id == place.Character)?.Name ?? "former partner"}]"
                 : "";
-            var bonus = (item.Def.Health > 0 ? $" +{item.Def.Health:0} health" : "")
-                + (item.Def.Damage > 0 ? $" +{item.Def.Damage:0} damage" : "");
+            var bonus = (item.Health > 0 ? $" +{item.Health:0} health" : "")
+                + (item.Damage > 0 ? $" +{item.Damage:0} damage" : "")
+                + (item.Upgraded ? " reforged" : "");
             var marks = string.Join(", ", item.Inscriptions.Select(id => Content.Enchant(id).Name));
             text.AppendLine($"{(item == Selected ? "> " : "  ")}{item.Def.Name} ({item.Def.Rarity}){bonus}" +
                 $"  room {Inscribing.FreeCapacity(Content, item)}/{item.Def.Capacity} {marks}{owner}");

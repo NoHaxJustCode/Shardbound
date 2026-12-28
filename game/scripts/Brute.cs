@@ -31,7 +31,19 @@ public partial class Brute : Node2D
 
     [Export] public bool Aggressive { get; set; } = true;
 
-    private readonly EnemyBrain _brain = new(aggroRange: 420f, attackRange: Slam.Range, windup: 0.8f, recovery: 0.9f);
+    private EnemyBrain _brain = NewBrain();
+    private BossRules? _boss;
+    private BossStrike? _strike;
+
+    private static EnemyBrain NewBrain() => new(aggroRange: 420f, attackRange: Slam.Range, windup: 0.8f, recovery: 0.9f);
+
+    public bool IsBoss => _boss is not null;
+    public int BossPhase => _boss?.Phase ?? 0;
+
+    /// <summary>True while the marked circle is the safe place rather than the dangerous one.</summary>
+    public bool Inverted => _strike?.Attack == BossAttack.Ring;
+
+    public bool StrongWarnings { get; set; }
     private Vitals _vitals = null!;
     private NavigationAgent2D _agent = null!;
     private Node2D _telegraph = null!;
@@ -53,6 +65,9 @@ public partial class Brute : Node2D
     /// <summary>The miniboss is the same fighter made bigger: more health and a wider marked area.</summary>
     public void Become(bool miniboss, float power = 1f)
     {
+        _boss = null;
+        _strike = null;
+        _brain = NewBrain();
         Miniboss = miniboss;
         _power = power;
         SlamRadius = miniboss ? 110f : 70f;
@@ -60,6 +75,21 @@ public partial class Brute : Node2D
         _vitals.MaxHealth = (miniboss ? MinibossHealth : NormalHealth) * power;
         // Clicks and hits use this, so it has to grow with the drawing.
         _vitals.Radius = miniboss ? 33f : 22f;
+        _vitals.ResetActor();
+        ResetBrain();
+    }
+
+    /// <summary>The placeholder boss. Its attacks and phases come from <see cref="BossRules"/>.</summary>
+    public void BecomeBoss()
+    {
+        _boss = new BossRules();
+        _strike = null;
+        _brain = new EnemyBrain(aggroRange: 700f, attackRange: 260f, windup: 1f, recovery: 1.2f);
+        Miniboss = false;
+        _power = 1f;
+        Scale = new Vector2(2f, 2f);
+        _vitals.MaxHealth = BossRules.Health;
+        _vitals.Radius = 44f;
         _vitals.ResetActor();
         ResetBrain();
     }
@@ -80,12 +110,28 @@ public partial class Brute : Node2D
         if (Aggressive && _vitals.Actor.Health < _vitals.Actor.MaxHealth)
             _brain.Alert();
 
+        if (_boss is not null && _boss.Update(_vitals.Actor.Health / _vitals.Actor.MaxHealth))
+            GD.Print($"boss phase {_boss.Phase}");
+
         var order = _brain.Tick((float)delta, distance, !_vitals.IsDead, target is not null);
 
         if (order == EnemyOrder.StartWindup)
         {
             // The spot is fixed when the warning appears, so moving away works.
             SlamCenter = target!.GlobalPosition;
+            if (_boss is not null)
+            {
+                _strike = _boss.Next();
+                _brain.SetWindup(_strike.Windup);
+                SlamRadius = _strike.Radius;
+                if (_strike.Attack == BossAttack.Ring)
+                {
+                    // The safe spot is a short walk from the target, towards the middle of the room.
+                    var toMiddle = new Vector2(960, 600) - target.GlobalPosition;
+                    SlamCenter += toMiddle.LengthSquared() > 1f ? toMiddle.Normalized() * 200f : new Vector2(0, 200);
+                }
+            }
+
             _telegraph.GlobalPosition = SlamCenter;
             // Otherwise the warning would visibly slide over from the previous spot.
             _telegraph.ResetPhysicsInterpolation();
@@ -95,10 +141,11 @@ public partial class Brute : Node2D
             // The marked area hurts every hero standing in it.
             foreach (var hero in Heroes())
             {
-                if (hero.GlobalPosition.DistanceTo(SlamCenter) > SlamRadius)
+                var distanceFromMark = hero.GlobalPosition.DistanceTo(SlamCenter);
+                if (!BossRules.Hurts(_strike?.Attack ?? BossAttack.Circle, distanceFromMark, SlamRadius))
                     continue;
 
-                var result = hero.Hit(Slam.Damage * _power);
+                var result = hero.Hit((_strike?.Damage ?? Slam.Damage) * _power);
                 GD.Print($"slam hit {hero.ActorId} for {result.Damage}, killed: {result.Killed}");
             }
         }
@@ -141,8 +188,30 @@ public partial class Brute : Node2D
 
     private void DrawTelegraph()
     {
-        _telegraph.DrawCircle(Vector2.Zero, SlamRadius, new Color(0.95f, 0.3f, 0.2f, 0.25f));
-        _telegraph.DrawCircle(Vector2.Zero, SlamRadius * _brain.WindupProgress, new Color(0.95f, 0.3f, 0.2f, 0.4f));
-        _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 48, new Color(1f, 0.4f, 0.3f), 3f);
+        var fill = _brain.WindupProgress;
+        var danger = new Color(0.95f, 0.3f, 0.2f, StrongWarnings ? 0.45f : 0.25f);
+        var edge = StrongWarnings ? Colors.White : new Color(1f, 0.4f, 0.3f);
+        var width = StrongWarnings ? 7f : 3f;
+
+        if (Inverted)
+        {
+            const float far = 2200f;
+            _telegraph.DrawArc(Vector2.Zero, (SlamRadius + far) / 2, 0, Mathf.Tau, 96, danger, far - SlamRadius);
+            _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 48, new Color(0.4f, 1f, 0.5f), width + 2f);
+            _telegraph.DrawArc(Vector2.Zero, SlamRadius * (2f - fill), 0, Mathf.Tau, 48, edge, 2f);
+        }
+        else
+        {
+            _telegraph.DrawCircle(Vector2.Zero, SlamRadius, danger);
+            _telegraph.DrawCircle(Vector2.Zero, SlamRadius * fill, new Color(0.95f, 0.3f, 0.2f, 0.4f));
+            _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 48, edge, width);
+        }
+
+        // Words as well as colour, so the two kinds of warning never rely on hue.
+        if (_boss is not null || StrongWarnings)
+        {
+            _telegraph.DrawString(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
+                HorizontalAlignment.Center, 120, 20, Colors.White);
+        }
     }
 }
