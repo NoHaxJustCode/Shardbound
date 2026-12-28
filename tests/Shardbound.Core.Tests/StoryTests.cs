@@ -197,4 +197,27 @@ public class StoryTests
         File.WriteAllText(path, SaveData.Write(old));
         Assert.Equal(LoadStatus.Loaded, new SaveStore(path).Load().Status);
     }
+
+    [Fact]
+    public void The_road_names_each_next_step_and_the_ending_is_due_once()
+    {
+        var story = new StoryState();
+        string Next(bool atRisk = false) => MainRoad.Objective(story, atRisk);
+        var steps = new List<string> { Next() };
+        story.Flags.Add(MainRoad.TrialWon);
+        steps.Add(Next());
+        story.Flags.Add(MainRoad.CampCleared);
+        steps.Add(Next(atRisk: true));
+        story.Flags.Add(MainRoad.Banked);
+        steps.Add(Next());
+        story.Flags.Add(MainRoad.LairCleared);
+        steps.Add(Next());
+        Assert.False(MainRoad.EndingDue(story));
+        story.Flags.Add(MainRoad.BossDefeated);
+        steps.Add(Next());
+        Assert.Equal(6, steps.Distinct().Count());
+        Assert.True(MainRoad.EndingDue(story));
+        story.Flags.Add(MainRoad.EndingSeen);
+        Assert.False(MainRoad.EndingDue(story));
+    }
 }

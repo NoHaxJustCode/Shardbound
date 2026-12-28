@@ -174,10 +174,13 @@ public partial class Boot
         }
 
         AddSlicePads();
+        AddCompanionPad();
     }
 
-    private void EnterZone(Zone zone, Vector2? at = null)
+    /// <param name="notice">What to say on arrival. Whatever was said before is out of date.</param>
+    private void EnterZone(Zone zone, Vector2? at = null, string notice = "")
     {
+        _notice = notice;
         _zone = zone;
         _miniboss &= zone == Zone.Story;
         if (zone == Zone.Town)
@@ -260,14 +263,12 @@ public partial class Boot
         switch (pad)
         {
             case "door":
-                _notice = "The Warden waits. Read the ground: move out of circles, and into rings.";
-                EnterZone(Zone.Boss);
+                EnterZone(Zone.Boss, notice: "The Warden waits. Read the ground: move out of circles, and into rings.");
                 break;
             case "stone0" or "stone1" or "stone2":
                 TouchStone(pad[^1] - '0');
                 break;
             case "town" or "gate" or "leave":
-                _notice = "";
                 // Counted on arrival by gateway only, so that reloading does not move anyone on.
                 Story.TimePasses();
                 EnterZone(Zone.Town);
@@ -276,8 +277,10 @@ public partial class Boot
                 EnterZone(Zone.Story);
                 break;
             case "wilderness":
-                _notice = "Loot found out here is lost if you fall, until you bank it at the outpost.";
-                EnterZone(Zone.Wilderness);
+                EnterZone(Zone.Wilderness, notice: "Loot found out here is lost if you fall, until you bank it at the outpost.");
+                break;
+            case "companion":
+                RecruitCompanion();
                 break;
             case "outpost":
                 Rest();
@@ -297,7 +300,7 @@ public partial class Boot
             case "courier":
                 _boardNews = _realm.ClaimRainSupplies() == RealmResult.Ok
                     ? $"Supplies washed loose in the rain. Take these: +{Realm.ShardsPerWin} shards."
-                    : _realm.Weather == Weather.Rain ? "You already have today's supplies." : "";
+                    : _realm.Weather == Weather.Rain ? "No more supplies yet. Win a fight in the wild, then ask again on a rainy day." : "";
                 _dialogue.OpenMenu(CourierPage);
                 break;
             case "witness":
@@ -455,6 +458,8 @@ public partial class Boot
         }
 
         var moved = _pouch.Bank(Loadout, atOutpost: true);
+        if (moved > 0)
+            Reached(MainRoad.Banked);
         _checkpoint = Checkpoint.Outpost;
         _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
         _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
@@ -523,6 +528,7 @@ public partial class Boot
         if (result.Save is not { } save)
             return;
 
+        HasSave = true;
         (Loadout, _pouch) = save.Restore();
         Story = save.RestoreStory();
         _realm = save.RestoreRealm();
@@ -537,11 +543,11 @@ public partial class Boot
         _party = new PartyState(_hero.Id, Roster);
         if (save.HasPartner)
             _party.Recruit(Companion.Id);
-        _notice = result.Status == LoadStatus.RecoveredBackup ? "The save was damaged; loaded the backup." : "";
+        var notice = result.Status == LoadStatus.RecoveredBackup ? "The save was damaged; loaded the backup." : "";
         if (_checkpoint == Checkpoint.Outpost)
-            EnterZone(Zone.Wilderness, Center(Wilderness.Outpost));
+            EnterZone(Zone.Wilderness, Center(Wilderness.Outpost), notice);
         else
-            EnterZone(Zone.Town);
+            EnterZone(Zone.Town, notice: notice);
     }
 
     public override void _ExitTree()

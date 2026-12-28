@@ -176,6 +176,7 @@ public sealed class Realm
     {
         var news = new List<string>();
         Shards += ShardsPerWin;
+        Awarded.Remove(RainSpent);
 
         if (Contract is { } client && Awarded.Add(ContractId(client)))
         {
@@ -213,13 +214,20 @@ public sealed class Realm
         Pledge = null;
     }
 
-    /// <summary>A small event: once on any day, while it rains, the courier has supplies to hand out.</summary>
+    private const string RainSpent = "rain.spent";
+
+    /// <summary>
+    /// A small event: once on any day, while it rains, the courier has supplies to hand out. The next lot takes a
+    /// won fight, so that resting through the days earns nothing.
+    /// </summary>
     public RealmResult ClaimRainSupplies()
     {
         if (Weather != Weather.Rain)
             return RealmResult.Busy;
-        if (!Awarded.Add($"rain.{Day}"))
+        if (Awarded.Contains(RainSpent) || !Awarded.Add($"rain.{Day}"))
             return RealmResult.AlreadyDone;
+
+        Awarded.Add(RainSpent);
 
         Shards += ShardsPerWin;
         return RealmResult.Ok;

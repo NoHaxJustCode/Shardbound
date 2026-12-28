@@ -6,6 +6,7 @@ using Shardbound.Core.Content;
 using Shardbound.Core.Items;
 using Shardbound.Core.Party;
 using Shardbound.Core.Progression;
+using Shardbound.Core.Story;
 using Shardbound.Core.World;
 
 namespace Shardbound.Game;
@@ -281,11 +282,13 @@ public partial class Boot : Node2D
             Loadout.Journey.Earn(reward.Xp);
             _pouch.Add(reward);
             _cleared.Add(_camp);
+            Reached(_camp == Wilderness.CampCount ? MainRoad.LairCleared : MainRoad.CampCleared);
             news.AddRange(_realm.FightWon());
         }
         else
         {
             kept = Loadout.Take(reward);
+            Reached(MainRoad.TrialWon);
         }
 
         var parts = new List<string> { $"+{reward.Xp} XP" };

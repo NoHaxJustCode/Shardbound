@@ -11,7 +11,7 @@ namespace Shardbound.Game;
 /// <summary>The boss, the hidden trail, the pet, reforging and settings.</summary>
 public partial class Boot
 {
-    private const string BossDefeated = "boss.defeated";
+    private const string BossDefeated = MainRoad.BossDefeated;
     private const int BossXp = 300;
 
     private static readonly Vector2 BossStart = new(960, 300);
