@@ -75,6 +75,16 @@ public static class PrototypeContent
                 new(enchants[19].Id, 1),
             }),
         };
-        return ContentRegistry.Build(items, enchants, tables);
+        return ContentRegistry.Build(items, enchants.Select(e => e with { Risk = Risk(e.Rarity) }).ToArray(), tables);
     }
+
+    /// <summary>How often a failure destroys the gear. Provisional, like every number here.</summary>
+    private static double Risk(Rarity rarity) => rarity switch
+    {
+        Rarity.Common => 0.1,
+        Rarity.Uncommon => 0.2,
+        Rarity.Rare => 0.3,
+        Rarity.Epic => 0.4,
+        _ => 0.5,
+    };
 }

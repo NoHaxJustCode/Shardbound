@@ -166,7 +166,7 @@ public partial class Boot
             Loadout.Journey.Earn(BossXp);
             Loadout.Materials.AddWard();
             Story.Flags.Add(BossDefeated + ".xp");
-            parts.AddRange(new[] { $"+{BossXp} XP", "a ward" });
+            parts.AddRange(new[] { $"+{BossXp} XP", "a protection rune" });
         }
         if (Loadout.Inventory.Add(StableId.Parse("item.weapon.wardens_key")) is null)
         {
