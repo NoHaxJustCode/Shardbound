@@ -53,6 +53,8 @@ public sealed class ContentRegistry
                 errors.Add($"{enchant.Id}: cost, frequency and value must be positive.");
             if (!(enchant.Chance > 0f && enchant.Chance <= 1f))
                 errors.Add($"{enchant.Id}: chance must be above 0 and at most 1.");
+            if (!(enchant.Risk >= 0 && enchant.Risk <= 1))
+                errors.Add($"{enchant.Id}: risk must be from 0 to 1.");
         }
 
         var rewards = items.Select(i => i.Id).Concat(enchants.Select(e => e.Id)).ToHashSet();
