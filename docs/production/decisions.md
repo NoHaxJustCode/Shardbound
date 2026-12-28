@@ -32,6 +32,7 @@ Last updated: 2026-12-27. Labels: CONFIRMED = directly selected by game owner; P
 | D026 | OPEN | Exact art production workflow, animation scale/UI direction, music composition workflow, release scope, engine/runtime version. |
 | D027 | OPEN | Relationship numeric thresholds and disclosure UI; pair-specific combo/ultimate investment; exact character encounter order; accessible romance arc design. |
 | D028 | PROPOSED | Narrow first slice: one opening region, two factions, two or three authored characters (only one active partner), one small Warfront and a boss. Full eight-origin game remains long-term goal. |
+| D029 | CONFIRMED | (2026-12-27) Godot 4.8 .NET editor with C# on .NET 10. Settles the engine choice in D019 and the version question in D026. |
 
 ## Change process
 Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.

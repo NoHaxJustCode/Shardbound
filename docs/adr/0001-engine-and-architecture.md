@@ -1,6 +1,6 @@
 # ADR 0001 — Engine and modular architecture
 
-Date: 2026-12-27. Status: Proposed; confirm toolchain in B001.
+Date: 2026-12-27. Status: engine and SDK versions accepted by the owner on 2026-12-27 (Godot 4.8 .NET, .NET 10); the layout follows the proposal below.
 
 ## Context
 Single-player desktop 2D action RPG, with rich systems and an incremental runnable prototype. The author wants a strong engineering project, but a solo developer cannot afford unnecessary infrastructure. Need editor workflow, 2D collision/rendering and clean testable rules.
@@ -21,3 +21,8 @@ Sources:
 - https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/
 - https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_windows.html
 - https://docs.godotengine.org/en/stable/tutorials/scripting/resources.html
+
+## Verified toolchain (2026-12-27)
+- Godot `4.8.stable.mono.official.6b1d9928d`, .NET SDK `10.0.116` (`global.json` accepts any 10.0.x), Ubuntu 24.04 x86_64.
+- Verified: restore, build, unit tests, project import and scene boot.
+- Not verified: Windows editor launch and Windows export (export templates not installed).

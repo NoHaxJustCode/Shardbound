@@ -2,7 +2,7 @@
   "schema_version": 1,
   "plan_as_of": "2026-12-27",
   "baseline_commit": "7404d1b8f5480bc6c67ad761bf6dc9b47db84413",
-  "planning_status": "proposed execution plan; all implementation not started",
+  "planning_status": "S00 in progress; later sprints not started",
   "timebox_days": 14,
   "roles": {
     "coordinator": "Project coordinator / sole general writer when designated; owns decisions, integration, evidence and handoff.",
@@ -32,8 +32,8 @@
           "scope": "Inspect actual available Godot .NET editor, SDK and Windows export support; propose pins and ADR evidence; no installation or trust changes without approval.",
           "acceptance": "Compatible editor/SDK/export versions are verified from actual tools or explicitly blocked; maintainer accepts pinning before project generation.",
           "verification": "Record version commands and exit codes, OS/runtime, official version-specific docs, missing components and owner decision; QA audits that no assumption is represented as installed.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "done",
+          "evidence": "Owner approved Godot 4.8 and .NET 10 in the project thread, 2026-12-27; docs/adr/0001-engine-and-architecture.md (Verified toolchain).",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -57,8 +57,8 @@
           "scope": "Create game project, boot scene and placeholder avatar, ignore generated caches; choose proposed project layout in ADR.",
           "acceptance": "Fresh project opens without missing resources and launches to a visible controllable or idle placeholder; no downloaded game assets.",
           "verification": "Run verified editor launch and scene boot; close/reopen fresh checkout; capture console stderr and screenshot or record NOT RUN with blocker.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "done",
+          "evidence": "Linux: project import and scene boot passed from a fresh copy; Windows launch NOT_RUN. See ADR 0001.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
@@ -83,8 +83,8 @@
           "scope": "Create Core/Application solution, project references, unit-test project and first real invariant/smoke test; keep engine dependencies out of Core.",
           "acceptance": "Restore/build succeeds; test actually executes; dependency inspection confirms Core independent of Godot.",
           "verification": "Execute pinned SDK restore/build/test; record command, test count, failures, project reference graph; intentionally failing fixture proves runner detects failure, then revert fixture.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "done",
+          "evidence": "Linux: build with 0 warnings, 12/12 tests passed, a deliberately failing test was reported and removed.",
           "references": [
             "docs/adr/0001-engine-and-architecture.md",
             "docs/technical/architecture.md",
