@@ -90,6 +90,7 @@ public partial class UiPage : Control
     public UiPage()
     {
         MouseFilter = MouseFilterEnum.Ignore;
+        TextureFilter = TextureFilterEnum.LinearWithMipmaps;
         SetAnchorsPreset(LayoutPreset.FullRect);
     }
 
@@ -133,6 +134,13 @@ public partial class UiPage : Control
     }
 
     public void Fill(Rect2 area, Color color) => _drawing.Add(() => DrawRect(area, color));
+
+    public void Picture(Texture2D texture, Rect2 area, Color tint, Rect2? part = null, bool flip = false)
+    {
+        // A negative width mirrors the picture in place.
+        var target = flip ? new Rect2(area.Position, new Vector2(-area.Size.X, area.Size.Y)) : area;
+        _drawing.Add(() => DrawTextureRectRegion(texture, target, part ?? new Rect2(Vector2.Zero, texture.GetSize()), tint));
+    }
 
     public void Rule(Vector2 from, Vector2 to, Color color, float width = 1f) =>
         _drawing.Add(() => DrawLine(from, to, color, width));

@@ -106,6 +106,7 @@ public partial class Boot : Node2D
         {
             EnableSettings(ProjectSettings.GlobalizePath("user://settings.json"));
             EnableSaves(ProjectSettings.GlobalizePath("user://save.json"));
+            ShowTitle();
         }
         GD.Print($"Shardbound booted with {_party.Protagonist}");
     }
@@ -255,6 +256,7 @@ public partial class Boot : Node2D
             _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
         };
         UpdateHud();
+        TickTitle();
     }
 
     /// <summary>Pays out this fight, once however many frames see the victory.</summary>

@@ -36,7 +36,7 @@ func _run() -> void:
 	await wait(0.1)
 	await press(KEY_F)
 	await wait(0.1)
-	check("town has no enemy or goal", not hud().contains("Guardian") and not hud().contains("Defeat") and hud().contains("Town"), hud())
+	check("town has no enemy and names the next step", not hud().contains("Stone Guardian") and hud().contains("Defeat the guardian in the trial arena") and hud().contains("Town"), hud())
 	p.position = n.Pad("board")
 	await wait(0.1)
 	check("standing at a board offers it", hud().contains("F Read the faction board"), hud())

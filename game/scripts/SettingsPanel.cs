@@ -87,7 +87,8 @@ public partial class SettingsPanel : CanvasLayer
             {
                 case Key.Escape:
                     Visible = false;
-                    GetTree().Paused = false;
+                    // Opened from the title screen, it goes back to it.
+                    GetTree().Paused = _boot.TitleOpen;
                     break;
                 case Key.Key1 or Key.Key2 or Key.Key3:
                     _waiting = Actions[(int)(pressed - Key.Key1)].Action;

@@ -49,9 +49,10 @@ public partial class Boot
                 Zone.Wilderness => "Wilderness",
                 _ => "Warden's hall",
             },
-            Clock,
+            _zone == Zone.Wilderness ? $"{Clock}, camps {_cleared.Count}/{Wilderness.CampCount + 1}" : Clock,
             goal,
             done,
+            Pointer(active),
             _pouch.Count,
             skill,
             Action(active, Player.Dodge, "dodge", "Dodge"),
@@ -96,10 +97,9 @@ public partial class Boot
 
     private (string, bool) Goal() => _zone switch
     {
-        Zone.Story => ("Defeat the guardian", BruteVitals.IsDead),
+        Zone.Story when !BruteVitals.IsDead => ("Defeat the guardian", false),
         Zone.Boss => ("Defeat the Warden", BruteVitals.IsDead),
-        Zone.Wilderness => ($"Camps cleared: {_cleared.Count}/{Wilderness.CampCount + 1}", _cleared.Count > Wilderness.CampCount),
-        _ => ("", false),
+        _ => (Objective, false),
     };
 
     private string? NearestPad(Player hero) => _pads

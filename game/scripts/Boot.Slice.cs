@@ -48,6 +48,8 @@ public partial class Boot
         // Only the plain shape is hidden; the picture and the trail pointer are children and stay.
         if (Art.Add(_petBody, "moth", new Vector2(24, 20)) is not null)
             _petBody.SelfModulate = Colors.Transparent;
+        _title = new TitlePanel(this);
+        AddChild(_title);
         ApplySettings();
     }
 

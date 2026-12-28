@@ -19,11 +19,29 @@ public partial class Hud : UiPage
         if (s.Enemy is { } enemy)
             DrawEnemy(enemy, scale);
         DrawPlace(s, scale);
+        if (s.Pointer is { } pointer && !s.FightOver)
+            DrawPointer(pointer, scale);
         DrawScreens(s, scale);
         var top = DrawActions(s, scale);
         // The result panel has the middle of the screen to itself once a fight ends.
         if (!s.FightOver)
             DrawMessages(s, scale, top);
+    }
+
+    /// <summary>Circles the hero, who is always in the middle of the view.</summary>
+    private void DrawPointer(HudPointer pointer, float scale)
+    {
+        Place(Size / 2, scale);
+        var forward = Vector2.Right.Rotated(pointer.Angle);
+        var side = forward.Orthogonal();
+        var tip = forward * 168f;
+        Shape(new[] { tip + forward * 6, tip - forward * 26 + side * 17, tip - forward * 16, tip - forward * 26 - side * 17 }, new Color(Ui.Deep, 0.85f));
+        Shape(new[] { tip, tip - forward * 22 + side * 12, tip - forward * 14, tip - forward * 22 - side * 12 }, Ui.Jade);
+        var width = Ui.Bold.GetStringSize(pointer.Name, HorizontalAlignment.Left, -1, 15).X + 18;
+        // Clear of the arrow whichever way it points.
+        var at = forward * (136f - Mathf.Abs(forward.X) * width / 2 - Mathf.Abs(forward.Y) * 12f) - new Vector2(width / 2, 12);
+        Frame(new Rect2(at, new Vector2(width, 24)), Back, new Color(Ui.Jade, 0.5f), 6, 1);
+        Text(Ui.Bold, pointer.Name, at + new Vector2(0, 3), 15, Ui.Ivory, width, HorizontalAlignment.Center);
     }
 
     private void DrawParty(HudState s, float scale)
@@ -68,7 +86,8 @@ public partial class Hud : UiPage
     private void DrawPlace(HudState s, float scale)
     {
         const float width = 236f;
-        var height = 58f + (s.Goal.Length > 0 ? 23 : 0) + (s.Unbanked > 0 ? 23 : 0);
+        var goal = s.Goal.Length > 0 ? Ui.Body.GetMultilineStringSize(s.Goal, HorizontalAlignment.Left, width - 44, 16).Y + 4 : 0f;
+        var height = 58f + goal + (s.Unbanked > 0 ? 23 : 0);
         Place(new Vector2(Size.X - Margin - width * scale, Margin), scale);
         Frame(new Rect2(0, 0, width, height), Back, Ui.Brass, 12);
         Diamond(new Vector2(20, 19), 6, Ui.Jade, filled: false);
@@ -80,8 +99,8 @@ public partial class Hud : UiPage
             Frame(new Rect2(14, y + 3, 13, 13), Ui.Deep, s.GoalDone ? Ui.Jade : Ui.Muted, 2, 1);
             if (s.GoalDone)
                 Symbol(Icon.Check, new Vector2(20.5f, y + 9.5f), 11, Ui.Jade);
-            Text(Ui.Body, s.Goal, new Vector2(34, y), 16, s.GoalDone ? Ui.Muted : Ui.Ivory, width - 44);
-            y += 23;
+            Wrapped(Ui.Body, s.Goal, new Vector2(34, y), 16, s.GoalDone ? Ui.Muted : Ui.Ivory, width - 44);
+            y += goal;
         }
 
         if (s.Unbanked > 0)
