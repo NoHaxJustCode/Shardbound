@@ -41,6 +41,13 @@ public sealed class EnemyBrain
 
     public void Reset() => Phase = EnemyPhase.Idle;
 
+    /// <summary>Being hurt gives the attacker away, even from beyond sight range.</summary>
+    public void Alert()
+    {
+        if (Phase == EnemyPhase.Idle)
+            Phase = EnemyPhase.Chase;
+    }
+
     public EnemyOrder Tick(float delta, float distanceToTarget, bool alive, bool targetAlive)
     {
         if (!alive || !targetAlive)

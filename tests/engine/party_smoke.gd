@@ -130,9 +130,28 @@ func _run() -> void:
 	mate.get_node("Vitals").Harm(1000.0)
 	await wait(0.2)
 	check("defeat only when everyone falls", n.get_node("Hud/Outcome").visible and n.get_node("Hud/Outcome").text.begins_with("Defeated"))
+	press(KEY_F2)
+	await wait(0.1)
+	check("the party cannot change after a defeat", n.HasPartner and n.get_node("Hud/Outcome").visible)
 	press(KEY_ENTER)
 	await wait(0.1)
 	check("restart keeps the party and returns control", n.HasPartner and not n.ControllingPartner and p.get_node("Vitals").Health == 100.0 and mate.get_node("Vitals").Health == 130.0)
+
+	await setup(false, false, false)
+	p.position = Vector2(62, 600)
+	press(KEY_F2)
+	await wait(0.2)
+	check("a partner joining beside a wall is inside the arena", mate.position.x >= 60.0 and p.position.x >= 60.0, "mate %s" % mate.position)
+
+	await setup(false, false, true)
+	p.position = Vector2(1000, 900)
+	brute.position = Vector2(1450, 900)
+	await wait(0.3)
+	var idle := brute.position
+	root.warp_mouse(screen_of(brute.position))
+	press(KEY_Q)
+	await wait(1.0)
+	check("a hit from beyond sight wakes the enemy", enemy.Health == 100.0 and brute.position.x < idle.x - 50.0, "brute %s" % brute.position)
 
 	# Solo and duo tuning experiment.
 	var solo_lancer := await fight("solo lancer", false, false)

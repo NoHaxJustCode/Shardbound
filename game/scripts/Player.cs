@@ -261,8 +261,14 @@ public partial class Player : CharacterBody2D
     /// <summary>Drops every order, for a restart or a change of control.</summary>
     public void ResetOrders()
     {
-        _attackTarget = null;
         _dodgeLeft = 0f;
+        DropOrders();
+    }
+
+    /// <summary>Forgets move and attack orders but lets a dodge already under way finish.</summary>
+    public void DropOrders()
+    {
+        _attackTarget = null;
         _repathIn = 0f;
         _steering.Cancel();
         Stop();
@@ -373,8 +379,10 @@ public partial class Player : CharacterBody2D
         switch (PartnerBrain.Choose(_vitals.Actor, Kit, view))
         {
             case PartnerOrder.Dodge:
-                var away = GlobalPosition - brute!.SlamCenter;
-                StartDodge(away.LengthSquared() > 1f ? away.Normalized() : Vector2.Left);
+                StartDodge(AwayFrom(brute!));
+                break;
+            case PartnerOrder.Retreat:
+                Head(brute!.SlamCenter + AwayFrom(brute) * (brute.SlamRadius + 24f));
                 break;
             case PartnerOrder.Follow:
                 Head(leader.GlobalPosition);
@@ -394,6 +402,16 @@ public partial class Player : CharacterBody2D
                 Stop();
                 break;
         }
+    }
+
+    /// <summary>Out of the marked area; if standing dead centre, away from the enemy itself.</summary>
+    private Vector2 AwayFrom(Brute brute)
+    {
+        var away = GlobalPosition - brute.SlamCenter;
+        if (away.LengthSquared() <= 1f)
+            away = GlobalPosition - brute.GlobalPosition;
+
+        return away.LengthSquared() > 1f ? away.Normalized() : Vector2.Left;
     }
 
     /// <summary>Path toward a moving goal, refreshed a few times a second.</summary>

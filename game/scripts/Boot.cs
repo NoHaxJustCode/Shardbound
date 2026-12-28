@@ -62,22 +62,18 @@ public partial class Boot : Node2D
 
     private Kit Companion => _hero == Kit.Lancer ? Kit.Blade : Kit.Lancer;
 
+    /// <summary>Changing the party starts the fight over, so it cannot be used to heal or to undo a defeat.</summary>
     public void TogglePartner()
     {
-        if (HasPartner)
-        {
-            _party.Depart();
-        }
-        else
-        {
-            _party.Recruit(Companion.Id);
-            _partner.Configure(Companion);
-            _partner.Position = _player.Position + new Vector2(-70, 0);
-            _partner.ResetPhysicsInterpolation();
-        }
+        if (_outcome.Visible)
+            return;
 
-        ShowPartner();
-        ApplyControl();
+        if (HasPartner)
+            _party.Depart();
+        else
+            _party.Recruit(Companion.Id);
+
+        Restart();
     }
 
     public void SwapControl()
@@ -109,8 +105,8 @@ public partial class Boot : Node2D
             return;
 
         // Orders given by hand or by the AI do not carry across a change of control.
-        idle.ResetOrders();
-        active.ResetOrders();
+        idle.DropOrders();
+        active.DropOrders();
         idle.Controlled = false;
         active.Controlled = true;
         _marker.Visible = false;
@@ -137,7 +133,10 @@ public partial class Boot : Node2D
     {
         var active = ControllingPartner ? _partner : _player;
         var party = HasPartner ? $"with {Companion.Name}" : "solo";
-        _status.Text = $"You: {(ControllingPartner ? Companion : _hero).Name} ({party})    {active.AbilityStatus}";
+        var swap = !HasPartner ? ""
+            : _party.SwapRemaining > 0f ? $"    Tab swap: {_party.SwapRemaining:0.0} s"
+            : "    Tab swap: ready";
+        _status.Text = $"You: {(ControllingPartner ? Companion : _hero).Name} ({party})    {active.AbilityStatus}{swap}";
 
         var lost = _player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead);
         var won = _brute.GetNode<Vitals>("Vitals").IsDead;
@@ -181,8 +180,12 @@ public partial class Boot : Node2D
     public void Restart()
     {
         ClearProjectiles();
-        if (ControllingPartner)
-            _party.Swap(forced: true);
+
+        // A fresh fight: same members, control on the protagonist, no swap cooldown.
+        var hadPartner = HasPartner;
+        _party = new PartyState(_hero.Id, Roster);
+        if (hadPartner)
+            _party.Recruit(Companion.Id);
 
         _player.Position = _playerStart;
         _partner.Position = _playerStart + new Vector2(-70, 0);

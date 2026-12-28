@@ -56,6 +56,9 @@ public partial class Brute : Node2D
         var distance = Aggressive && target is not null
             ? GlobalPosition.DistanceTo(target.GlobalPosition)
             : float.MaxValue;
+        if (Aggressive && _vitals.Actor.Health < _vitals.Actor.MaxHealth)
+            _brain.Alert();
+
         var order = _brain.Tick((float)delta, distance, !_vitals.IsDead, target is not null);
 
         if (order == EnemyOrder.StartWindup)

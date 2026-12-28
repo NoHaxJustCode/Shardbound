@@ -91,5 +91,6 @@ public class ResonanceAndPartnerTests
         Assert.Equal(PartnerOrder.Stay, PartnerBrain.Choose(blade, Kit.Blade, View(alive: false)));
         Assert.Equal(PartnerOrder.Follow, PartnerBrain.Choose(blade, Kit.Blade, View(toLeader: 300f, leaderToEnemy: 900f)));
         Assert.Equal(PartnerOrder.Dodge, PartnerBrain.Choose(blade, Kit.Blade, View(danger: true)));
+        Assert.Equal(PartnerOrder.Retreat, PartnerBrain.Choose(blade, Kit.Blade, View(danger: true, dodge: false)));
     }
 }

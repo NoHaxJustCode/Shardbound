@@ -10,6 +10,9 @@ public enum PartnerOrder
     BasicAttack,
     Skill,
     Dodge,
+
+    /// <summary>Walk out of a marked area when the dodge is not ready.</summary>
+    Retreat,
 }
 
 /// <summary>What the uncontrolled partner can see this step. Distances are in pixels.</summary>
@@ -31,8 +34,8 @@ public static class PartnerBrain
     {
         if (self.IsDead)
             return PartnerOrder.Stay;
-        if (view.InDanger && view.DodgeReady)
-            return PartnerOrder.Dodge;
+        if (view.InDanger)
+            return view.DodgeReady ? PartnerOrder.Dodge : PartnerOrder.Retreat;
 
         if (!view.EnemyAlive || view.LeaderToEnemy > EngageRange)
             return view.ToLeader > FollowDistance ? PartnerOrder.Follow : PartnerOrder.Stay;
