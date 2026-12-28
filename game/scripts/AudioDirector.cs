@@ -23,7 +23,7 @@ public partial class AudioDirector : Node
     private const float PartnerDb = -5f;
 
     /// <summary>How long after a rush begins its hits can still land.</summary>
-    private const float RushSeconds = 0.3f;
+    private const float RushSeconds = 0.2f;
 
     private const float SilentDb = -60f;
 

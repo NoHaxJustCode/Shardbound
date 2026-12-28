@@ -1,7 +1,7 @@
 """Builds sound effects by layering real recordings: metal, stone, cloth, leather and air. Needs numpy and ffmpeg.
 
-Every layer is a recording from recordings/, moved in pitch, filtered, shortened and placed in time. One shared
-stone-courtyard echo goes over everything, so that all effects sit in the same place.
+Every layer is a recording from recordings/, moved in pitch, filtered, shortened and placed in time. The
+largest effects also get a little of one shared stone-courtyard echo.
 """
 from __future__ import annotations
 

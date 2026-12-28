@@ -179,6 +179,12 @@ func _run() -> void:
 	check("a pack warns and strikes with its own sounds", small.size() == 2 and audio.Played("small_warning") >= 1 and audio.Played("small_slam") >= 1)
 	check("a shield is heard going up and holding", audio.Played("guard") == 1 and audio.Played("block") >= 1 and audio.Played("hero_hurt") == hurt)
 	check("a pack alone brings the fight music", audio.Track == "combat", audio.Track)
+	for e in small:
+		e.position = p.position + Vector2(60, 0)
+	hero.Charge(100.0)
+	await wait(0.1)
+	await press(KEY_Q)
+	check("a cleave through two sounds as one sword hit", audio.Played("cleave_cast") == 1 and audio.Played("sword_hit") == 1)
 	var falls: int = audio.Played("small_down")
 	for e in small:
 		e.get_node("Vitals").Harm(10000.0)

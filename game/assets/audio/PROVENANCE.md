@@ -42,4 +42,4 @@ Hits are a deep thump with a quick crack on top and no ringing metal. Files endi
 | `victory`, `defeat`, `level_up` | The end of a fight, and a new level |
 | `swap`, `gate` | Control passes to the other fighter, travel to another place |
 
-Your partner's sounds are 5 dB quieter than yours. Warnings always have their own channel. Nothing in the game depends on hearing: each warning is also drawn and, for the boss, written.
+Your partner's casts, dodges, blocks and wounds are 5 dB quieter than yours. Warnings always have their own channel. Nothing in the game depends on hearing: each warning is also drawn and, for the boss, written.
