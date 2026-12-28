@@ -67,6 +67,7 @@ public partial class TitlePanel : CanvasLayer
 
     private void Close()
     {
+        Underway = true;
         Visible = false;
         GetTree().Paused = false;
     }
@@ -153,6 +154,11 @@ public partial class TitlePanel : CanvasLayer
         page.Picture(texture, area, tint, new Rect2(new Vector2(frame % 4, frame / 4) * cell, cell), flip);
     }
 
+    /// <summary>True once play has begun, so that it can be returned to even when saving is off.</summary>
+    public bool Underway { get; set; }
+
+    private bool CanContinue => Underway || _boot.HasSave;
+
     private void DrawMenu()
     {
         DrawFigure(_scene, "sentinel", new Rect2(420, 20, 440, 360), 0, false, new Color(0.35f, 0.42f, 0.45f));
@@ -164,9 +170,9 @@ public partial class TitlePanel : CanvasLayer
         _page.Rule(new Vector2(654, 226), new Vector2(840, 226), Ui.Brass, 2f);
         _page.Diamond(new Vector2(640, 226), 8, Ui.Jade);
 
-        if (_boot.HasSave)
+        if (CanContinue)
             _choices.Add(($"Continue: {_boot.SaveSummary}", Close));
-        _choices.Add(("New game", () => Open(_boot.HasSave ? View.Replace : View.Fighter)));
+        _choices.Add(("New game", () => Open(CanContinue ? View.Replace : View.Fighter)));
         _choices.Add(("Settings", _boot.OpenSettings));
         _choices.Add(("Quit", _boot.Quit));
         _page.Glass(new Rect2(464, 384, 352, _choices.Count * 54 + 24), 38);
