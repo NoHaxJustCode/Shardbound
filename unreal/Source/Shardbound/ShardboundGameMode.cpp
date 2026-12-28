@@ -4,6 +4,8 @@
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/DirectionalLight.h"
+#include "Engine/PostProcessVolume.h"
+#include "Materials/MaterialInterface.h"
 #include "Engine/SkyLight.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -43,25 +45,52 @@ void AShardboundGameMode::InitGame(const FString& MapName, const FString& Option
 		}
 	}
 
-	ADirectionalLight* Sun = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-50.f, 30.f, 0.f));
-	Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-	Sun->GetLightComponent()->SetIntensity(6.f);
-	CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent())->SetAtmosphereSunLight(true);
+	// Warm sun with a sharp edge to its shadows, cool light from the sky: the drawn look's two tones.
+	ADirectionalLight* Sun = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-42.f, 30.f, 0.f));
+	UDirectionalLightComponent* SunLight = CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
+	SunLight->SetMobility(EComponentMobility::Movable);
+	SunLight->SetIntensity(4.5f);
+	SunLight->SetLightColor(FLinearColor(1.f, 0.87f, 0.66f));
+	SunLight->SetLightSourceAngle(0.3f);
+	SunLight->SetAtmosphereSunLight(true);
 	// The one that lights water and fog; without this the engine prints a warning on screen.
-	CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent())->SetForwardShadingPriority(1);
+	SunLight->SetForwardShadingPriority(1);
 
 	// A sky, now that the camera can look up.
 	GetWorld()->SpawnActor<ASkyAtmosphere>();
 
-	// A dim second light without shadows, so that the shaded sides are not black on the empty map.
+	// A dim blue second light without shadows, so that the shaded sides are cool and not black.
 	ADirectionalLight* Fill = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-35.f, 210.f, 0.f));
 	Fill->GetLightComponent()->SetMobility(EComponentMobility::Movable);
-	Fill->GetLightComponent()->SetIntensity(2.f);
+	Fill->GetLightComponent()->SetIntensity(3.f);
+	Fill->GetLightComponent()->SetLightColor(FLinearColor(0.5f, 0.66f, 1.f));
 	Fill->GetLightComponent()->SetCastShadows(false);
 
 	ASkyLight* Sky = GetWorld()->SpawnActor<ASkyLight>(FVector(0.0, 0.0, 500.0), FRotator::ZeroRotator);
 	Sky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+	Sky->GetLightComponent()->SetLightColor(FLinearColor(0.75f, 0.85f, 1.f));
+	Sky->GetLightComponent()->SetIntensity(1.8f);
 	Sky->GetLightComponent()->RecaptureSky();
+
+	// Steady exposure and no motion blur, so that the painted colours stay as drawn, plus the ink outlines.
+	APostProcessVolume* Look = GetWorld()->SpawnActor<APostProcessVolume>();
+	Look->bUnbound = true;
+	FPostProcessSettings& Settings = Look->Settings;
+	Settings.bOverride_AutoExposureMinBrightness = true;
+	Settings.AutoExposureMinBrightness = 1.f;
+	Settings.bOverride_AutoExposureMaxBrightness = true;
+	Settings.AutoExposureMaxBrightness = 1.f;
+	Settings.bOverride_AutoExposureBias = true;
+	Settings.AutoExposureBias = 0.5f;
+	Settings.bOverride_MotionBlurAmount = true;
+	Settings.MotionBlurAmount = 0.f;
+	Settings.bOverride_BloomIntensity = true;
+	Settings.BloomIntensity = 0.2f;
+	if (UMaterialInterface* Ink = LoadObject<UMaterialInterface>(
+		nullptr, TEXT("/Game/Shardbound/Environment/Town/M_InkOutline.M_InkOutline"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		Settings.AddBlendable(Ink, 1.f);
+	}
 }
 
 void AShardboundGameMode::StartPlay()

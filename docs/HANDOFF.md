@@ -53,7 +53,7 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 | 3D effects | [design/effects-3d.md](design/effects-3d.md), `art-source/vfx/` | Designed, source art made, nothing built in Unreal |
 | Sound and music | `game/assets/audio/`, `tools/audio/` | In the Godot game. Claude cannot hear; levels only measured |
 | Interface | `game/scripts/ui/`, `game/shaders/glass.gdshader` | Approved look, to be rebuilt in Unreal |
-| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (2026-12-28), including the guardian fight. Placeholder materials; the owner wants a hand-drawn look, style being chosen |
+| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (2026-12-28), including the guardian fight. The town is in the approved drawn style; the Lancer still needs restyling |
 
 ## Unfinished team work
 
@@ -82,7 +82,7 @@ A macOS export preset exists (`game/export_presets.cfg`); the owner also plays o
 ## Next steps, in order
 
 1. The owner plays the test yard (`unreal/Play.cmd`) and says how movement and the camera feel.
-2. Redo the art in the hand-drawn style once the owner picks it.
+2. Restyle the Lancer to match the drawn town, and tune the lighting with the owner.
 3. Settle large-file storage before the first binary asset, then finish the 3D hero and one real fight.
 4. Import the effect art; give Mira's lance and the guardian's slam real effects; show the owner a clip.
 5. Show one still of a character and of the town for approval before making more.

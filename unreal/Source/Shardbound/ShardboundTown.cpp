@@ -51,13 +51,18 @@ void AShardboundTown::BeginPlay()
 
 	// Wooded hills all round, and houses past the ends of the streets, so that there is a horizon.
 	Place(TEXT("SM_Backdrop_Hills"), FVector(200.0, 0.0, 28.0));
-	// (The ground under the far houses is modelled 30 cm below the pivot, hence the lift.)
-	Place(TEXT("SM_Backdrop_House_A"), FVector(-2500.0, -700.0, 0.0), -90.f);
-	Place(TEXT("SM_Backdrop_House_B"), FVector(-2500.0, 500.0, 0.0), -90.f);
-	Place(TEXT("SM_Backdrop_House_A"), FVector(3900.0, -900.0, 0.0), 90.f);
-	Place(TEXT("SM_Backdrop_House_B"), FVector(3900.0, 1100.0, 0.0), 90.f);
-	Place(TEXT("SM_Backdrop_House_B"), FVector(300.0, -2600.0, 0.0), 0.f);
-	Place(TEXT("SM_Backdrop_House_A"), FVector(700.0, 2700.0, 0.0), 180.f);
+	// Rows of houses close the edges of the square. The list is the art's own (tools/art3d/styles/preview.py).
+	const TCHAR* const Far[] = { TEXT("SM_Backdrop_House_A"), TEXT("SM_Backdrop_House_B") };
+	for (int32 I = 0; I < 6; ++I)
+	{
+		Place(Far[I % 2], FVector(2700.0 + 150.0 * (I % 3), -1650.0 + 640.0 * I, 0.0), 90.f);
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			const double Y = (Side == 0 ? -1.0 : 1.0) * (2150.0 + 120.0 * ((I + Side) % 2));
+			Place(Far[(I + Side) % 2], FVector(-1500.0 + 700.0 * I, Y, 0.0), 0.f);
+		}
+		Place(Far[I % 2], FVector(-2300.0, -1600.0 + 650.0 * I, 0.0), 90.f);
+	}
 
 	for (const TCHAR* Part : { TEXT("SM_House_Shell"), TEXT("SM_House_Interior"), TEXT("SM_House_Roof") })
 	{

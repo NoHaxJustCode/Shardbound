@@ -7,7 +7,7 @@ if not exist "%UE%" (echo Unreal 5.9 was not found. & pause & exit /b 1)
 call "%UE%\Engine\Build\BatchFiles\Build.bat" ShardboundEditor Win64 Development "-project=%~dp0Shardbound.uproject" -WaitMutex
 if errorlevel 1 (pause & exit /b 1)
 rem The town's assets are made from art-source on first run and are not committed.
-if not exist "%~dp0Content\Shardbound\Environment\Town\Meshes" (
+if not exist "%~dp0Content\Shardbound\Environment\Town\M_InkOutline.uasset" (
   echo Importing the town art, this takes a minute...
   "%UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "%~dp0Shardbound.uproject" -run=pythonscript "-script=%~dp0Scripts\import_town.py" -AllowCommandletRendering -unattended -nosplash
 )
