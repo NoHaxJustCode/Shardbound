@@ -1,0 +1,76 @@
+{
+  "Kinds": [
+    {
+      "Id": "shardling",
+      "Name": "Shardling",
+      "Health": 60,
+      "Damage": 8,
+      "Speed": 180,
+      "Reach": 60,
+      "Radius": 50,
+      "Windup": 0.7,
+      "Recovery": 1.1,
+      "KeepsAway": 0,
+      "Bursts": false,
+      "Mends": 0
+    },
+    {
+      "Id": "spitter",
+      "Name": "Spitter",
+      "Health": 45,
+      "Damage": 10,
+      "Speed": 150,
+      "Reach": 380,
+      "Radius": 60,
+      "Windup": 1.1,
+      "Recovery": 1.6,
+      "KeepsAway": 240,
+      "Bursts": false,
+      "Mends": 0
+    },
+    {
+      "Id": "burster",
+      "Name": "Burster",
+      "Health": 40,
+      "Damage": 22,
+      "Speed": 200,
+      "Reach": 60,
+      "Radius": 110,
+      "Windup": 1.1,
+      "Recovery": 1,
+      "KeepsAway": 0,
+      "Bursts": true,
+      "Mends": 0
+    },
+    {
+      "Id": "mender",
+      "Name": "Mender",
+      "Health": 70,
+      "Damage": 0,
+      "Speed": 150,
+      "Reach": 420,
+      "Radius": 300,
+      "Windup": 2,
+      "Recovery": 3,
+      "KeepsAway": 200,
+      "Bursts": false,
+      "Mends": 0.08
+    }
+  ],
+  "WildernessPacksByCamp": [
+    [],
+    [
+      "shardling",
+      "shardling"
+    ],
+    [
+      "shardling",
+      "spitter",
+      "burster"
+    ],
+    [
+      "shardling",
+      "mender"
+    ]
+  ]
+}
