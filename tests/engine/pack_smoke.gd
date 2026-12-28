@@ -68,6 +68,7 @@ func _run() -> void:
 		e.set("Aggressive", true)
 	await wait(0.3)
 	check("the camp wakes together", get_nodes_in_group("enemies").all(func(e): return e.Phase != 0))
+	check("the top bar counts the shardlings", n.HudText.contains("Guardian + 3"), n.HudText)
 	hero.ResetActor()
 	for i in ticks * 4:
 		await tick()

@@ -30,7 +30,7 @@ public sealed record Ability(string Name, string Description, SkillShape Shape, 
     public float Delay { get; init; }
 }
 
-/// <summary>A prototype fighter. Not a roster character: names, numbers and abilities are placeholders.</summary>
+/// <summary>A prototype fighter. Its look, numbers and abilities are placeholders; the name is the story's, and the ID stays for old saves.</summary>
 public sealed record Kit(
     StableId Id,
     string Name,
@@ -53,7 +53,7 @@ public sealed record Kit(
         Shape, Skill)).ToList();
 
     public static readonly Kit Lancer = new(
-        StableId.Parse("character.prototype.lancer"), "Lancer",
+        StableId.Parse("character.prototype.lancer"), "Mira",
         MaxHealth: 100f, MaxResource: 100f, ResourcePerSecond: 8f, ResourcePerBasicHit: 0f, StartsEmpty: false,
         Basic: new ActionDef(StableId.Parse("ability.lancer.basic"), Damage: 10f, Range: 150f, Cooldown: 0.7f),
         Skill: new ActionDef(StableId.Parse("ability.lancer.lance"), Damage: 20f, Range: 450f, Cooldown: 3f, Cost: 30f)
@@ -83,7 +83,7 @@ public sealed record Kit(
     };
 
     public static readonly Kit Blade = new(
-        StableId.Parse("character.prototype.blade"), "Blade",
+        StableId.Parse("character.prototype.blade"), "Cael",
         MaxHealth: 130f, MaxResource: 100f, ResourcePerSecond: 0f, ResourcePerBasicHit: 20f, StartsEmpty: true,
         Basic: new ActionDef(StableId.Parse("ability.blade.basic"), Damage: 14f, Range: 60f, Cooldown: 0.8f),
         Skill: new ActionDef(StableId.Parse("ability.blade.cleave"), Damage: 30f, Range: 110f, Cooldown: 4f, Cost: 40f)

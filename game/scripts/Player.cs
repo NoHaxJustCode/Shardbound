@@ -35,7 +35,7 @@ public partial class Player : CharacterBody2D
     public float MinRetargetDistance { get; set; } = 8f;
 
     /// <summary>Space: a short dash toward the cursor.</summary>
-    private static readonly ActionDef Dodge =
+    public static readonly ActionDef Dodge =
         new(StableId.Parse("ability.placeholder.dodge"), Damage: 0f, Range: 140f, Cooldown: 2f);
 
     private const float RepathInterval = 0.25f;
@@ -296,10 +296,6 @@ public partial class Player : CharacterBody2D
         ResetOrders();
     }
 
-    /// <summary>Text for the HUD: whether each ability is ready.</summary>
-    public string AbilityStatus =>
-        string.Join("    ", Slots.Select(slot => $"{slot.Key} {slot.Name.ToLowerInvariant()}: {Describe(slot)}"));
-
     /// <summary>The Q, W, E and R abilities and then the dodge, as an ability bar needs them.</summary>
     public IReadOnlyList<AbilitySlot> Slots => Kit.Abilities
         .Select((ability, i) => Slot(AbilityKeys[i].Action, ability.Name, ability.Description, ability.Action))
@@ -311,14 +307,6 @@ public partial class Player : CharacterBody2D
 
     private static string KeyName(string action) =>
         InputMap.ActionGetEvents(action)[0] is InputEventKey key ? OS.GetKeycodeString(key.PhysicalKeycode) : "?";
-
-    private string Describe(AbilitySlot slot) => slot.State switch
-    {
-        ActionResult.Ok => "ready",
-        ActionResult.OnCooldown => $"{slot.CooldownLeft:0.0} s",
-        ActionResult.NotEnoughResource => Kit.StartsEmpty ? "need echo" : "no mana",
-        _ => "-",
-    };
 
     /// <summary>Drops every order, for a restart or a change of control.</summary>
     public void ResetOrders()
