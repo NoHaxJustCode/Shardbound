@@ -101,14 +101,14 @@ func _run() -> void:
 	check("nothing is left to defeat", not n.HudText.contains("Defeat the Banner") and not n.HudText.contains("Sergeant"), n.HudText)
 	check("gear can be changed there", n.CanChangeBuild)
 
-	await use("leave")
-	check("the way out leads to town", n.CurrentZone == TOWN and n.PlaceId == "")
 	n.queue_free()
 	await wait(0.2)
 	await open_game()
 	n.EnableSaves(path)
 	await wait(0.2)
 	xp = n.Xp
+	check("a save made in a place resumes in town", n.CurrentZone == TOWN and n.PlaceId == "")
+	check("a place is not the trial", n.Objective.contains("trial arena"), n.Objective)
 	n.EnterPlace("legion")
 	await wait(0.3)
 	check("a reload keeps it won, without paying again", n.PlaceId == "legion" and enemies().is_empty() and n.Xp == xp and xp > 0)
@@ -116,14 +116,33 @@ func _run() -> void:
 	await wait(0.2)
 	check("the others still have their fights", enemies().size() == 1 and n.HudText.contains("Silent Archivist"), n.HudText)
 
+	# A fallen partner gets up, and a full bag loses nothing.
+	await press(KEY_F2)
+	calm()
+	var mate = n.get_node("Partner/Vitals")
+	for i in 40:
+		n.GrantTestReward()
+	mate.Harm(10000.0)
+	await win()
+	check("a full bag keeps the find for the outpost", n.PouchCount == 1 and outcome.text.contains("bank it"), outcome.text)
+	await press(KEY_ENTER)
+	check("a fallen partner gets up", not mate.IsDead and n.HasPartner)
+	n.EnterPlace("freebound")
 	await use("leave")
+	check("the way out leads to town", n.CurrentZone == TOWN and n.PlaceId == "")
+	await use("story")
+	calm()
+	await wait(0.1)
+	check("the trial guardian is itself again", brute.get_node("Vitals").MaxHealthNow == 300.0 and brute.scale == Vector2.ONE and enemies().size() == 1)
+	await use("town")
+	await press(KEY_F2)
 	await use("wilderness")
 	n.EnterPlace("court")
 	check("an expedition cannot be left that way", n.PlaceId == "")
 
 	# How one fighter fares when the AI plays, for tuning.
 	await use("gate")
-	for id in ["dominion", "covenant", "court", "freebound"]:
+	for id in ["dominion", "covenant", "freebound"]:
 		n.EnterPlace(id)
 		p.position = brute.position + Vector2(0, 300)
 		p.set("Autopilot", true)

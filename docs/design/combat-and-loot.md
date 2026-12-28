@@ -56,7 +56,7 @@ Use inscription capacity; costly effects consume more capacity. Chance-based app
 
 ### Story places (provisional)
 - `Place.cs` lists them: dominion, covenant, legion, court, freebound. Each has a layout and one fight whose strikes repeat in a fixed order.
-- A win pays once (150 XP and miniboss loot, straight into the bag), sets the story flag `place.<id>.won`, and leaves the place quiet for good. Falling starts the fight over and loses nothing.
+- A win pays once (150 XP and miniboss loot, straight into the bag), sets the story flag `place.<id>.won`, and leaves the place quiet for good. Falling starts the fight over and loses nothing. With a full bag the item joins the unbanked finds.
 - Places cannot be entered from an expedition. A save made in one resumes in town.
 
 ### Prototype world rules (provisional, S06)

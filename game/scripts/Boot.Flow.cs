@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Items;
@@ -76,7 +77,7 @@ public partial class Boot
     /// <summary>Saves from before the road existed say how far they got in other ways.</summary>
     private void FindRoad()
     {
-        if (Loadout.Journey.Xp > 0)
+        if (Loadout.Journey.Xp > 0 && !Place.All.Any(place => place.IsQuiet(Story)))
             Reached(MainRoad.TrialWon);
         if (_cleared.Count > 0)
             Reached(MainRoad.CampCleared);
