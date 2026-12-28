@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Shardbound.Core.Combat;
 using Shardbound.Core.World;
 
 namespace Shardbound.Game;
@@ -24,6 +25,9 @@ public partial class Boot
         _benchmarking = true;
         TogglePartner();
         EnterZone(Zone.Boss);
+        // The hero plays itself too, and stray input cannot pause or change the scene being timed.
+        _player.Autopilot = true;
+        GetViewport().SetDisableInput(true);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Enabled);
         var size = DisplayServer.WindowGetSize();
         GD.Print($"BENCHMARK machine: {OS.GetName()} {OS.GetVersion()}, {OS.GetProcessorName()} ({OS.GetProcessorCount()} threads), " +
@@ -34,8 +38,9 @@ public partial class Boot
     private void TickBenchmark()
     {
         // Nobody may fall, or the scene would stop being the busy one.
-        _player.Vitals.ResetActor();
-        _partner.Vitals.ResetActor();
+        // Only health is topped up, so cooldowns and mana behave as they do in play.
+        CombatRules.Heal(_player.Vitals.Actor, _player.Vitals.Actor.MaxHealth);
+        CombatRules.Heal(_partner.Vitals.Actor, _partner.Vitals.Actor.MaxHealth);
         if (BruteVitals.Actor.Health < BruteVitals.Actor.MaxHealth * 0.2f)
             BruteVitals.ResetActor();
 

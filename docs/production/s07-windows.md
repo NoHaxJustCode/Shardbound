@@ -7,7 +7,7 @@ Nothing here publishes or installs anything. `build/` is ignored by git.
 3. From the `.tpz` (a zip), put `windows_release_x86_64.exe`, `windows_release_x86_64_console.exe` and `version.txt` in `editor_data/export_templates/4.8.stable.mono/` in that folder.
 4. With that editor:
    - `godot --headless --path game --import`
-   - `godot --headless --path game --export-release Windows ../build/windows/Shardbound.exe` (create `build/windows` first)
+   - `godot --headless --path game --export-release Windows ../build/windows/Shardbound.exe` (create `build/windows` first). The `data_Shardbound.Game_windows_x86_64` folder beside the exe is part of the build.
 5. Benchmark (about 70 seconds, leave the window in front): `build\windows\Shardbound.exe --log-file <full path>\bench.txt -- --benchmark`
 
 The benchmark is both fighters against the boss, timed with vsync and then uncapped. It does not read or write the save. The target is 60 FPS (16.7 ms a frame).
