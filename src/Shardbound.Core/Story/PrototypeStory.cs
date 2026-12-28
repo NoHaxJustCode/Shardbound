@@ -94,7 +94,7 @@ public static class PrototypeStory
         FormerBack: "I missed having someone to be wrong with. Yes.",
         FormerRefused: "No. I am not ready to be easy with you again.",
         AboutIlse: "She told them to help whoever was standing next to them. People who want to break the world don't say that. I am glad she has a name.",
-        AllFive: "All five. And ours pulled the roots out because she was frightened for a forest. I have been that frightened. Thank you for reading it to me first. Will you sit here until I have finished being quiet?",
+        AllFive: "All five. And ours pulled the roots out because she was frightened for a forest. I have been that frightened. Thank you for reading it to me yourself. Will you sit here until I have finished being quiet?",
         EnvoyGreets: "Keeper Saren. The grove has been worried about you. That crystal you are carrying is not a well thing. Let us look after it for you.",
         Founder: "Sylara", Promise: PromiseSylara, Title: "Matriarch");
 

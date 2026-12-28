@@ -21,12 +21,15 @@ public sealed record Tale(
     /// <summary>Somebody there would stand up for the player later.</summary>
     public string Trust => $"trust.{Id}";
 
+    /// <summary>Their friend has been told everything, in chapter 4.</summary>
+    public string Heard => $"heard.{Id}";
+
     public bool Done(StoryState story) => story.Flags.Contains(Told) || story.Flags.Contains(Kept);
     public bool Found(StoryState story) => story.Knowledge.Knows(StoryState.Player, Evidence);
 
     /// <summary>What the person who asked for help says now.</summary>
     public Conversation ContactNow(StoryState story) =>
-        story.Flags.Contains(Told) ? AfterTold : story.Flags.Contains(Kept) ? AfterKept
+        story.Flags.Contains(Told) ? AfterTold : story.Flags.Contains(Kept) ? story.Flags.Contains(Heard) ? AfterHeard : AfterKept
         : story.Flags.Contains(Asked) ? Waiting : Ask;
 
     /// <summary>What waits at the other spot, or null while the fight is still on or once all is said.</summary>
@@ -35,7 +38,13 @@ public sealed record Tale(
         : !Found(story) ? Find
         : BrokenStories.OwnPlace(origin) == Id ? AnswerAsOwn : Answer;
 
-    public IReadOnlyList<Conversation> All => new[] { Ask, Waiting, Find, Answer, AnswerAsOwn, AfterTold, AfterKept }.Distinct().ToList();
+    /// <summary>For someone who was kept in the dark first, and told in the end.</summary>
+    private Conversation AfterHeard { get; } = new($"talk.tale.{Id}.heard", new Line[]
+    {
+        new("start", Contact, "You told me in the end. I haven't forgotten either half of that. Go on. I am only getting my coat.", Script.Go("See you there.", null)),
+    });
+
+    public IReadOnlyList<Conversation> All => new[] { AfterHeard, Ask, Waiting, Find, Answer, AnswerAsOwn, AfterTold, AfterKept }.Distinct().ToList();
 }
 
 /// <summary>Chapter 3: five factions, five true records, in any order. What was done with Ilse's crystal decides what can be proved.</summary>
@@ -50,13 +59,15 @@ public static class BrokenStories
     /// <summary>The crystal was handed over in chapter 2 and has been given back.</summary>
     public const string CrystalReturned = "chapter3.returned";
 
+    private const string CrystalDiscussed = "chapter3.crystal_discussed";
+
     public static readonly IReadOnlyList<Fact> Facts = new Fact[]
     {
         new(BoughtPlaces, FactKind.Evidence, "claim.gates_were_sold", true, "A Dominion list of names, sums and gate numbers, dated the morning of the warning. The first places through the gates were sold."),
         new(FailedOrder, FactKind.Evidence, "claim.shutdown_was_broken", true, "An order under the seal of the first Sylara, telling the wardens to pull the roots out of the Archive while it was being shut down. The keeper's reply says that this will tear it."),
         new(ShutOrder, FactKind.Evidence, "claim.gates_were_closed", true, "The first Kharos, recorded in his own voice, ordering the Legion's gate shut with the Legion's own rearguard still outside."),
         new(NewArchive, FactKind.Evidence, "claim.archive_can_be_built", true, "Plans for a second Archive, in this year's ink. About half of it has been built."),
-        new(Pact, FactKind.Evidence, "claim.founders_agreed", true, "A pact signed by all five founders. Five accounts, never to be compared, because the Realms are held apart by not agreeing."),
+        new(Pact, FactKind.Evidence, "claim.founders_agreed", true, "A pact signed by all five founders. They agreed to tell five stories that must not match, and wrote that this is what keeps the Realms apart."),
     };
 
     /// <summary>The place whose leader sent the envoy in chapter 2.</summary>
@@ -81,8 +92,8 @@ public static class BrokenStories
             new Line("own", leader, welcome, new Choice[]
             {
                 new("You have my crystal.", "given", If(Is(ConditionKind.Flag, PrototypeStory.CrystalGiven), Is(ConditionKind.NotFlag, CrystalReturned))),
-                new("I sent you a copy.", "copied", If(Is(ConditionKind.Flag, PrototypeStory.CrystalCopied))),
-                new("I kept the crystal.", "kept_it", If(Is(ConditionKind.Flag, PrototypeStory.CrystalKept))),
+                new("I sent you a copy.", "copied", If(Is(ConditionKind.Flag, PrototypeStory.CrystalCopied), Is(ConditionKind.NotFlag, CrystalDiscussed)), Then(Set(CrystalDiscussed))),
+                new("I kept the crystal.", "kept_it", If(Is(ConditionKind.Flag, PrototypeStory.CrystalKept), Is(ConditionKind.NotFlag, CrystalDiscussed)), Then(Set(CrystalDiscussed))),
                 new("That is not why I came.", answer.Start.Id),
                 new("Another time.", null),
             }),
@@ -99,10 +110,10 @@ public static class BrokenStories
                 Go("You sold places on the way out.", "why")),
             new Line("why", "Aurel", "He did. The first one. He sold the front of the queue, and the money built this street. Publish that, and by Friday there is no street. Leave it with me, and every lamp in the poor quarter burns oil from tonight. I will sign it now.",
                 Decide(id,
-                    "Play Ilse's thanks to the first Aurel, out in the street.",
+                    "Play Ilse's recording out in the street, with the list beside it.",
                     "Pin the list to the door for everyone to read.",
                     "Take the bargain. Oil lamps, and silence.")),
-            new Line("proved", "Aurel", "She thanked him. He had already sold the gate, and she thanked him. No, leave the window open. They should hear it. I should have to hear them hear it.", Go("Stay and answer them.", null)),
+            new Line("proved", "Aurel", "\"They have promised to hold the gates open until everybody is through.\" He had already sold the front of the queue, and she believed him. No, leave the window open. They should hear it. I should have to hear them hear it.", Go("Stay and answer them.", null)),
             new Line("told", "Aurel", "They will say it is forged. Then they will say it is not. Then somebody will throw a brick. I would stand back from the glass.", Go("Stand back from the glass.", null)),
             new Line("kept", "Aurel", "There. Signed. Nobody in that quarter will ever know what you did for them, or what you didn't. That is most of governing, I am afraid.", Go("Watch the lamps change.", null)));
         return new Tale(id, "Auric Dominion", "Eren", "Aurel", BoughtPlaces,
@@ -120,7 +131,7 @@ public static class BrokenStories
                     Go("Take the list.", "steps", Do(EffectKind.Learn, BoughtPlaces))),
                 new Line("steps", "The strongbox", "There are steps behind you. An old man in a very good coat, alone, with no guards. He looks as if he has been expecting this for years.", Go("Face him.", null))),
             Answer: answer,
-            AnswerAsOwn: Own(answer, "Aurel", "Mister Varyn. Forgive me for not sending somebody polite. I seem to have run out.",
+            AnswerAsOwn: Own(answer, "Aurel", "Mister Varyn. Last time I sent somebody polite to ask for me. I thought that today I had better come down the steps myself.",
                 given: "So I do. I have played it every night since it came. I had it in mind to put it in a vault, and then I found I could not stop listening. Here. It should be with somebody who is less of a coward about it.",
                 copied: "You did, with a very correct covering letter. I have listened to it most nights. The copy hisses a little. It is almost a comfort.",
                 kept: "My envoy swore they never found you. My envoy is a dreadful liar and a decent person, so I have promoted them somewhere quiet."),
@@ -179,7 +190,7 @@ public static class BrokenStories
                     "Walk out and tell the front rank what he did.",
                     "Ask him to call it off, and let him choose the reason.")),
             new Line("proved", "Kharos", "They are sitting down. I said they would. That old sergeant is laughing. She says that somebody rang a bell for us. Three hundred years, and she never knew that anybody rang a bell for us.", Go("Look at them.", null)),
-            new Line("told", "Kharos", "Look at them, then. You did promise. No, stay. I will need someone to help me hand out the bread.", Go("Hand out the bread.", null)),
+            new Line("told", "Kharos", "Look at them, then. I did ask you to. No, stay. I will need someone to help me hand out the bread.", Go("Hand out the bread.", null)),
             new Line("kept", "Kharos", "Bad water ahead. We turn back at dawn. They will believe it, because I have never lied to them about water. You have cost me that. It is a fair price.", Go("Leave him to give the order.", null)));
         return new Tale(id, "Ashen Legion", "Rovan", "Kharos", ShutOrder,
             Lead: "Help Rovan in the Legion's marching camp.", Search: "Listen to the old standard in the Legion's camp.",
@@ -192,7 +203,7 @@ public static class BrokenStories
                 new Line("start", "Rovan", "They have started sharpening things. It is a very peaceful sound, if you don't think about it.", Go("Then I will be quick.", null))),
             Find: Talk("legion.find",
                 new Line("start", "The old standard", "The banner is mostly thread. The crystal in the shaft is whole. Under it somebody has stitched: \"Not to be heard.\"", Go("Listen.", "order")),
-                new Line("order", "The old standard", "A man's voice, hoarse, over a great deal of shouting. \"Shut it. I know who is still out there. I can count. If we wait, it takes everyone. Shut the gate. Tell them it was the others.\"",
+                new Line("order", "The old standard", "A man's voice, hoarse, over a great deal of shouting. \"This is Kharos. Shut it. I know the rearguard is still out there. I can count. If we wait, it takes everyone. Shut the gate. Tell them it was the others.\"",
                     Go("Play it once more, to be sure.", "steps", Do(EffectKind.Learn, ShutOrder))),
                 new Line("steps", "The old standard", "The camp behind you has gone quiet. The Marshal is standing there with his helmet under his arm. He came running, and he is trying not to look it.", Go("Face him.", null))),
             Answer: answer,
@@ -235,7 +246,7 @@ public static class BrokenStories
             AfterTold: Talk("court.told",
                 new Line("start", "Seris", "A woman stopped me on the stairs to say that she remembers me. We shared a desk for two years, it seems. I was wondering why I missed somebody I had never met.", Go("Whisper goodbye.", null))),
             AfterKept: Talk("court.kept",
-                new Line("start", "Seris", "The forty-first window is dark. My colleagues have come home, and they still cannot say from where. You know. I can see it on you. I shall find out, you understand. It is nothing personal.", Go("Whisper goodbye.", null))));
+                new Line("start", "Seris", "The forty-first window is dark. My colleagues have stopped going there, and they still cannot say where they went. You know. I can see it on you. I shall find out, you understand. It is nothing personal.", Go("Whisper goodbye.", null))));
     }
 
     private static Tale Freebound()
@@ -255,7 +266,7 @@ public static class BrokenStories
             Lead: "Help Liora in the Freebound bridge town.", Search: "Look in the crack under the Freebound bridge.",
             Ask: Talk("freebound.ask",
                 new Line("start", "Liora", "Don't pet that one. That one is fine. That one is a hat. Liora! I look after whatever falls out of the gates, and this week it has been raining foxes.", Go("Out of which gate?", "which")),
-                new Line("which", "Liora", "That's the thing. There isn't a gate here. There's a bridge, and a bakery, and since Monday there has been a crack under the bakery with stars in it. The guild says it's the drains.", Go("Drains don't have stars.", "stars")),
+                new Line("which", "Liora", "That's the thing. There isn't a gate here. There's a bridge, and a bakery, and since Monday there has been a crack under the bridge with stars in it. The guild says it's the drains.", Go("Drains don't have stars.", "stars")),
                 new Line("stars", "Liora", "Thank you! The foxes run from something down there. It isn't cruel. I think it is guarding a nest, only the nest is a box with five locks. Could you move it along? Gently, if it lets you.",
                     Go("Gently, if it lets me.", null, Set($"tale.{id}.asked")))),
             Waiting: Talk("freebound.wait",

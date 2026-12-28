@@ -55,7 +55,7 @@ func _run() -> void:
 	for f in ["", ".bak", ".tmp", ".damaged"]:
 		DirAccess.remove_absolute(path + f)
 	await open_game()
-	n.StartNewGame(false)
+	n.StartNewGame(true)
 	await wait(0.1)
 	await win()
 	await use("town")
@@ -148,10 +148,10 @@ func _run() -> void:
 	await say("That is all")
 	await use("unwritten")
 	await use("find")
-	for reply in ["Three", "Sit", "Everyone", "Take them home", "Who goes", "Take the woman", "Give them", "Tamsin"]:
+	for reply in ["Three", "Sit", "Everyone", "Take them home", "Who goes", "And the next", "Take the woman", "Give them", "Tamsin"]:
 		await say(reply)
 	check("Tamsin takes Ilse home", text().contains("Mind the step"), text())
-	await say("Walk")
+	await say("Blow out")
 	await wait(0.2)
 	check("the last screen is due in town", n.CurrentZone == TOWN and n.EndingDue and n.EndingTitle == "One at a Time", n.EndingTitle)
 	n.queue_free()

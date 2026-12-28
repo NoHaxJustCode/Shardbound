@@ -322,6 +322,10 @@ public class StoryTests
         Assert.Contains("five records", Next());
         story.Flags.Add(LastChapters.Torn);
         story.Flags.Add(LastChapters.FourDone);
+        Assert.Contains("Warden", Next());
+
+        // Someone who has not heard the bell follows the road alone.
+        story.Flags.Remove(PrototypeStory.Begun);
         Assert.Equal(steps[1], Next());
         story.Flags.Add(MainRoad.CampCleared);
         steps.Add(Next(atRisk: true));
@@ -332,11 +336,12 @@ public class StoryTests
         Assert.Equal(Next(atRisk: true), steps[2]);
         Assert.False(MainRoad.EndingDue(story));
         story.Flags.Add(MainRoad.WardenBeaten);
-        Assert.Contains("sealed door", Next());
+        story.Flags.Add(PrototypeStory.Begun);
+        Assert.Contains("find Ilse", Next());
         story.Flags.Add(LastChapters.MetIlse);
         Assert.Contains("Doorkeeper", Next());
         story.Flags.Add(LastChapters.DoorkeeperBeaten);
-        Assert.Contains("back to Ilse", Next());
+        Assert.Contains("to Ilse, behind", Next());
         story.Flags.Add(LastChapters.EndOne);
         steps.Add(Next());
         Assert.Equal(6, steps.Distinct().Count());
@@ -483,9 +488,9 @@ public class StoryTests
     }
 
     [Theory]
-    [InlineData("open_ilse", LastChapters.EndOpen)]
-    [InlineData("shut_ilse", LastChapters.EndShut)]
-    [InlineData("one_ilse", LastChapters.EndOne)]
+    [InlineData("open", LastChapters.EndOpen)]
+    [InlineData("shut", LastChapters.EndShut)]
+    [InlineData("one", LastChapters.EndOne)]
     public void Each_ending_is_reached_alone_or_together_and_has_its_own_last_words(string line, string flag)
     {
         foreach (var partner in new[] { true, false })

@@ -323,7 +323,7 @@ public partial class Boot
                 _dialogue.OpenMenu(CourierPage);
                 break;
             case "witness":
-                _dialogue.Open(LastChapters.TearDue(Story) ? LastChapters.TearNow(Story, StoryContext.Origin) : Telling.Witness);
+                _dialogue.Open(LastChapters.TamsinNow(Story, StoryContext.Origin) ?? Telling.Witness);
                 break;
             case "record":
                 _dialogue.Open(Telling.Archive);
