@@ -354,6 +354,28 @@ func story() -> void:
 	await press(KEY_ESCAPE)
 	summary()
 
+func chapter_two() -> void:
+	await use("witness")
+	await talk(["The page"])
+	check("Tamsin sends the player after the visitor", n.Objective.contains("Follow the visitor"), n.Objective)
+	await use("wilderness")
+	await shot("satchel")
+	await use("satchel")
+	check("the satchel is at the gate", n.DialogueText.contains("grey satchel"), n.DialogueText)
+	await talk(["Open"])
+	await use("gate")
+	check("the crystal leads back to town", n.CurrentZone == TOWN and n.Objective.contains("Somebody has seen"), n.Objective)
+	await use("envoy")
+	await shot("envoy")
+	await talk(["Offer a copy"])
+	await press(KEY_J)
+	check("the journal holds the founder's promise", n.DialogueText.contains("someone called Sylara"), n.DialogueText)
+	await press(KEY_J)
+	check("and the road goes on to the camps", n.Objective.contains("wilderness") and not n.HasPad("envoy"), n.Objective)
+	await press(KEY_T)
+	await talk(["Tell them about Ilse"])
+	summary()
+
 func wilderness() -> void:
 	check("the partner is still there after a relaunch", n.CurrentZone == TOWN and n.HasPartner)
 	await use("wilderness")
