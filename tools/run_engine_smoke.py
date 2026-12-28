@@ -29,6 +29,7 @@ SUITES = [
     ("gear_smoke", 23),
     ("world_smoke", 20),
     ("story_smoke", 34),
+    ("tales_smoke", 36),
     ("realm_smoke", 15),
     ("slice_smoke", 18),
     ("hud_smoke", 10),
@@ -37,7 +38,7 @@ SUITES = [
     ("place_smoke", 23),
     ("errand_smoke", 17),
     ("title_smoke", 16),
-    ("audio_smoke", 22),
+    ("audio_smoke", 30),
 ]
 LOGS = ROOT / "build" / "engine-smoke"
 ERROR_LINE = re.compile(r"^\s*(SCRIPT ERROR|USER SCRIPT ERROR|USER ERROR|ERROR|Parse Error|handle_crash)\b")

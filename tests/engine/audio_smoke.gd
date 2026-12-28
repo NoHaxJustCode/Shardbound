@@ -2,8 +2,8 @@
 extends "res://../tests/engine/smoke_base.gd"
 
 const CALM := 3.2
-const CUES := ["impact", "hero_hurt", "lance_cast", "cleave_cast", "dodge", "circle_warning", "ring_warning", "slam",
-	"resonance", "enemy_down", "boss_phase", "swap", "gate", "victory", "defeat", "level_up"]
+const CUES := ["lance_hit", "sword_hit", "hero_hurt", "lance_cast", "cleave_cast", "mark_cast", "big_mark", "rush", "guard", "block",
+	"blast", "big_blast", "dodge", "circle_warning", "ring_warning", "small_warning", "slam", "small_slam", "small_down", "resonance", "enemy_down", "boss_phase", "swap", "gate", "victory", "defeat", "level_up"]
 
 var audio
 var brute: Node2D
@@ -59,10 +59,34 @@ func _run() -> void:
 	await press(KEY_SPACE)
 	check("a dodge sounds once", audio.Played("dodge") == 1)
 
+	# The other abilities. The burst covers its own hits; a rush hits with the weapon.
+	await reset(Vector2(700, 860))
+	hero.ResetActor()
+	enemy.ResetActor()
+	brute.position = Vector2(860, 860)
+	root.warp_mouse(screen_of(brute.position))
+	await wait(0.1)
+	await press(KEY_W)
+	await wait(0.5)
+	check("a marked circle sounds, then its burst", audio.Played("mark_cast") == 1 and audio.Played("blast") == 1 and audio.Played("lance_hit") == 0 and enemy.Health < enemy.MaxHealthNow)
+	root.warp_mouse(screen_of(brute.position))
+	await press(KEY_E)
+	await wait(0.3)
+	check("a rush sounds, its hit and the reaction too", audio.Played("rush") == 1 and audio.Played("lance_hit") == 1 and audio.Played("resonance") == 1)
+	hero.ResetActor()
+	root.warp_mouse(screen_of(brute.position))
+	await wait(0.1)
+	await press(KEY_R)
+	await wait(1.0)
+	check("an ultimate has its own burst", audio.Played("big_mark") == 1 and audio.Played("big_blast") == 1 and audio.Played("blast") == 1 and audio.Played("lance_hit") == 1)
+	enemy.ResetActor()
+	brute.position = Vector2(1500, 860)
+	await reset(Vector2(700, 860))
+
 	# Being hunted.
 	enemy.Harm(10.0)
 	await wait(0.1)
-	check("a hit on the enemy sounds once", audio.Played("impact") == 1 and audio.Played("hero_hurt") == 0)
+	check("a hit on the enemy sounds once", audio.Played("lance_hit") == 2 and audio.Played("hero_hurt") == 0)
 	p.position = brute.position + Vector2(-80, 0)
 	brute.set("Aggressive", true)
 	await until(func(): return brute.Phase == 2, 6.0)
@@ -130,6 +154,42 @@ func _run() -> void:
 		return brute.Phase == 2 and brute.Inverted, 15.0)
 	await wait(0.1)
 	check("the ring sounds different from the circle", audio.Played("ring_warning") == 1)
+
+	# A pack has smaller sounds of its own, once each however many act together.
+	brute.set("Aggressive", false)
+	await use("leave")
+	await press(KEY_F1)
+	await use("wilderness")
+	enemy.Harm(10000.0)
+	await wait(0.3)
+	await press(KEY_ENTER)
+	var small := get_nodes_in_group("enemies").filter(func(e): return e != brute)
+	brute.set("Aggressive", false)
+	for e in small:
+		e.set("Aggressive", true)
+		e.position = p.position + Vector2(60, 0)
+	hero.ResetActor()
+	hero.Charge(100.0)
+	await wait(0.1)
+	await until(func(): return audio.Played("small_warning") > 0, 6.0)
+	await press(KEY_W)
+	var hurt: int = audio.Played("hero_hurt")
+	await until(func(): return audio.Played("small_slam") > 0, 3.0)
+	await wait(0.1)
+	check("a pack warns and strikes with its own sounds", small.size() == 2 and audio.Played("small_warning") >= 1 and audio.Played("small_slam") >= 1)
+	check("a shield is heard going up and holding", audio.Played("guard") == 1 and audio.Played("block") >= 1 and audio.Played("hero_hurt") == hurt)
+	check("a pack alone brings the fight music", audio.Track == "combat", audio.Track)
+	for e in small:
+		e.position = p.position + Vector2(60, 0)
+	hero.Charge(100.0)
+	await wait(0.1)
+	await press(KEY_Q)
+	check("a cleave through two sounds as one sword hit", audio.Played("cleave_cast") == 1 and audio.Played("sword_hit") == 1)
+	var falls: int = audio.Played("small_down")
+	for e in small:
+		e.get_node("Vitals").Harm(10000.0)
+	await wait(0.2)
+	check("two that fall together sound once", audio.Played("small_down") == falls + 1)
 
 	# Volume, straight from the settings.
 	n.SetVolumes(0.0, 1.0)

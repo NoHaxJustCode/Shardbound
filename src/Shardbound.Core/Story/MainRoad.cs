@@ -12,17 +12,20 @@ public static class MainRoad
     public const string WardenBeaten = "boss.defeated.xp";
     public const string EndingSeen = "road.ending";
 
+    /// <summary>The last screen of the story has been shown.</summary>
+    public const string StoryEndSeen = "road.story_ending";
+
     /// <summary>The next step. Nothing is locked: someone who goes ahead simply skips steps.</summary>
     public static string Objective(StoryState story, bool atRisk)
     {
-        if (story.Flags.Contains(WardenBeaten))
-            return "The Warden has fallen. Explore, gather gear, or face it again.";
         if (atRisk)
             return "Bank your finds at the outpost before you fall.";
-        if (story.Flags.Contains(LairCleared))
+        if (story.Flags.Contains(LairCleared) && !story.Flags.Contains(WardenBeaten))
             return "Face the Warden behind the sealed door in town.";
         if (Lead(story) is { } lead)
             return lead;
+        if (story.Flags.Contains(WardenBeaten))
+            return "The Warden has fallen. Explore, gather gear, or face it again.";
         if (story.Flags.Contains(Banked))
             return "Clear every camp in the wilderness and defeat the elder guardian.";
         if (story.Flags.Contains(CampCleared) || story.Flags.Contains(TrialWon))
@@ -38,9 +41,10 @@ public static class MainRoad
     private static string? Lead(StoryState story)
     {
         bool Knows(string fact) => story.Knowledge.Knows(StoryState.Player, fact);
-        if (!story.Flags.Contains(PrototypeStory.Begun) || !story.Flags.Contains(TrialWon)
-            || story.Flags.Contains(PrototypeStory.ChapterTwoDone))
+        if (!story.Flags.Contains(PrototypeStory.Begun) || !story.Flags.Contains(TrialWon))
             return null;
+        if (BrokenStories.Open(story))
+            return BrokenStories.NextStep(story) ?? LastChapters.NextStep(story);
         if (!Knows(PrototypeStory.Testimony))
             return "Take the gateway to town and find Tamsin, the records keeper.";
         if (!Knows(PrototypeStory.TornPage))
@@ -52,7 +56,19 @@ public static class MainRoad
         return "Go back to town. Somebody has seen the gate light up.";
     }
 
-    /// <summary>True from the first victory over the Warden until the ending has been shown.</summary>
+    /// <summary>True after the first victory over the Warden, and again after the last choice, until each screen has been shown.</summary>
     public static bool EndingDue(StoryState story) =>
-        story.Flags.Contains(WardenBeaten) && !story.Flags.Contains(EndingSeen);
+        (story.Flags.Contains(WardenBeaten) && !story.Flags.Contains(EndingSeen))
+        || (LastChapters.Ended(story) && !story.Flags.Contains(StoryEndSeen));
+
+    /// <summary>The words of the screen that is due.</summary>
+    public static (string Title, string Text) EndingWords(StoryState story) =>
+        LastChapters.Ending(story) ?? (PrototypeStory.EndingTitle, PrototypeStory.EndingText);
+
+    public static void EndingShown(StoryState story)
+    {
+        story.Flags.Add(EndingSeen);
+        if (LastChapters.Ended(story))
+            story.Flags.Add(StoryEndSeen);
+    }
 }

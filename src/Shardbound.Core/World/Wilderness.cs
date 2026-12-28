@@ -77,6 +77,25 @@ public sealed record Wilderness(IReadOnlyList<Cell> Camps, Cell Lair, IReadOnlyL
         if (places.Distinct().Count() != places.Count)
             problems.Add("Two places share a cell.");
 
+        var seen = Reachable();
+        problems.AddRange(places.Where(p => !seen.Contains(p)).Select(p => $"Unreachable: {p.Column},{p.Row}."));
+        return problems;
+    }
+
+    /// <summary>
+    /// Where the visitor's satchel hangs: three cells from the gate, so that it is off to one side on arrival, and
+    /// nearer than any camp can be.
+    /// </summary>
+    public Cell Satchel()
+    {
+        var open = Reachable();
+        return new Cell[] { new(2, 2), new(1, 2), new(3, 2), new(2, 8), new(1, 8), new(3, 8), new(4, 3), new(4, 7) }
+            .Where(open.Contains).DefaultIfEmpty(new Cell(Gate.Column, Gate.Row + 1)).First();
+    }
+
+    /// <summary>Every cell that can be walked to from the gate.</summary>
+    private HashSet<Cell> Reachable()
+    {
         var blocked = Rocks.ToHashSet();
         var seen = new HashSet<Cell> { Gate };
         var queue = new Queue<Cell>(seen);
@@ -91,7 +110,6 @@ public sealed record Wilderness(IReadOnlyList<Cell> Camps, Cell Lair, IReadOnlyL
             }
         }
 
-        problems.AddRange(places.Where(p => !seen.Contains(p)).Select(p => $"Unreachable: {p.Column},{p.Row}."));
-        return problems;
+        return seen;
     }
 }

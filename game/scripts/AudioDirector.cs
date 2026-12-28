@@ -21,6 +21,10 @@ public partial class AudioDirector : Node
     private const float CalmAfter = 2.5f;
 
     private const float PartnerDb = -5f;
+
+    /// <summary>How long after a rush begins its hits can still land.</summary>
+    private const float RushSeconds = 0.2f;
+
     private const float SilentDb = -60f;
 
     /// <summary>How far the music steps back while a victory or defeat phrase plays, and for how long.</summary>
@@ -30,14 +34,25 @@ public partial class AudioDirector : Node
     // Loudness in the mix. Warnings sit on top because the player has to act on them.
     private static readonly Dictionary<string, float> Cues = new()
     {
-        ["impact"] = -10f,
+        ["lance_hit"] = -8f,
+        ["sword_hit"] = -8f,
         ["hero_hurt"] = -5f,
-        ["lance_cast"] = -9f,
-        ["cleave_cast"] = -8f,
-        ["dodge"] = -9f,
+        ["lance_cast"] = -11f,
+        ["cleave_cast"] = -11f,
+        ["rush"] = -11f,
+        ["guard"] = -9f,
+        ["block"] = -7f,
+        ["mark_cast"] = -11f,
+        ["big_mark"] = -9f,
+        ["blast"] = -8f,
+        ["big_blast"] = -5f,
+        ["dodge"] = -13f,
         ["circle_warning"] = -4f,
         ["ring_warning"] = -4f,
+        ["small_warning"] = -9f,
         ["slam"] = -6f,
+        ["small_slam"] = -11f,
+        ["small_down"] = -9f,
         ["resonance"] = -5f,
         ["enemy_down"] = -5f,
         ["boss_phase"] = -4f,
@@ -49,16 +64,24 @@ public partial class AudioDirector : Node
     };
 
     // Repeated often enough that an identical sound each time would grate.
-    private static readonly HashSet<string> Varied = new() { "impact", "hero_hurt", "lance_cast", "cleave_cast", "dodge", "slam" };
+    private static readonly HashSet<string> Varied = new() { "lance_hit", "sword_hit", "hero_hurt", "lance_cast", "cleave_cast", "rush", "dodge", "slam", "small_slam", "small_down", "blast", "block" };
+
+    private static readonly HashSet<string> Thrown = new() { "lance_hit" };
 
     private sealed class Fighter(Player player)
     {
         public Player Player { get; } = player;
         public Actor? Actor { get; set; }
         public float Health { get; set; }
-        public float Skill { get; set; }
+        public float Shield { get; set; }
+        public float[] Cooldowns { get; set; } = [];
+        public float RushLeft { get; set; }
+        public float Basic { get; set; }
         public float Dodge { get; set; }
     }
+
+    /// <summary>What an enemy was like after the last step.</summary>
+    private sealed record Foe(Actor Actor, float Health, int Resonances, int Phase, int BossPhase);
 
     private readonly Boot _boot;
     private readonly Dictionary<string, AudioStreamPlayer> _players = new();
@@ -67,17 +90,18 @@ public partial class AudioDirector : Node
     private readonly HashSet<string> _started = new();
     private readonly Fighter[] _heroes;
     private readonly Brute _brute;
-    private readonly Vitals _enemy;
-    private Actor? _enemyActor;
-    private float _enemyHealth;
-    private int _resonances;
-    private int _enemyPhase;
-    private int _bossPhase;
+    private readonly Dictionary<Brute, Foe> _foes = new();
+    private readonly HashSet<string> _heard = new();
+    private readonly HashSet<Blast> _landed = new();
+    private bool _wounded;
+    private bool _blows;
     private int _zone;
     private int _level;
     private bool _swapped;
     private bool _over;
     private float _calmIn;
+    private readonly HashSet<string> _strikes = new();
+    private readonly HashSet<string> _rushes = new();
     private float _levelUpIn;
     private float _duckIn;
     private bool _listening;
@@ -92,7 +116,6 @@ public partial class AudioDirector : Node
         ProcessPhysicsPriority = 100;
         _heroes = new[] { new Fighter(boot.GetNode<Player>("Player")), new Fighter(boot.GetNode<Player>("Partner")) };
         _brute = boot.GetNode<Brute>("Brute");
-        _enemy = _brute.GetNode<Vitals>("Vitals");
     }
 
     // Read by the engine smoke tests.
@@ -108,7 +131,7 @@ public partial class AudioDirector : Node
         AddBus("SFX");
         foreach (var (cue, volume) in Cues)
         {
-            if (Load($"sfx/{cue}.wav") is not { } stream)
+            if (LoadCue(cue) is not { } stream)
                 continue;
 
             // One player each, so a burst of hits can never cut off a warning.
@@ -138,6 +161,18 @@ public partial class AudioDirector : Node
             player.Stop();
         foreach (var player in _tracks.Values)
             player.Stop();
+    }
+
+    /// <summary>One file, or several takes named cue_0, cue_1 and so on, which then never play twice in a row.</summary>
+    private static AudioStream? LoadCue(string cue)
+    {
+        if (Load($"sfx/{cue}.wav") is { } single)
+            return single;
+
+        var takes = new AudioStreamRandomizer { PlaybackMode = AudioStreamRandomizer.PlaybackModeEnum.RandomNoRepeats };
+        while (Load($"sfx/{cue}_{takes.StreamsCount}.wav") is { } take)
+            takes.AddStream(-1, take);
+        return takes.StreamsCount > 0 ? takes : null;
     }
 
     private static AudioStream? Load(string file) =>
@@ -175,7 +210,7 @@ public partial class AudioDirector : Node
 
         player.VolumeDb = Cues[cue] + offsetDb;
         // The engine's own randomness: the game's seeded dice must not be used up by sound.
-        player.PitchScale = Varied.Contains(cue) ? (float)GD.RandRange(0.94, 1.06) : 1f;
+        player.PitchScale = Varied.Contains(cue) ? (float)GD.RandRange(0.97, 1.03) : 1f;
         player.Play();
     }
 
@@ -195,82 +230,153 @@ public partial class AudioDirector : Node
 
         // A restart hands control back to the protagonist, which is not a swap.
         var restarted = _heroes[0].Actor != _heroes[0].Player.Vitals.Actor;
+        _strikes.Clear();
+        _rushes.Clear();
+        ListenToEnemies();
         foreach (var hero in _heroes)
-            Listen(hero);
-        ListenToEnemy();
+            Listen(hero, (float)delta);
+        PlayHits(ListenToBlasts());
         ListenToSession((float)delta, restarted);
         ChooseTrack((float)delta);
         Fade((float)delta);
     }
 
     /// <summary>A cooldown that has gone up means the action was really carried out, by hand or by the AI.</summary>
-    private void Listen(Fighter hero)
+    private void Listen(Fighter hero, float delta)
     {
         var actor = hero.Player.Vitals.Actor;
-        var skill = actor.CooldownRemaining(hero.Player.Kit.Skill.Id);
+        var kit = hero.Player.Kit;
+        var cooldowns = kit.Abilities.Select(ability => actor.CooldownRemaining(ability.Action.Id)).ToArray();
+        var basic = actor.CooldownRemaining(kit.Basic.Id);
         var dodge = actor.CooldownRemaining(Player.Dodge.Id);
+        hero.RushLeft -= delta;
         // A new actor is a restart, not an event.
-        if (hero.Actor == actor)
+        if (hero.Actor != actor)
+            hero.RushLeft = 0f;
+        else
         {
             var offset = hero.Player.Controlled ? 0f : PartnerDb;
-            if (skill > hero.Skill)
-                Play(hero.Player.Kit.Shape == SkillShape.Line ? "lance_cast" : "cleave_cast", offset);
+            var weapon = WeaponHit(kit);
+            if (basic > hero.Basic)
+                _strikes.Add(weapon);
+            for (var i = 0; i < cooldowns.Length; i++)
+            {
+                if (cooldowns[i] <= hero.Cooldowns[i])
+                    continue;
+
+                Play(CastCue(kit.Abilities[i]), offset);
+                if (kit.Abilities[i].Shape == SkillShape.Around)
+                    _strikes.Add(weapon);
+                else if (kit.Abilities[i].Shape == SkillShape.Dash)
+                    hero.RushLeft = RushSeconds;
+            }
+
+            if (hero.RushLeft > 0f)
+                _rushes.Add(weapon);
             if (dodge > hero.Dodge)
                 Play("dodge", offset);
             if (actor.Health < hero.Health)
                 Play("hero_hurt", offset);
+            else if (actor.Shield < hero.Shield && _blows)
+                Play("block", offset);
         }
 
-        (hero.Actor, hero.Health, hero.Skill, hero.Dodge) = (actor, actor.Health, skill, dodge);
+        (hero.Actor, hero.Health, hero.Shield, hero.Cooldowns, hero.Basic, hero.Dodge) =
+            (actor, actor.Health, actor.Shield, cooldowns, basic, dodge);
     }
 
-    private readonly Dictionary<Brute, (float Health, int Phase)> _others = new();
+    private static string WeaponHit(Kit kit) => kit.Shape == SkillShape.Line ? "lance_hit" : "sword_hit";
 
-    /// <summary>The same cues for the lesser enemies, whose strikes and falls matter just as much.</summary>
-    private void ListenToOthers()
+    private static string CastCue(Ability ability) => ability.Shape switch
     {
-        foreach (var gone in _others.Keys.Where(other => !_boot.Others.Contains(other)).ToList())
-            _others.Remove(gone);
+        SkillShape.Line => "lance_cast",
+        SkillShape.Around => "cleave_cast",
+        SkillShape.Dash => "rush",
+        SkillShape.Self => "guard",
+        _ => Heavy(ability) ? "big_mark" : "mark_cast",
+    };
 
-        foreach (var other in _boot.Others)
+    /// <summary>The ultimates strike a wider circle.</summary>
+    private static bool Heavy(Ability ability) => ability.Radius >= 150f;
+
+    /// <summary>Marked circles that went off in this step. The burst covers the hits it makes.</summary>
+    private bool ListenToBlasts()
+    {
+        var landed = false;
+        var blasts = GetTree().GetNodesInGroup("projectiles").OfType<Blast>().ToList();
+        _landed.RemoveWhere(blast => !blasts.Contains(blast));
+        foreach (var blast in blasts.Where(blast => blast.Landed && _landed.Add(blast)))
         {
-            var vitals = other.GetNode<Vitals>("Vitals");
-            var phase = other.Phase;
-            if (_others.TryGetValue(other, out var was))
-            {
-                if (vitals.Actor.Health < was.Health)
-                    Play(vitals.IsDead ? "enemy_down" : "impact");
-                if (phase != was.Phase && phase == (int)EnemyPhase.Windup && !other.Harmless)
-                    Play("circle_warning");
-                if (phase != was.Phase && was.Phase == (int)EnemyPhase.Windup && phase == (int)EnemyPhase.Recover && !other.Harmless)
-                    Play("slam");
-            }
+            Play(Heavy(blast.Ability) ? "big_blast" : "blast");
+            landed = true;
+        }
 
-            _others[other] = (vitals.Actor.Health, phase);
+        return landed;
+    }
+
+    /// <summary>Hears the guardian and its pack. Each sound plays once per step, however many it is true for.</summary>
+    private void ListenToEnemies()
+    {
+        var enemies = GetTree().GetNodesInGroup("enemies").OfType<Brute>().ToList();
+        foreach (var gone in _foes.Keys.Where(foe => !enemies.Contains(foe)).ToList())
+            _foes.Remove(gone);
+
+        _heard.Clear();
+        _wounded = _blows = false;
+        foreach (var brute in enemies)
+        {
+            var vitals = brute.GetNode<Vitals>("Vitals");
+            var now = new Foe(vitals.Actor, vitals.Actor.Health, vitals.Resonances, brute.Phase, brute.BossPhase);
+            // A new actor is a restart, not an event.
+            if (_foes.TryGetValue(brute, out var before) && before.Actor == now.Actor)
+                Compare(brute, before, now);
+            _foes[brute] = now;
+        }
+
+        foreach (var cue in _heard)
+            Play(cue);
+    }
+
+    private void Compare(Brute brute, Foe before, Foe now)
+    {
+        if (now.Health < before.Health)
+        {
+            _wounded = true;
+            if (now.Actor.IsDead)
+                _heard.Add(brute.Lesser ? "small_down" : "enemy_down");
+        }
+
+        if (now.Resonances > before.Resonances)
+            _heard.Add("resonance");
+        if (now.BossPhase > before.BossPhase)
+            _heard.Add("boss_phase");
+        if (now.Phase == before.Phase)
+            return;
+
+        if (brute.Harmless)
+            return;
+
+        if (now.Phase == (int)EnemyPhase.Windup)
+            _heard.Add(brute.Lesser ? "small_warning" : brute.Inverted ? "ring_warning" : "circle_warning");
+        else if (before.Phase == (int)EnemyPhase.Windup && now.Phase == (int)EnemyPhase.Recover)
+        {
+            _heard.Add(brute.Lesser ? "small_slam" : "slam");
+            _blows = true;
         }
     }
 
-    private void ListenToEnemy()
+    /// <summary>The weapon that wounded an enemy in this step.</summary>
+    private void PlayHits(bool burst)
     {
-        ListenToOthers();
-        var actor = _enemy.Actor;
-        var phase = _brute.Phase;
-        if (_enemyActor == actor)
-        {
-            if (actor.Health < _enemyHealth)
-                Play(actor.IsDead ? "enemy_down" : "impact");
-            if (_enemy.Resonances > _resonances)
-                Play("resonance");
-            if (phase != _enemyPhase && phase == (int)EnemyPhase.Windup)
-                Play(_brute.Inverted ? "ring_warning" : "circle_warning");
-            if (phase != _enemyPhase && _enemyPhase == (int)EnemyPhase.Windup && phase == (int)EnemyPhase.Recover)
-                Play("slam");
-            if (_brute.BossPhase > _bossPhase)
-                Play("boss_phase");
-        }
+        if (!_wounded)
+            return;
 
-        (_enemyActor, _enemyHealth, _resonances) = (actor, actor.Health, _enemy.Resonances);
-        (_enemyPhase, _bossPhase) = (phase, _brute.BossPhase);
+        if (_strikes.Count == 0 && burst)
+            return;
+
+        // With neither a swing nor a rush in this step, it was a lance in flight.
+        foreach (var hit in _strikes.Count > 0 ? _strikes : _rushes.Count > 0 ? _rushes : Thrown)
+            Play(hit);
     }
 
     private bool PartyDown => _heroes[0].Player.Vitals.IsDead && (!_boot.HasPartner || _heroes[1].Player.Vitals.IsDead);
@@ -299,7 +405,8 @@ public partial class AudioDirector : Node
 
     private void ChooseTrack(float delta)
     {
-        var fighting = !PartyDown && _boot.FightOn;
+        var fighting = _brute.ProcessMode != ProcessModeEnum.Disabled && !PartyDown
+            && _foes.Values.Any(foe => !foe.Actor.IsDead && foe.Phase != (int)EnemyPhase.Idle);
         _calmIn = fighting ? CalmAfter : Mathf.Max(0f, _calmIn - delta);
 
         if (_over)

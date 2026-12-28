@@ -97,7 +97,7 @@ public partial class Brute : Node2D
     /// <summary>What kind of lesser enemy this is, or nothing for the guardian and its like.</summary>
     private EnemyKind? _kind;
 
-    private bool Lesser => _kind is not null;
+    public bool Lesser => _kind is not null;
 
     /// <summary>Its mark hurts nobody.</summary>
     public bool Harmless => _kind is { Mends: > 0f };
