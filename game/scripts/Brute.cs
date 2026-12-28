@@ -182,7 +182,7 @@ public partial class Brute : Node2D
 
         var next = _agent.GetNextPathPosition();
         var velocity = MovementRules.Toward(
-            new(GlobalPosition.X, GlobalPosition.Y), new(next.X, next.Y), Speed, delta);
+            new(GlobalPosition.X, GlobalPosition.Y), new(next.X, next.Y), Speed * _vitals.Actor.SpeedFactor, delta);
         GlobalPosition += new Vector2(velocity.X, velocity.Y) * delta;
     }
 

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Combat;
@@ -8,10 +10,14 @@ using Shardbound.Core.Party;
 
 namespace Shardbound.Game;
 
+/// <summary>One entry of the ability bar.</summary>
+public readonly record struct AbilitySlot(
+    string Input, string Key, string Name, string Description, float CooldownLeft, float Cooldown, ActionResult State);
+
 /// <summary>
 /// A party member. While controlled: right-click to move, as in League of Legends. Otherwise the partner AI
 /// drives it through the same actions. Godot finds the path and handles collision.
-/// Right-click an enemy to walk into range and attack it. Q, W, E and R are reserved for abilities.
+/// Right-click an enemy to walk into range and attack it. Q, W, E and R use the kit's abilities, at the cursor.
 /// All tuning values are provisional.
 /// </summary>
 public partial class Player : CharacterBody2D
@@ -44,6 +50,14 @@ public partial class Player : CharacterBody2D
 
     private float _dodgeLeft;
     private Vector2 _dodgeDirection;
+
+    // The rush under way, if it is an ability rather than the dodge, and whom it has hit.
+    private Ability? _rush;
+    private readonly HashSet<Vitals> _rushed = new();
+
+    /// <summary>The abilities' input actions, in the order of <see cref="Kit.Abilities"/>.</summary>
+    private static readonly (string Action, Key Key)[] AbilityKeys =
+        { ("ability_q", Key.Q), ("ability_w", Key.W), ("ability_e", Key.E), ("ability_r", Key.R) };
 
     private float _ringTime;
     private float _repathIn;
@@ -85,7 +99,8 @@ public partial class Player : CharacterBody2D
         AddChild(_tracer);
         BindMouse("move_to", MouseButton.Right);
         BindKey("stop", Key.S);
-        BindKey("ability_q", Key.Q);
+        foreach (var (action, key) in AbilityKeys)
+            BindKey(action, key);
         BindKey("dodge", Key.Space);
     }
 
@@ -96,12 +111,17 @@ public partial class Player : CharacterBody2D
         if (!Controlled || _vitals.IsDead)
             return;
 
-        if (@event.IsActionPressed("ability_q"))
+        for (var i = 0; i < AbilityKeys.Length; i++)
         {
-            var toCursor = GetGlobalMousePosition() - GlobalPosition;
-            CastSkill(toCursor.LengthSquared() > 1f ? toCursor.Normalized() : AimDirection());
+            if (!@event.IsActionPressed(AbilityKeys[i].Action))
+                continue;
+
+            if (i < Kit.Abilities.Count)
+                Cast(Kit.Abilities[i], GetGlobalMousePosition());
+            return;
         }
-        else if (@event.IsActionPressed("dodge"))
+
+        if (@event.IsActionPressed("dodge"))
         {
             var toCursor = GetGlobalMousePosition() - GlobalPosition;
             StartDodge(toCursor.LengthSquared() > 1f ? toCursor.Normalized() : AimDirection());
@@ -150,8 +170,10 @@ public partial class Player : CharacterBody2D
             // Only the part of this step that is still inside the dodge, so the distance is exact.
             var step = Mathf.Min(_dodgeLeft, (float)delta);
             _dodgeLeft -= (float)delta;
-            Velocity = _dodgeDirection * (Dodge.Range / DodgeSeconds) * (step / (float)delta);
+            var from = GlobalPosition;
+            Velocity = _dodgeDirection * ((_rush?.Action ?? Dodge).Range / DodgeSeconds) * (step / (float)delta);
             MoveAndSlide();
+            StrikeRushed(from);
             return;
         }
 
@@ -252,18 +274,26 @@ public partial class Player : CharacterBody2D
         ResetOrders();
     }
 
-    /// <summary>Text for the HUD: whether Q and Space are ready.</summary>
+    /// <summary>Text for the HUD: whether each ability is ready.</summary>
     public string AbilityStatus =>
-        $"{KeyName("ability_q")} {(Kit.Shape == SkillShape.Line ? "lance" : "cleave")}: {Describe(Kit.Skill)}    " +
-        $"{KeyName("dodge")} dodge: {Describe(Dodge)}";
+        string.Join("    ", Slots.Select(slot => $"{slot.Key} {slot.Name.ToLowerInvariant()}: {Describe(slot)}"));
+
+    /// <summary>The Q, W, E and R abilities and then the dodge, as an ability bar needs them.</summary>
+    public IReadOnlyList<AbilitySlot> Slots => Kit.Abilities
+        .Select((ability, i) => Slot(AbilityKeys[i].Action, ability.Name, ability.Description, ability.Action))
+        .Append(Slot("dodge", "Dodge", "A short dash toward the cursor.", Dodge)).ToList();
+
+    private AbilitySlot Slot(string input, string name, string description, ActionDef action) => new(
+        input, KeyName(input), name, description, _vitals.Actor.CooldownRemaining(action.Id), action.Cooldown,
+        CombatRules.CanUse(_vitals.Actor, action));
 
     private static string KeyName(string action) =>
         InputMap.ActionGetEvents(action)[0] is InputEventKey key ? OS.GetKeycodeString(key.PhysicalKeycode) : "?";
 
-    private string Describe(ActionDef action) => CombatRules.CanUse(_vitals.Actor, action) switch
+    private string Describe(AbilitySlot slot) => slot.State switch
     {
         ActionResult.Ok => "ready",
-        ActionResult.OnCooldown => $"{_vitals.Actor.CooldownRemaining(action.Id):0.0} s",
+        ActionResult.OnCooldown => $"{slot.CooldownLeft:0.0} s",
         ActionResult.NotEnoughResource => Kit.StartsEmpty ? "need echo" : "no mana",
         _ => "-",
     };
@@ -272,6 +302,7 @@ public partial class Player : CharacterBody2D
     public void ResetOrders()
     {
         _dodgeLeft = 0f;
+        _rush = null;
         DropOrders();
     }
 
@@ -295,40 +326,94 @@ public partial class Player : CharacterBody2D
 
     private Vector2 AimDirection() => Vector2.Right.Rotated(_aim.Rotation);
 
-    private void CastSkill(Vector2 direction)
+    private void Cast(Ability ability, Vector2 point)
     {
-        if (CombatRules.Use(_vitals.Actor, Kit.Skill) != ActionResult.Ok)
+        // A second rush cannot start inside another.
+        if (ability.Shape == SkillShape.Dash && _dodgeLeft > 0f)
             return;
+        if (CombatRules.Use(_vitals.Actor, ability.Action) != ActionResult.Ok)
+            return;
+
+        var toPoint = point - GlobalPosition;
+        var direction = toPoint.LengthSquared() > 1f ? toPoint.Normalized() : AimDirection();
 
         // A miss still costs the resource and the cooldown.
-        if (Kit.Shape == SkillShape.Line)
+        switch (ability.Shape)
         {
-            var projectile = new Projectile();
-            projectile.Launch(GlobalPosition, direction, LanceSpeed, Kit.Skill, GetRid());
-            projectile.Struck = OnSkillHit;
-            GetParent().AddChild(projectile);
-            projectile.ResetPhysicsInterpolation();
-            return;
+            case SkillShape.Line:
+                var projectile = new Projectile();
+                projectile.Launch(GlobalPosition, direction, LanceSpeed, ability.Action, GetRid());
+                projectile.Struck = target => OnSkillHit(target, ability);
+                GetParent().AddChild(projectile);
+                projectile.ResetPhysicsInterpolation();
+                break;
+            case SkillShape.Around:
+                HitAround(ability);
+                break;
+            case SkillShape.Ground:
+                var blast = new Blast();
+                // Beyond its reach, it lands as far as it can go.
+                blast.Place(GlobalPosition + toPoint.LimitLength(ability.Action.Range), ability);
+                blast.Struck = target => OnSkillHit(target, ability);
+                GetParent().AddChild(blast);
+                blast.ResetPhysicsInterpolation();
+                break;
+            case SkillShape.Dash:
+                _rush = ability;
+                _rushed.Clear();
+                _attackTarget = null;
+                Stop();
+                _dodgeDirection = direction;
+                _dodgeLeft = DodgeSeconds;
+                break;
         }
 
+        _vitals.QueueRedraw();
+    }
+
+    /// <summary>Hits whoever this step of a rush passed through, once each.</summary>
+    private void StrikeRushed(Vector2 from)
+    {
+        if (_rush is not { } ability)
+            return;
+
+        foreach (var node in GetTree().GetNodesInGroup("enemies"))
+        {
+            var target = node.GetNode<Vitals>("Vitals");
+            if (target.IsDead || _rushed.Contains(target) || !Skillshot.Sweeps(
+                ToRules(from), ToRules(GlobalPosition), ToRules(target.GlobalPosition), target.Radius + _vitals.Radius))
+                continue;
+
+            _rushed.Add(target);
+            target.Strike(ability.Action);
+            OnSkillHit(target, ability);
+        }
+
+        if (_dodgeLeft <= 0f)
+            _rush = null;
+    }
+
+    private void HitAround(Ability ability)
+    {
         _ringTime = 0.15f;
         QueueRedraw();
         foreach (var node in GetTree().GetNodesInGroup("enemies"))
         {
             var target = node.GetNode<Vitals>("Vitals");
-            if (!target.IsDead && GlobalPosition.DistanceTo(target.GlobalPosition) - target.Radius <= Kit.Skill.Range)
+            if (!target.IsDead && GlobalPosition.DistanceTo(target.GlobalPosition) - target.Radius <= ability.Action.Range)
             {
-                target.Strike(Kit.Skill);
-                OnSkillHit(target);
+                target.Strike(ability.Action);
+                OnSkillHit(target, ability);
             }
         }
     }
 
-    private void OnSkillHit(Vitals target) => Fire(Trigger.SkillHit, target);
+    private void OnSkillHit(Vitals target, Ability ability) => Fire(Trigger.SkillHit, target, ability.Action.Id);
 
-    private void Fire(Trigger trigger, Vitals? target)
+    /// <param name="refundable">The ability whose cooldown an inscription may shorten; Q unless one was used.</param>
+    private void Fire(Trigger trigger, Vitals? target, StableId? refundable = null)
     {
-        foreach (var name in _procs.Fire(trigger, _vitals.Actor, target?.Actor, Kit.Skill.Id))
+        foreach (var name in _procs.Fire(trigger, _vitals.Actor, target?.Actor, refundable ?? Kit.Skill.Id))
         {
             GD.Print($"inscription: {name}");
             ProcCount++;
@@ -342,7 +427,7 @@ public partial class Player : CharacterBody2D
 
     private void StartDodge(Vector2 direction)
     {
-        if (CombatRules.Use(_vitals.Actor, Dodge) != ActionResult.Ok)
+        if (_dodgeLeft > 0f || CombatRules.Use(_vitals.Actor, Dodge) != ActionResult.Ok)
             return;
 
         // A still-held move button keeps steering after the dodge; only the current orders are dropped.
@@ -405,7 +490,8 @@ public partial class Player : CharacterBody2D
             LeaderToEnemy: enemy is null ? float.MaxValue : leader.GlobalPosition.DistanceTo(enemy.GlobalPosition),
             EnemyAlive: enemy is not null,
             InDanger: inDanger,
-            DodgeReady: CombatRules.CanUse(_vitals.Actor, Dodge) == ActionResult.Ok);
+            DodgeReady: CombatRules.CanUse(_vitals.Actor, Dodge) == ActionResult.Ok,
+            RushSafe: brute is null || brute.WindupProgress <= 0f);
 
         _repathIn -= delta;
 
@@ -444,7 +530,8 @@ public partial class Player : CharacterBody2D
                 break;
             case PartnerOrder.Skill:
                 Stop();
-                CastSkill((enemy!.GlobalPosition - GlobalPosition).Normalized());
+                if (PartnerBrain.BestAbility(_vitals.Actor, Kit, view) is { } ability)
+                    Cast(ability, enemy!.GlobalPosition);
                 break;
             default:
                 Stop();

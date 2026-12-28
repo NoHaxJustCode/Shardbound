@@ -3,7 +3,17 @@
 ## Combat target
 Responsive real-time 2D top-down action with mouse movement (right-click to move) and mouse aim. Skillshots, short readable windups, cooldowns and character-specific resources. Clear enemy telegraphs; dodge timing and positioning are rewarded. Protagonist plus at most one partner. Each character can be controlled, default MC when solo; other character uses automated AI. Bosses include cinematic multiphase creatures and dangerous humanoids with readable player-like kits.
 
-Controls follow League of Legends (D030): right-click to move (hold to steer), Q, W, E and R are ability keys, aimed at the cursor. S stops and cancels held steering until right-click is pressed again. The first sandbox has a provisional Q (piercing lance) and Space dodge. For now walls stop the lance, but not basic attacks or marked ground strikes. The duo prototype uses two placeholder kits (Lancer and Blade); F1 picks the hero, F2 adds or removes the partner, Tab swaps control. If the controlled fighter falls, control passes to the survivor, and defeat needs both down (provisional). Proposed: R as the ultimate, right-click an enemy for a basic attack, Space dodge, 1/2 or Tab swap control, F pet ability. Keyboard remapping is open. Ability kits are provisional. The roster kits in characters.md have two standard abilities plus an ultimate, so what the fourth key does is not designed yet.
+Controls follow League of Legends (D030): right-click to move (hold to steer), Q, W, E and R are ability keys, aimed at the cursor. S stops and cancels held steering until right-click is pressed again. The first sandbox has a provisional Q (piercing lance) and Space dodge. For now walls stop the lance, but not basic attacks or marked ground strikes. The duo prototype uses two placeholder kits (Lancer and Blade); F1 picks the hero, F2 adds or removes the partner, Tab swaps control. If the controlled fighter falls, control passes to the survivor, and defeat needs both down (provisional). Proposed: R as the ultimate, right-click an enemy for a basic attack, Space dodge, 1/2 or Tab swap control, F pet ability. Keyboard remapping is open. Ability kits are provisional. The roster kits in characters.md have two standard abilities plus an ultimate, so their fourth key is not designed yet.
+
+### Prototype abilities (provisional; data in `Party/Kit.cs`)
+| Key | Lancer (mana) | Blade (echo, earned by basic hits) |
+|---|---|---|
+| Q | Lance: piercing bolt, leaves brittle | Cleave: hits all around, shatters brittle |
+| W | Shatterfield: circle that bursts, slows, leaves brittle | Guard: absorbs 40 damage for 4 s |
+| E | Vault: rush that hits what it passes, shatters brittle | Lunge: free rush that hits what it passes, leaves brittle |
+| R | Starfall: heavy, wide, delayed circle, shatters brittle | Faultline: heavy delayed circle around you, slows, shatters brittle |
+
+Each fighter can now mark and shatter alone. Shields and slows never add up: the larger wins. The partner AI uses the same abilities, strongest first; it never rushes a ranged fighter into the enemy and guards only once hurt.
 
 ## Ability rules
 Every ability has stable ID, target geometry (self, single, line, cone, circular ground, projectile), cost, cooldown, windup/active/recovery, range, effect definitions, tags, animation/audio cues, interrupt and hit policies. Player and AI submit the same action commands; only valid commands consume resources/start cooldown. Clarify intended behavior for miss, interruption, death and invulnerability in per-ability data. Damage, healing, status and movement effects are reusable. Enemy targeting, hitbox overlap and visual feedback must agree.

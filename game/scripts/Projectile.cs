@@ -33,6 +33,10 @@ public partial class Projectile : Node2D
 
     public override void _PhysicsProcess(double delta)
     {
+        // Cleared by a restart, but still here until the end of the frame.
+        if (IsQueuedForDeletion())
+            return;
+
         var step = Mathf.Min(_speed * (float)delta, _remaining);
         var from = GlobalPosition;
         var to = from + _direction * step;
