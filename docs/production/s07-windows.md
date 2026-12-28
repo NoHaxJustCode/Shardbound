@@ -1,5 +1,7 @@
 # Windows release and benchmark (S07-07)
 
+> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D037). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
+
 Nothing here publishes or installs anything. `build/` is ignored by git.
 
 1. Get `Godot_v4.8-stable_mono_export_templates.tpz` and `SHA512-SUMS.txt` from the `4.8-stable` release of `godotengine/godot-builds`, and check the hash.

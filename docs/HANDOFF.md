@@ -1,35 +1,96 @@
 # Handoff: start here
 
-Snapshot: 2026-12-28, about 17:20 UTC. This page wins over older documents where they disagree. More detail is being added under `docs/handoff/`.
+Snapshot: 2026-12-28, 18:10 UTC. This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
 
-## What changed today (CONFIRMED by the owner, Avinash)
+## The short version
 
-1. **The game becomes 3D, in Unreal Engine** (5.8 planned). The Godot 4.8 game on `main` is now **reference only**. Do not add to it.
-2. **Controls:** WASD moves, the mouse points and interacts, abilities are on other, remappable keys. This replaces right-click to move and QWER (D030).
-3. **The owner played the Godot build and rejected it.** It was walking, interacting and random-feeling text, with no attachment. They want a much fuller map, houses you can enter, voice-acted cutscenes, new animations and real ability effects instead of red and blue circles.
-4. **Merging:** the owner gave free rein to merge tested, reviewed work. Spending money and signing up to services are not covered.
+The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` but **has never been compiled or run**. The next goal is one great first 15 minutes.
 
-## Our suggestions, not yet approved
+## Decisions (details in the [decision register](production/decisions.md))
 
-- Default keys: left click to attack and interact; Q, E, R, F for abilities; Space to dodge.
-- Make one great first 15 minutes before any more chapters or side stories.
-- A new opening in which Wren, a nine-year-old, is taken. **The owner has not approved that Wren is the one lost.**
+CONFIRMED:
+- 3D, in Unreal Engine (D037, [ADR 0003](adr/0003-unreal-and-3d.md)).
+- WASD moves, mouse points and interacts, abilities on remappable keys (D036).
+- About 10 hours long. Only gear farming may be grindy. Gear changes how you look (D038).
+- Fuller map, enterable houses, voiced cutscenes, new animations, real effects (D039).
+- Merge tested, reviewed work without asking. Ask before spending money or signing up to anything (D042).
 
-## State
+PROPOSED:
+- Left click attack and interact; Q, E, R, F abilities; Space dodge.
+- Pause new chapters and side stories until the first 15 minutes is great (D043).
+- Wren, nine, as the person who is lost. **Not approved.**
 
-| Area | State |
-|---|---|
-| Godot game on `main` | Title to three endings, tested by automation only. Rejected on feel. Reference for rules, story, sound and UI. |
-| Unreal project | Just started. Engine not installed yet: waiting on the owner to install Unreal and approve a Visual Studio update. |
-| Story, art, effects, cutscenes | In progress on separate branches. |
+## What the owner rejected, and why
+
+| Rejected | Their reason | Lesson |
+|---|---|---|
+| The whole Godot build (playtest) | Walk, interact, random text, no attachment; circles for effects | Build people and place before more content |
+| Flat vector art | Far too little detail | Detail matters |
+| 3D models rendered to sprites (merged in PR 20) | Strongly disliked | Do not reuse as final art |
+| Hand-modelled Blender Lancer | Low resolution, no texture or shadow, face not anatomically correct | Start from a professionally made base mesh, show one still early |
+| Slate, jade and brass interface colours | Not appealing | They approved the glass look |
+| Synthesised sound effects, then ringing metal layers | Off and out of place; hollow, like hitting a tin can | Recorded layers, deep and weighty. References for feel only: Clair Obscur: Expedition 33, League of Legends, Call of Duty, Halo |
+
+Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the first story pitch, names and cast (D033, D034).
+
+## Art and tools
+
+- Target: painted anime, clean outlines, angled three-quarter view, large detailed Lancer (teal, spear) and Blade (orange, sword), stone golem boss, mossy ruins, banners, teal crystals. Original designs only. The owner's reference picture is not in the repository; ask them for it.
+- Blender only; no AI image generator (D040).
+- Meshy: dropped (free plan could not connect and requires credit).
+- Tripo 3D: offered by the owner for base models. Not connected. Free output must not ship; paid plans need the owner's yes. Check licence terms first.
+- itch.io/game-assets/free, opengameart.org and devassets.com are for inspiration, mainly on characters, not assets to ship.
+
+## What exists
+
+| Area | Where | State |
+|---|---|---|
+| Godot game: story to three endings, combat, inscriptions, UI, sound | `main` | Passed automated checks. Not played by the owner in its latest form |
+| Rules and data for Unreal | [unreal/README.md](unreal/README.md), `unreal/data/` | Ready to use |
+| First town in 3D | [unreal/town.md](unreal/town.md) | Draft, not agreed with story or art |
+| Story | [story/README.md](story/README.md) | Status of each file listed there |
+| 3D effects | [design/effects-3d.md](design/effects-3d.md), `art-source/vfx/` | Designed, source art made, nothing built in Unreal |
+| Sound and music | `game/assets/audio/`, `tools/audio/` | In the Godot game. Claude cannot hear; levels only measured |
+| Interface | `game/scripts/ui/`, `game/shaders/glass.gdshader` | Approved look, to be rebuilt in Unreal |
+| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | **Uncompiled and untested.** Waiting on the Unreal install and a Visual Studio update on the owner's PC |
+
+## Unfinished team work
+
+The character art, world art and cutscene work stopped on a usage limit before reporting. Only what is listed here reached the repository: the two art branches below, and **nothing for the voiced cutscenes**. The script to build them from is [story/first-day.md](story/first-day.md).
+
+## Unmerged branches
+
+| Branch | Holds | Note |
+|---|---|---|
+| `claude/project-thread-964k3t` | New hero model source, `tools/art3d/heroes/` | Work in progress; look not approved |
+| `claude/project-thread-9d94jh` | Arena kit and stone guardian Blender source, `tools/art3d/world/` | Work in progress; look not approved |
+| `claude/project-thread-x8fk7g` | Three side stories (its story documents are already on `main`) | Unit tests passed; engine checks not run to the end. Paused |
+| `claude/project-thread-ant2od` | Rejected vector art | Do not merge |
+| `codex/nar-01-opening-draft` (PR 15), `codex/ui-01-dialogue-journal` (PR 16), `codex/s07-06-audio-director` (PR 17) | Earlier drafts | Superseded; left open for the owner |
+
+## Tests
+
+Godot reference, last gameplay run before the move (PR 36): 175 unit tests, 90 of 90 engine checks and the automated playthrough passed. Windows and feel were not checked for that work. Automated passes never count as the owner's view of how it feels. Commands are in the [README](../README.md).
+
+A macOS export preset exists (`game/export_presets.cfg`); the owner also plays on a Mac, but that build has never been run on one.
 
 ## Next steps, in order
 
-1. Owner installs Unreal and approves the Visual Studio update.
-2. Create the Unreal project on its own branch; get a 3D hero moving with WASD, mouse aim, four abilities and dodge.
-3. Build the first 15 minutes on it.
-4. Have the owner play it. Automated tests never count as their view of how it feels.
+1. Owner installs Unreal 5.8 and approves the Visual Studio update.
+2. Compile `unreal/`, fix what fails, and record what was really verified.
+3. Settle large-file storage before the first binary asset, then finish the 3D hero and one real fight.
+4. Import the effect art; build Mira's lance and the guardian's slam; show the owner a clip.
+5. Show one still of a character and of the town for approval before making more.
+6. Build the first 15 minutes, with a voiced cutscene, then have the owner play it.
 
-## Rules that still apply
+## Open questions for the owner
 
-Read [AGENTS.md](../AGENTS.md) and the [decision register](production/decisions.md). Use original or properly licensed assets only. Never commit secrets, personal details or machine paths.
+- Is Wren the right person to lose, or a grown friend?
+- Who can you play as (suggested: Mira and Cael for now), who can travel with you, and do regions change after choices?
+- Does an art still meet the bar? Use Tripo base bodies?
+- Where do large files live, if it costs money?
+- What should happen to a departing partner's gear (D025)? Combat numbers are all provisional.
+
+## Older material
+
+The sprint plan, `plan.json`, roadmap, technical docs, `.codex/`, `.claude/` and `.agents/` were written for the Godot prototype. Treat them as history. [AGENTS.md](../AGENTS.md) has the current working rules.

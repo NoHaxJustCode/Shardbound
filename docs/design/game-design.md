@@ -1,5 +1,7 @@
 # Game design: Shardbound
 
+> **Update 2026-12-28:** the game is now 3D in Unreal with WASD movement, mouse aim and remappable ability keys (D036, D037). Where this page says 2D, right-click movement or QWER, it describes the Godot reference game.
+
 Status: baseline from player decisions, with proposed details identified in the decision register.
 
 ## Identity and pillars
