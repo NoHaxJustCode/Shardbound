@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Items;
@@ -57,18 +58,25 @@ public partial class Boot
     }
 
     /// <summary>
-    /// Puts changed gear and skills to use. In town it happens on the spot; anywhere else it starts the fight over.
+    /// Puts changed gear and skills to use. Where it is quiet it happens on the spot; anywhere else it starts the fight over.
     /// </summary>
     public void ApplyBuild()
     {
-        if (_zone != Zone.Town)
+        if (!Quiet)
         {
             Restart();
             return;
         }
 
-        _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
-        _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+        Outfit(_player, _hero);
+        Outfit(_partner, Companion);
+    }
+
+    /// <summary>Gives a fighter what their gear and skills add up to, at full health.</summary>
+    private void Outfit(Player fighter, Kit kit)
+    {
+        fighter.Configure(Loadout.Build(kit), Loadout.Inscriptions(kit));
+        fighter.Wear(Loadout.Inventory.WornBy(kit.Id));
     }
 
     private void Reached(string step) => Story.Flags.Add(step);
@@ -76,7 +84,7 @@ public partial class Boot
     /// <summary>Saves from before the road existed say how far they got in other ways.</summary>
     private void FindRoad()
     {
-        if (Loadout.Journey.Xp > 0)
+        if (Loadout.Journey.Xp > 0 && !Place.All.Any(place => place.IsQuiet(Story)))
             Reached(MainRoad.TrialWon);
         if (_cleared.Count > 0)
             Reached(MainRoad.CampCleared);

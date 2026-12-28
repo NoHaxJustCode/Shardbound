@@ -81,6 +81,7 @@ public partial class Boot
         AddChild(_dialogue);
         SetUpSlice();
         SetUpArt();
+        SetUpGlow();
         AddPad("town", new Vector2(120, 1080), "To town (F)");
     }
 
@@ -142,6 +143,11 @@ public partial class Boot
             _wild = Wilderness.Generate(_worldSeed);
             foreach (var cell in _wild.Rocks)
                 AddRock(Center(cell), new Vector2(CellSize, CellSize), new Color(0.32f, 0.42f, 0.32f), "rock");
+        }
+
+        else if (_zone == Zone.Place)
+        {
+            BuildPlace();
         }
 
         _arena.BakeNavigationPolygon(onThread: false);
@@ -208,6 +214,7 @@ public partial class Boot
             Zone.Story => _playerStart,
             Zone.Town => TownSpawn,
             Zone.Boss => BossSpawn,
+            Zone.Place => At(Place.Arrival),
             _ => Center(Wilderness.Gate),
         };
         Restart();
@@ -219,7 +226,7 @@ public partial class Boot
     {
         var lair = Wilderness.CampCount;
         _camp = Enumerable.Range(0, lair + 1).FirstOrDefault(i => !_cleared.Contains(i), -1);
-        var present = _zone is Zone.Story or Zone.Boss || (_zone == Zone.Wilderness && _camp >= 0);
+        var present = _zone is Zone.Story or Zone.Boss || (_zone == Zone.Place && !Quiet) || (_zone == Zone.Wilderness && _camp >= 0);
 
         _brute.Visible = present;
         _brute.ProcessMode = present ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
@@ -230,10 +237,12 @@ public partial class Boot
 
         _brute.Position = _zone == Zone.Wilderness && present
             ? Center(_camp == lair ? _wild.Lair : _wild.Camps[_camp])
-            : _zone == Zone.Boss ? BossStart : _bruteStart;
+            : _zone == Zone.Boss ? BossStart : _zone == Zone.Place ? (_fight is null ? At(Place.Guard) : FightStart()) : _bruteStart;
         var miniboss = _zone == Zone.Wilderness ? _camp == lair : _miniboss;
         if (_zone == Zone.Boss)
             _brute.BecomeBoss();
+        else if (_zone == Zone.Place)
+            _brute.BecomeFoe(PlaceFoe);
         else
             _brute.Become(miniboss, Difficulty.Scale(_zone, Loadout.Journey.Level));
         PlacePack(Difficulty.Scale(_zone, Loadout.Journey.Level));
@@ -258,6 +267,8 @@ public partial class Boot
             OpenMeeting();
         else if (_zone == Zone.Boss && !lost)
             EnterZone(Zone.Town);
+        else if (_zone == Zone.Place && !lost)
+            SettlePlace();
         else if (_zone != Zone.Wilderness)
             Restart();
         else if (!lost)
@@ -278,6 +289,9 @@ public partial class Boot
         var pad = NearestPad(hero);
         switch (pad)
         {
+            case not null when pad.StartsWith(FindPad):
+                PickUp(pad);
+                break;
             case "door":
                 EnterZone(Zone.Boss, notice: "The Warden waits. Read the ground: move out of circles, and into rings.");
                 break;
@@ -462,7 +476,7 @@ public partial class Boot
             if (change == PartyChange.Reunite)
                 Story.Reunited(companion);
             _party.Recruit(companion);
-            _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+            Outfit(_partner, Companion);
             _partner.Position = _player.Position + new Vector2(-70, 0);
             _partner.ResetPhysicsInterpolation();
             _notice = change == PartyChange.Reunite ? "You travel together again." : $"{CompanionName} travels with you." + (_zone == Zone.Story ? " " + FindTamsin : "");
@@ -489,9 +503,11 @@ public partial class Boot
         var moved = _pouch.Bank(Loadout, atOutpost: true);
         if (moved > 0)
             Reached(MainRoad.Banked);
+        if (_pouch.IsEmpty)
+            _spoils = _spoils.Replace("(unbanked)", "(banked)");
         _checkpoint = Checkpoint.Outpost;
-        _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
-        _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+        Outfit(_player, _hero);
+        Outfit(_partner, Companion);
         _notice = $"Rested. Banked {moved}." + (_pouch.IsEmpty ? "" : $" Bag full: {_pouch.Count} still unbanked.");
         Save();
     }

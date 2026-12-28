@@ -4,6 +4,7 @@ using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Combat;
 using Shardbound.Core.Movement;
+using Shardbound.Core.World;
 
 namespace Shardbound.Game;
 
@@ -37,11 +38,12 @@ public partial class Brute : Node2D
     private EnemyBrain _brain = NewBrain();
     private BossRules? _boss;
     private BossStrike? _strike;
+    private Foe? _foe;
 
     private static EnemyBrain NewBrain() => new(aggroRange: 420f, attackRange: Slam.Range, windup: 0.8f, recovery: 0.9f);
 
-    public bool IsBoss => _boss is not null;
-    public int BossPhase => _boss?.Phase ?? 0;
+    public bool IsBoss => _boss is not null && _foe is null or { IsBoss: true };
+    public int BossPhase => IsBoss ? _boss!.Phase : 0;
 
     /// <summary>True while the marked circle is the safe place rather than the dangerous one.</summary>
     public bool Inverted => _strike?.Attack == BossAttack.Ring;
@@ -78,6 +80,7 @@ public partial class Brute : Node2D
     /// <summary>The miniboss is the same fighter made bigger: more health and a wider marked area.</summary>
     public void Become(bool miniboss, float power = 1f)
     {
+        _foe = null;
         _boss = null;
         _strike = null;
         _brain = NewBrain();
@@ -129,6 +132,7 @@ public partial class Brute : Node2D
     /// <summary>The placeholder boss. Its attacks and phases come from <see cref="BossRules"/>.</summary>
     public void BecomeBoss()
     {
+        _foe = null;
         _boss = new BossRules();
         _strike = null;
         _brain = new EnemyBrain(aggroRange: 700f, attackRange: 260f, windup: 1f, recovery: 1.2f);
@@ -139,6 +143,21 @@ public partial class Brute : Node2D
         _vitals.Radius = 44f;
         _vitals.ResetActor();
         Dress(0.62f);
+        ResetBrain();
+    }
+
+    /// <summary>Whoever holds a story place, with strikes of their own.</summary>
+    public void BecomeFoe(Foe foe)
+    {
+        Become(miniboss: false);
+        _foe = foe;
+        _boss = new BossRules(foe.Phases);
+        _brain = new EnemyBrain(aggroRange: Place.Sight, attackRange: foe.Reach, windup: 1f, recovery: foe.Recovery);
+        Scale = foe.IsBoss ? new Vector2(2f, 2f) : new Vector2(1.4f, 1.4f);
+        _vitals.MaxHealth = foe.Health;
+        _vitals.Radius = foe.IsBoss ? 44f : 31f;
+        _vitals.ResetActor();
+        Dress(foe.IsBoss ? 0.62f : 0.72f);
         ResetBrain();
     }
 
@@ -201,9 +220,9 @@ public partial class Brute : Node2D
         {
             // The spot is fixed when the warning appears, so moving away works.
             SlamCenter = target!.GlobalPosition;
-            if (_boss is not null)
+            _strike = _boss?.Next();
+            if (_strike is not null)
             {
-                _strike = _boss.Next();
                 _brain.SetWindup(_strike.Windup);
                 SlamRadius = _strike.Radius;
                 if (_strike.Attack == BossAttack.Ring)
@@ -229,6 +248,7 @@ public partial class Brute : Node2D
                     continue;
 
                 var result = hero.Hit((_strike?.Damage ?? (Lesser ? ShardlingDamage : Slam.Damage)) * _power);
+                CombatRules.Slow(hero.Actor, _strike?.Slow ?? 0f, _strike?.SlowSeconds ?? 0f);
                 GD.Print($"slam hit {hero.ActorId} for {result.Damage}, killed: {result.Killed}");
             }
         }
@@ -295,8 +315,10 @@ public partial class Brute : Node2D
     private void DrawTelegraph()
     {
         var fill = _brain.WindupProgress;
-        var danger = new Color(0.95f, 0.3f, 0.2f, StrongWarnings ? 0.45f : 0.25f);
-        var edge = StrongWarnings ? Colors.White : new Color(1f, 0.4f, 0.3f);
+        // A strike that holds is violet, and its words differ too.
+        var holds = _strike is { Slow: > 0f };
+        var danger = holds ? new Color(0.5f, 0.35f, 1f, StrongWarnings ? 0.5f : 0.35f) : new Color(0.95f, 0.3f, 0.2f, StrongWarnings ? 0.45f : 0.25f);
+        var edge = StrongWarnings ? Colors.White : holds ? new Color(0.75f, 0.65f, 1f) : new Color(1f, 0.4f, 0.3f);
         var width = StrongWarnings ? 7f : 3f;
 
         if (Inverted)
@@ -316,7 +338,7 @@ public partial class Brute : Node2D
         else
         {
             _telegraph.DrawCircle(Vector2.Zero, SlamRadius, danger);
-            _telegraph.DrawCircle(Vector2.Zero, SlamRadius * fill, new Color(0.95f, 0.3f, 0.2f, 0.4f));
+            _telegraph.DrawCircle(Vector2.Zero, SlamRadius * fill, new Color(danger, 0.4f));
             // A dark line under the rim keeps it clear of the textured floor.
             _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, new Color(0.2f, 0.03f, 0.05f, 0.8f), width + 4f, true);
             _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, edge, width, true);
@@ -326,15 +348,17 @@ public partial class Brute : Node2D
     /// <summary>The same rim, faintly, and the words, drawn over the tall figures so they are never hidden.</summary>
     private void DrawWarningTop()
     {
-        var rim = Inverted ? new Color(0.4f, 1f, 0.5f, 0.55f) : StrongWarnings ? Colors.White : new Color(1f, 0.4f, 0.3f, 0.55f);
+        var rim = Inverted ? new Color(0.4f, 1f, 0.5f, 0.55f) : StrongWarnings ? Colors.White
+            : _strike is { Slow: > 0f } ? new Color(0.75f, 0.65f, 1f, 0.55f) : new Color(1f, 0.4f, 0.3f, 0.55f);
         _warningTop.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, rim, StrongWarnings ? 7f : 3f, true);
 
-        // Words as well as colour, so the two kinds of warning never rely on hue.
-        if (_boss is not null || StrongWarnings)
+        var words = Inverted ? "SAFE HERE" : _strike is { Slow: > 0f } ? "HOLDS YOU" : "MOVE OUT";
+        // Words as well as colour, so the kinds of warning never rely on hue.
+        if (_strike is not null || StrongWarnings)
         {
-            _warningTop.DrawStringOutline(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
+            _warningTop.DrawStringOutline(ThemeDB.FallbackFont, new Vector2(-60, 6), words,
                 HorizontalAlignment.Center, 120, 20, 8, new Color(0.08f, 0.05f, 0.1f));
-            _warningTop.DrawString(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
+            _warningTop.DrawString(ThemeDB.FallbackFont, new Vector2(-60, 6), words,
                 HorizontalAlignment.Center, 120, 20, Colors.White);
         }
     }
