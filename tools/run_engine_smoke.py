@@ -2,6 +2,7 @@
 """Build the game and run the engine smoke tests at several render and physics rates. Stdlib only.
 
 Set GODOT to the Godot 4.8 .NET executable. A display is required (use xvfb-run on headless Linux).
+Set SMOKE_NO_DRAW=1 on a machine without a graphics card to skip drawing, which is many times faster.
 Exits nonzero if the build, the import or any run fails, hangs, prints an engine error or does not report
 exactly the expected checks. The full output of every step is kept in build/engine-smoke/.
 """
@@ -84,6 +85,8 @@ def main() -> int:
             label = f"{suite}: render {fps} fps, physics {ticks} Hz"
             command = [godot, "--path", "game", "--rendering-driver", "opengl3", "--audio-driver", "Dummy",
                        "--fixed-fps", str(fps), "--script", str(script), "--", str(ticks)]
+            if os.environ.get("SMOKE_NO_DRAW"):
+                command.append("nodraw")
             code, output = run(f"{suite}-{fps}-{ticks}", command, timeout=300)
             problems = evaluate(code, output, expected)
             if problems:
