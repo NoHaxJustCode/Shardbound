@@ -1,5 +1,7 @@
 #include "ShardboundTown.h"
 
+#include "ShardboundGuardian.h"
+
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/PointLight.h"
@@ -47,6 +49,21 @@ void AShardboundTown::BeginPlay()
 		}
 	}
 
+	// Wooded hills all round, and houses past the ends of the streets, so that there is a horizon.
+	Place(TEXT("SM_Backdrop_Hills"), FVector(200.0, 0.0, 28.0));
+	// Rows of houses close the edges of the square. The list is the art's own (tools/art3d/styles/preview.py).
+	const TCHAR* const Far[] = { TEXT("SM_Backdrop_House_A"), TEXT("SM_Backdrop_House_B") };
+	for (int32 I = 0; I < 6; ++I)
+	{
+		Place(Far[I % 2], FVector(2700.0 + 150.0 * (I % 3), -1650.0 + 640.0 * I, 0.0), 90.f);
+		for (int32 Side = 0; Side < 2; ++Side)
+		{
+			const double Y = (Side == 0 ? -1.0 : 1.0) * (2150.0 + 120.0 * ((I + Side) % 2));
+			Place(Far[(I + Side) % 2], FVector(-1500.0 + 700.0 * I, Y, 0.0), 0.f);
+		}
+		Place(Far[I % 2], FVector(-2300.0, -1600.0 + 650.0 * I, 0.0), 90.f);
+	}
+
 	for (const TCHAR* Part : { TEXT("SM_House_Shell"), TEXT("SM_House_Interior"), TEXT("SM_House_Roof") })
 	{
 		Place(Part, HouseAt, 90.f);
@@ -59,6 +76,11 @@ void AShardboundTown::BeginPlay()
 	Place(TEXT("SM_Goat"), FVector(900.0, 200.0, 0.0), 200.f);
 	Place(TEXT("SM_Lamp"), FVector(750.0, -550.0, 0.0), 180.f);
 	Lamp(FVector(705.0, -550.0, 235.0), 800.f);
+
+	if (AShardboundGuardian::IsAvailable())
+	{
+		GetWorld()->SpawnActor<AShardboundGuardian>(FVector(1650.0, 500.0, 0.0) + FVector(0.0, 0.0, 180.0), FRotator(0.f, 180.f, 0.f));
+	}
 
 	// Light by the hearth, so that the ground floor can be seen.
 	Lamp(HouseAt + FVector(0.0, 0.0, 220.0), 500.f);
@@ -75,6 +97,12 @@ void AShardboundTown::Place(const TCHAR* Name, const FVector& At, float Yaw)
 	AStaticMeshActor* Actor = GetWorld()->SpawnActor<AStaticMeshActor>(At, FRotator(0.f, Yaw, 0.f));
 	Actor->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
 	Actor->GetStaticMeshComponent()->SetStaticMesh(Mesh);
+
+	// The hills surround the town, so any collision on them would trap the hero. The floor carries the hero.
+	if (FCString::Strcmp(Name, TEXT("SM_Backdrop_Hills")) == 0)
+	{
+		Actor->SetActorEnableCollision(false);
+	}
 }
 
 void AShardboundTown::Lamp(const FVector& At, float Lumens)

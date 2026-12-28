@@ -2,7 +2,7 @@
 
 > **Picking this project up? Read [docs/HANDOFF.md](docs/HANDOFF.md) first.**
 
-Working title for an original, single-player, 3D action RPG for Windows, seen from an angled camera.
+Working title for an original, single-player, third-person 3D action RPG for Windows.
 
 Five factions remember five incompatible versions of a catastrophic event. Choose one of eight established protagonists, investigate the Sundering, and journey alone or with one other character. Your partner can become a friend, lover, rival, or enemy. Combat combines skillshots, character-specific resources, build-defining enchantments, and cross-character Resonance. Contested Warfronts connect exploration, dynamic faction events, and high-risk loot.
 

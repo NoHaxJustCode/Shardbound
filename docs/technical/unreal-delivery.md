@@ -7,6 +7,13 @@ Last updated: 2026-12-28. PROPOSED: not yet tried in the engine.
 - **Everyone else** delivers source files into `art-source/`, plus a short note in the same folder on what each is, how it was made and its license. The editor machine imports them.
 - C++ and config in `unreal/Source` and `unreal/Config` are text and go through normal branches. Say so if it was not compiled.
 
+## Seen from eye level
+The camera is third-person, close behind the hero (D044). Art is seen up close and from the side, not only from above:
+- Finish every visible face: undersides of eaves and beams, ceilings, the backs of props.
+- Characters are mostly seen from behind, so the back, hair and weapon carry the look. Faces need detail for cutscenes.
+- Doors at least 1.2 m wide and 2.4 m high, ceilings at least 3 m, so the camera fits indoors.
+- The world needs a horizon: something to see beyond the playable edge.
+
 ## Folders
 ```
 art-source/characters/<name>/   model, textures, animations, note

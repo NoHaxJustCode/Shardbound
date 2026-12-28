@@ -20,10 +20,12 @@ public:
 
 private:
 	int32 Step = 0;
+	int32 Tries = 0;
 	float Wait = 8.f;
 	int32 Failures = 0;
 	FVector Start = FVector::ZeroVector;
 
 	void Send(const FKey& Key, bool bDown);
+	void Look(const FKey& Axis, float Delta);
 	void Check(const TCHAR* Name, bool bPassed);
 };

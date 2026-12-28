@@ -1,7 +1,7 @@
 # Agent development instructions
 
 ## Product boundaries
-- Original, single-player 3D action RPG with an angled camera for Windows; do not copy existing games' assets, story, characters, maps, interfaces, or music.
+- Original, single-player third-person 3D action RPG for Windows; do not copy existing games' assets, story, characters, maps, interfaces, or music.
 - Exactly eight selectable established protagonists. After selection, the other seven are people in the world; at most one may be an active partner (party maximum two). No hidden ninth recruitable character, inactive reserve roster, or three-person party.
 - Solo travel is valid and significantly harder. All partner AI abilities are automatic. The player may switch active control with a short cooldown while the partner exists. Character choice remains the protagonist identity.
 - All seven other characters can be romantic candidates. Reunions can occur conditionally; former/unselected partners continue independent stories and can become allies, rivals or enemies.

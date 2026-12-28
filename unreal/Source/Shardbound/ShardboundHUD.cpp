@@ -1,0 +1,63 @@
+#include "ShardboundHUD.h"
+
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "EngineUtils.h"
+#include "ShardboundCharacter.h"
+#include "ShardboundGuardian.h"
+
+void AShardboundHUD::DrawHUD()
+{
+	Super::DrawHUD();
+
+	if (!Canvas)
+	{
+		return;
+	}
+	const float X = Canvas->ClipX * 0.5f;
+	const float Y = Canvas->ClipY * 0.5f;
+	for (const FVector2D& Way : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
+	{
+		DrawLine(X + Way.X * 5.f, Y + Way.Y * 5.f, X + Way.X * 13.f, Y + Way.Y * 13.f, FLinearColor::White, 2.f);
+	}
+
+	const AShardboundCharacter* Hero = Cast<AShardboundCharacter>(GetOwningPawn());
+	if (!Hero)
+	{
+		return;
+	}
+	const auto Bar = [this, X](float Top, float Width, float Fraction, const FLinearColor& Colour, const TCHAR* Name)
+	{
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.6f), X - Width * 0.5f - 2.f, Top - 2.f, Width + 4.f, 18.f);
+		DrawRect(Colour, X - Width * 0.5f, Top, Width * Fraction, 14.f);
+		DrawText(Name, FLinearColor::White, X - Width * 0.5f, Top - 22.f, GEngine->GetMediumFont());
+	};
+	const auto Say = [this, X](const TCHAR* Words, float Top, const FLinearColor& Colour)
+	{
+		float Width = 0.f;
+		float Height = 0.f;
+		GetTextSize(Words, Width, Height, GEngine->GetLargeFont(), 2.f);
+		DrawText(Words, Colour, X - Width * 0.5f, Top, GEngine->GetLargeFont(), 2.f);
+	};
+
+	Bar(Canvas->ClipY - 48.f, 320.f, Hero->GetHealth() / AShardboundCharacter::MaxHealth, FLinearColor(0.1f, 0.75f, 0.65f), TEXT("Mira"));
+	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
+	{
+		if (It->IsEngaged())
+		{
+			Bar(46.f, 520.f, It->GetHealth() / AShardboundGuardian::MaxHealth, FLinearColor(0.85f, 0.25f, 0.1f), TEXT("Stone guardian"));
+		}
+		if (It->IsMarked(Hero->GetActorLocation()))
+		{
+			Say(TEXT("MOVE OUT"), Canvas->ClipY * 0.68f, FLinearColor(1.f, 0.35f, 0.1f));
+		}
+		if (It->IsFallen())
+		{
+			Say(TEXT("THE GUARDIAN FALLS"), Canvas->ClipY * 0.25f, FLinearColor(1.f, 0.85f, 0.4f));
+		}
+	}
+	if (!Hero->IsAlive())
+	{
+		Say(TEXT("YOU FALL"), Canvas->ClipY * 0.35f, FLinearColor(1.f, 0.25f, 0.2f));
+	}
+}

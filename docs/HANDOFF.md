@@ -4,13 +4,14 @@ Snapshot: 2026-12-28, 18:10 UTC. This page wins over older documents where they 
 
 ## The short version
 
-The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` and **builds and runs on Unreal 5.9** as a placeholder test yard; no person has played it yet. The next goal is one great first 15 minutes.
+The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` and **builds and runs on Unreal 5.9**: third-person Lancer in a town corner with one guardian fight; the owner has tried an early build but not the fight. The next goal is one great first 15 minutes.
 
 ## Decisions (details in the [decision register](production/decisions.md))
 
 CONFIRMED:
 - 3D, in Unreal Engine (D037, [ADR 0003](adr/0003-unreal-and-3d.md)).
 - WASD moves, mouse points and interacts, abilities on remappable keys (D036).
+- Third-person camera close behind the hero, like Fortnite (D044).
 - About 10 hours long. Only gear farming may be grindy. Gear changes how you look (D038).
 - Fuller map, enterable houses, voiced cutscenes, new animations, real effects (D039).
 - Merge tested, reviewed work without asking. Ask before spending money or signing up to anything (D042).
@@ -35,7 +36,7 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 
 ## Art and tools
 
-- Target: painted anime, clean outlines, angled three-quarter view, large detailed Lancer (teal, spear) and Blade (orange, sword), stone golem boss, mossy ruins, banners, teal crystals. Original designs only. The owner's reference picture is not in the repository; ask them for it.
+- Target: painted anime, clean outlines, third-person view (D044, replaces the angled view), large detailed Lancer (teal, spear) and Blade (orange, sword), stone golem boss, mossy ruins, banners, teal crystals. Original designs only. The owner's reference picture is not in the repository; ask them for it.
 - Blender only; no AI image generator (D040).
 - Meshy: dropped (free plan could not connect and requires credit).
 - Tripo 3D: offered by the owner for base models. Not connected. Free output must not ship; paid plans need the owner's yes. Check licence terms first.
@@ -52,11 +53,11 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 | 3D effects | [design/effects-3d.md](design/effects-3d.md), `art-source/vfx/` | Designed, source art made, nothing built in Unreal |
 | Sound and music | `game/assets/audio/`, `tools/audio/` | In the Godot game. Claude cannot hear; levels only measured |
 | Interface | `game/scripts/ui/`, `game/shaders/glass.gdshader` | Approved look, to be rebuilt in Unreal |
-| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (19:41 UTC). Placeholder shapes only; not yet played by the owner |
+| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (2026-12-28), including the guardian fight. The town is in the approved drawn style; the Lancer still needs restyling |
 
 ## Unfinished team work
 
-Character art: the Lancer (Mira) is fixed, rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. **Not yet imported into Unreal**, and the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Next is Cael.
+Character art: the Lancer (Mira) is fixed, rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. Imported into Unreal; the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Next is Cael.
 
 World art: draft 3D models, a town-corner render and their source are in [art3d](../art3d/README.md) and `tools/art3d/world/`. It is on `main` (PR 43). Nothing is import-tested in Unreal.
 
@@ -81,9 +82,9 @@ A macOS export preset exists (`game/export_presets.cfg`); the owner also plays o
 ## Next steps, in order
 
 1. The owner plays the test yard (`unreal/Play.cmd`) and says how movement and the camera feel.
-2. Import the town pieces and the new Lancer into Unreal and check scale and collision.
+2. Restyle the Lancer to match the drawn town, and tune the lighting with the owner.
 3. Settle large-file storage before the first binary asset, then finish the 3D hero and one real fight.
-4. Import the effect art; build Mira's lance and the guardian's slam; show the owner a clip.
+4. Import the effect art; give Mira's lance and the guardian's slam real effects; show the owner a clip.
 5. Show one still of a character and of the town for approval before making more.
 6. Build the first 15 minutes, with a voiced cutscene, then have the owner play it.
 

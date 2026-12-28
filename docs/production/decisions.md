@@ -47,6 +47,7 @@ Last updated: 2026-12-28. Labels: CONFIRMED = directly selected by game owner; P
 | D041 | CONFIRMED | (2026-12-28, owner) Interface look is "iOS Liquid Glass" style; the approved screens are the Godot ones. Sound effects use the "Heavy" style: deep, weighty hits. |
 | D042 | CONFIRMED | (2026-12-28, owner) Free rein to merge tested, reviewed work. Spending money and signing up to services still need the owner's yes. |
 | D043 | PROPOSED | Priority is one great first 15 minutes; side stories and further chapters are paused. New opening in docs/story/first-15-minutes.md (the person lost, Wren, is not approved). |
+| D044 | CONFIRMED | (2026-12-28, owner) Third-person view, like Fortnite: the camera sits close behind the hero. Replaces the angled view from above (the camera in D001, D040 and earlier art notes). Built as: over the right shoulder, mouse turns the view, centre crosshair aims, WASD relative to the camera, camera pulls in at walls. Those details are PROPOSED. |
 
 ## Change process
 Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.

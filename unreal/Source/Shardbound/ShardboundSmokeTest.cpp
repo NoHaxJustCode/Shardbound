@@ -1,5 +1,11 @@
 #include "ShardboundSmokeTest.h"
 
+#include "Animation/AnimSequence.h"
+#include "Animation/SkeletalMeshActor.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "EngineUtils.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
@@ -7,6 +13,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "ShardboundCharacter.h"
+#include "ShardboundGuardian.h"
 #include "ShardboundKeyBindings.h"
 #include "ShardboundTown.h"
 #include "UnrealClient.h"
@@ -24,6 +31,15 @@ void AShardboundSmokeTest::Send(const FKey& Key, bool bDown)
 	const FInputKeyEventArgs Args(
 		GetWorld()->GetGameViewport()->Viewport, IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), Key,
 		bDown ? IE_Pressed : IE_Released, FPlatformTime::Cycles64());
+	Player->InputKey(Args);
+}
+
+void AShardboundSmokeTest::Look(const FKey& Axis, float Delta)
+{
+	APlayerController* Player = UGameplayStatics::GetPlayerController(this, 0);
+	const FInputKeyEventArgs Args(
+		GetWorld()->GetGameViewport()->Viewport, IPlatformInputDeviceMapper::Get().GetDefaultInputDevice(), Axis,
+		Delta, GetWorld()->GetDeltaSeconds(), 1, FPlatformTime::Cycles64());
 	Player->InputKey(Args);
 }
 
@@ -76,20 +92,22 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 	}
 	else if (Step == 8)
 	{
-		int32 Width = 0, Height = 0;
-		Player->GetViewportSize(Width, Height);
-		Player->SetMouseLocation(Width * 3 / 4, Height / 2);
+		Look(EKeys::MouseY, 60.f);
+		Look(EKeys::MouseX, 90.f / 0.175f);
 	}
 	else if (Step == 9)
 	{
-		Check(TEXT("hero faces the mouse"), Hero->GetActorForwardVector().Y > 0.8);
+		const FRotator View = Player->GetControlRotation();
+		Check(TEXT("moving the mouse turns the view"), View.Yaw > 70.0 && View.Yaw < 110.0);
+		Check(TEXT("moving the mouse up looks up"), FRotator::NormalizeAxis(View.Pitch) > -5.0);
+		Check(TEXT("hero faces the way the camera looks"), Hero->GetActorForwardVector().Y > 0.8);
 		Start = At;
 		Send(Keys->KeyFor(TEXT("Dodge")), true);
 	}
 	else if (Step == 10)
 	{
 		Send(Keys->KeyFor(TEXT("Dodge")), false);
-		Check(TEXT("dodge moves toward the aim"), At.Y - Start.Y > 200.0 && !Hero->IsDodgeReady());
+		Check(TEXT("dodge goes forward"), At.Y - Start.Y > 200.0 && !Hero->IsDodgeReady());
 		for (int32 Slot = 1; Slot <= 4; ++Slot)
 		{
 			Send(Keys->KeyFor(*FString::Printf(TEXT("Ability%d"), Slot)), true);
@@ -108,16 +126,17 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		FScreenshotRequest::RequestScreenshot(TEXT("smoke"), false, false);
 		Wait = 2.f;
 	}
-	else if (Step >= 12 && Step <= 16 && AShardboundTown::IsAvailable())
+	else if (Step >= 12 && Step <= 18 && AShardboundTown::IsAvailable())
 	{
 		// Walk at the house twice: through the door, then into the wall beside it.
 		const FVector Door = AShardboundTown::HouseAt + FVector(-750.0, 0.0, At.Z);
 		const FKey Forward = Keys->KeyFor(TEXT("MoveForward"));
 		if (Step == 12 || Step == 14)
 		{
+			Player->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
 			Hero->SetActorLocation(Door + FVector(0.0, Step == 14 ? 250.0 : 0.0, 0.0));
 			Send(Forward, true);
-			Wait = 1.2f;
+			Wait = 1.5f;
 		}
 		else if (Step == 13)
 		{
@@ -130,13 +149,180 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		{
 			Send(Forward, false);
 			Check(TEXT("the house wall blocks"), At.X < AShardboundTown::HouseAt.X - 480.0);
-			Hero->SetActorLocation(FVector(100.0, -200.0, At.Z));
+			Player->SetControlRotation(FRotator(0.f, -20.f, 0.f));
+			Hero->SetActorLocation(FVector(0.0, -300.0, At.Z));
+			Wait = 2.f;
+		}
+		else if (Step == 16)
+		{
+			FScreenshotRequest::RequestScreenshot(TEXT("town"), false, false);
+			Wait = 2.f;
+		}
+		else if (Step == 17)
+		{
+			Player->SetControlRotation(FRotator(0.f, 160.f, 0.f));
 			Wait = 2.f;
 		}
 		else
 		{
-			FScreenshotRequest::RequestScreenshot(TEXT("town"), false, false);
+			FScreenshotRequest::RequestScreenshot(TEXT("behind"), false, false);
 			Wait = 2.f;
+		}
+	}
+	else if (Step >= 19 && Step <= 27 && Hero->Playing())
+	{
+		// Mira: standing, running and thrusting, seen from the player's camera and then from in front.
+		const FKey Forward = Keys->KeyFor(TEXT("MoveForward"));
+		const FString Now = Hero->Playing()->GetName();
+		if (Step == 19)
+		{
+			Player->SetControlRotation(FRotator(-8.f, 14.f, 0.f));
+			Hero->SetActorLocation(FVector(600.0, 250.0, At.Z));
+			Wait = 2.f;
+		}
+		else if (Step == 20)
+		{
+			Check(TEXT("stands idle"), Now == TEXT("A_Mira_Idle"));
+			FScreenshotRequest::RequestScreenshot(TEXT("mira"), false, false);
+			Send(Forward, true);
+			Wait = 0.4f;
+		}
+		else if (Step == 21)
+		{
+			Check(TEXT("runs when moving"), Now == TEXT("A_Mira_Run"));
+			FScreenshotRequest::RequestScreenshot(TEXT("run"), false, false);
+			Send(Forward, false);
+			Wait = 1.f;
+		}
+		else if (Step == 22)
+		{
+			Send(Keys->KeyFor(TEXT("Attack")), true);
+			Wait = 0.45f;
+		}
+		else if (Step == 23)
+		{
+			Send(Keys->KeyFor(TEXT("Attack")), false);
+			Check(TEXT("thrusts on attack"), Now == TEXT("A_Mira_Lance_Attack"));
+			FScreenshotRequest::RequestScreenshot(TEXT("attack"), false, false);
+			Wait = 1.5f;
+		}
+		else if (Step == 24)
+		{
+			const FVector From = At + Hero->GetActorForwardVector() * 260.0 + Hero->GetActorRightVector() * 90.0 + FVector(0.0, 0.0, 40.0);
+			ACameraActor* Front = GetWorld()->SpawnActor<ACameraActor>(From, (At - From).Rotation());
+			Front->GetCameraComponent()->SetConstraintAspectRatio(false);
+			Player->SetViewTarget(Front);
+			Wait = 2.f;
+		}
+		else if (Step == 25)
+		{
+			FScreenshotRequest::RequestScreenshot(TEXT("front"), false, false);
+			Wait = 2.f;
+		}
+		else if (Step == 26)
+		{
+			Player->SetViewTarget(Hero);
+			Player->SetControlRotation(FRotator(0.f, 0.f, 0.f));
+			Hero->SetActorLocation(FVector(700.0, 420.0, At.Z));
+			Wait = 2.f;
+		}
+		else
+		{
+			FScreenshotRequest::RequestScreenshot(TEXT("guardian"), false, false);
+			Wait = 2.f;
+		}
+	}
+	else if (Step >= 28 && Step <= 39 && TActorIterator<AShardboundGuardian>(GetWorld()))
+	{
+		AShardboundGuardian* Stone = *TActorIterator<AShardboundGuardian>(GetWorld());
+		const auto Face = [Player, Hero, Stone]()
+		{
+			Hero->SetActorLocation(Stone->GetActorLocation() - FVector(300.0, 0.0, Stone->GetActorLocation().Z - Hero->GetActorLocation().Z));
+			Player->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
+		};
+		// Steps that wait for the guardian try again until it gets there, but not forever.
+		const bool bWaiting = (Step == 29 && !Stone->IsWindingUp()) || (Step == 31 && !Stone->IsWindingUp())
+			|| (Step == 37 && Hero->IsAlive());
+		if (bWaiting && ++Tries < 60)
+		{
+			Wait = 0.1f;
+			return;
+		}
+		if (bWaiting)
+		{
+			Check(TEXT("the guardian attacks in time"), false);
+		}
+		Tries = 0;
+		if (Step == 28)
+		{
+			Player->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
+			Start = Stone->GetActorLocation();
+			Hero->SetActorLocation(FVector(Start.X - 700.0, Start.Y, At.Z));
+			Wait = 0.6f;
+		}
+		else if (Step == 29)
+		{
+			Check(TEXT("the guardian notices and walks up"), Stone->IsEngaged() && Stone->GetActorLocation().X < Start.X - 100.0);
+			Check(TEXT("the slam marks where the hero stands"), Stone->IsMarked(At));
+			FScreenshotRequest::RequestScreenshot(TEXT("warning"), true, false);
+			Wait = 1.4f;
+		}
+		else if (Step == 30)
+		{
+			Check(TEXT("standing in the mark hurts"), Hero->GetHealth() < AShardboundCharacter::MaxHealth);
+		}
+		else if (Step == 31)
+		{
+			Hero->SetHealth(AShardboundCharacter::MaxHealth);
+			Send(Keys->KeyFor(TEXT("MoveBack")), true);
+			Wait = 0.1f;
+		}
+		else if (Step == 32)
+		{
+			Send(Keys->KeyFor(TEXT("Dodge")), true);
+			Wait = 0.5f;
+		}
+		else if (Step == 33)
+		{
+			Send(Keys->KeyFor(TEXT("Dodge")), false);
+			Send(Keys->KeyFor(TEXT("MoveBack")), false);
+			Wait = 0.8f;
+		}
+		else if (Step == 34)
+		{
+			Check(TEXT("dodging out of the mark avoids the slam"), Hero->GetHealth() >= AShardboundCharacter::MaxHealth);
+			Face();
+			Start.X = Stone->GetHealth();
+			Send(Keys->KeyFor(TEXT("Attack")), true);
+			Wait = 0.55f;
+		}
+		else if (Step == 35)
+		{
+			Send(Keys->KeyFor(TEXT("Attack")), false);
+			Check(TEXT("the thrust hurts the guardian"), Stone->GetHealth() < Start.X);
+			FScreenshotRequest::RequestScreenshot(TEXT("fight"), true, false);
+			Stone->Hurt(Stone->GetHealth());
+			Wait = 1.f;
+		}
+		else if (Step == 36)
+		{
+			Check(TEXT("the guardian can be beaten"), Stone->IsFallen());
+			FScreenshotRequest::RequestScreenshot(TEXT("won"), true, false);
+			Stone->Restore();
+			Face();
+			Hero->SetHealth(1.f);
+			Wait = 1.f;
+		}
+		else if (Step == 37)
+		{
+			Check(TEXT("the hero can lose"), !Hero->IsAlive());
+			FScreenshotRequest::RequestScreenshot(TEXT("lost"), true, false);
+			Wait = 5.f;
+		}
+		else if (Step == 38)
+		{
+			Check(TEXT("both start again after a loss"), Hero->GetHealth() >= AShardboundCharacter::MaxHealth
+				&& FVector::Dist2D(At, FVector::ZeroVector) < 50.0 && Stone->GetHealth() >= AShardboundGuardian::MaxHealth && !Stone->IsEngaged());
 		}
 	}
 	else

@@ -2,7 +2,9 @@
 
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "ShardboundCharacter.h"
@@ -10,18 +12,38 @@
 
 AShardboundPlayerController::AShardboundPlayerController()
 {
-	bShowMouseCursor = true;
-	DefaultMouseCursor = EMouseCursor::Crosshairs;
+	bShowMouseCursor = false;
 }
 
 void AShardboundPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
 
-	FInputModeGameAndUI Mode;
-	Mode.SetHideCursorDuringCapture(false);
-	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
-	SetInputMode(Mode);
+	CaptureMouse(true);
+	if (PlayerCameraManager)
+	{
+		PlayerCameraManager->ViewPitchMin = -60.f;
+		PlayerCameraManager->ViewPitchMax = 40.f;
+	}
+	SetControlRotation(FRotator(-10.f, 0.f, 0.f));
+}
+
+void AShardboundPlayerController::CaptureMouse(bool bCapture)
+{
+	bMouseCaptured = bCapture;
+	bShowMouseCursor = !bCapture;
+	if (bCapture)
+	{
+		FInputModeGameOnly Mode;
+		Mode.SetConsumeCaptureMouseDown(false);
+		SetInputMode(Mode);
+	}
+	else
+	{
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		SetInputMode(Mode);
+	}
 }
 
 void AShardboundPlayerController::SetupInputComponent()
@@ -34,10 +56,15 @@ void AShardboundPlayerController::SetupInputComponent()
 		Action->ValueType = EInputActionValueType::Boolean;
 		Actions.Add(Binding.Action, Action);
 	}
+	// Looking is the mouse itself, so it is not one of the rebindable keys.
+	LookAction = NewObject<UInputAction>(this, TEXT("Look"));
+	LookAction->ValueType = EInputActionValueType::Axis2D;
+
 	Mapping = NewObject<UInputMappingContext>(this, TEXT("ShardboundMapping"));
 	BuildMapping();
 
 	UEnhancedInputComponent* Input = CastChecked<UEnhancedInputComponent>(InputComponent);
+	Input->BindAction(LookAction, ETriggerEvent::Triggered, this, &AShardboundPlayerController::Look);
 	const TPair<FName, FVector2D> Moves[] = {
 		{ TEXT("MoveForward"), FVector2D(1.0, 0.0) },
 		{ TEXT("MoveBack"), FVector2D(-1.0, 0.0) },
@@ -66,6 +93,8 @@ void AShardboundPlayerController::BuildMapping()
 		Mapping->MapKey(Entry.Value, Bindings->KeyFor(Entry.Key));
 	}
 
+	Mapping->MapKey(LookAction, EKeys::Mouse2D);
+
 	if (const ULocalPlayer* Local = GetLocalPlayer())
 	{
 		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = Local->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>())
@@ -92,16 +121,35 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 
-	// The hero faces the point on the ground under the cursor, at the hero's own height.
-	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	FVector Origin, Direction;
-	if (Hero && DeprojectMousePositionToWorld(Origin, Direction) && !FMath::IsNearlyZero(Direction.Z))
+	// Escape frees the mouse, for example to close the window, and takes it back.
+	if (WasInputKeyJustPressed(EKeys::Escape))
 	{
-		const double Distance = (Hero->GetActorLocation().Z - Origin.Z) / Direction.Z;
-		if (Distance > 0.0)
-		{
-			Hero->AimAt(Origin + Direction * Distance);
-		}
+		CaptureMouse(!bMouseCaptured);
+	}
+
+	// The hero aims at whatever is under the crosshair.
+	if (AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>())
+	{
+		FVector Eye;
+		FRotator Look;
+		GetPlayerViewPoint(Eye, Look);
+		// Start level with the hero, so that nothing behind them is picked up.
+		const FVector Way = Look.Vector();
+		const FVector From = Eye + Way * FMath::Max(0.0, FVector::DotProduct(Hero->GetActorLocation() - Eye, Way));
+		const FVector To = From + Way * 5000.0;
+		FHitResult Hit;
+		const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, From, To, ECC_Visibility, FCollisionQueryParams(NAME_None, false, Hero));
+		Hero->AimAt(bHit ? Hit.ImpactPoint : To);
+	}
+}
+
+void AShardboundPlayerController::Look(const FInputActionValue& Value)
+{
+	if (bMouseCaptured)
+	{
+		const FVector2D Travel = Value.Get<FVector2D>();
+		AddYawInput(Travel.X);
+		AddPitchInput(-Travel.Y);
 	}
 }
 

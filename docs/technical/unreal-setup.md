@@ -12,17 +12,23 @@ Verified 2026-12-28 on Windows with Unreal 5.9.0, Visual Studio 2022 17.14 (MSVC
 ## Play
 Double-click `unreal/Play.cmd`: it builds if needed and opens the game. Close the window to quit. Or open `unreal/Shardbound.uproject` in the editor and press Play.
 
-WASD moves, the mouse aims, left click attacks (a short line), Q E R F use abilities (a coloured sphere), Space dodges. In the console, `Rebind Dodge LeftShift` remaps a key and saves it. All shapes, effects and numbers are placeholders.
+The camera is third-person over the right shoulder. The mouse turns the view and the centre crosshair aims, WASD moves relative to the camera, left click attacks (a thrust), Q throws a lance bolt, E R F are still placeholders (a coloured sphere), Space dodges, Escape frees the mouse. In the console, `Rebind Dodge LeftShift` remaps a key and saves it. All shapes, effects and numbers are placeholders.
 
 ## Town corner
-`art-source/environment/town` is imported by `unreal/Scripts/import_town.py` (Play.cmd runs it when the assets are missing) into `unreal/Content`, which is not committed until Git LFS is decided. To re-import after the source changes, delete `unreal/Content/Shardbound/Environment/Town`. The game places the meshes from `ShardboundTown.cpp`; without them it shows a pillar yard. The house can be walked into, and the camera comes down indoors (still too close near the door). The guardian is not imported yet. Materials are plain: no toon or outline shader.
+`art-source/environment/town` is imported by `unreal/Scripts/import_town.py` (Play.cmd runs it when the assets are missing) into `unreal/Content`, which is not committed until Git LFS is decided. To re-import after the source changes, delete `unreal/Content/Shardbound/Environment/Town`. Play.cmd does not notice that the source changed. The game places the meshes from `ShardboundTown.cpp`; without them it shows a pillar yard. The house can be walked into, and the camera pulls in at walls. The drawn look (approved 2026-12-28) is in: flat textures with roughness 1 and no normal maps (their bumps came out as ink specks), an ink-outline post-process that import_town.py builds from the code in the art README, and a warm sun with cool fill and sky light set in `ShardboundGameMode.cpp`. Two shadowless fill lights keep walls in shade readable, the paving is tinted down, and the same post-process paints flat clouds on the sky. There is no toon shadow step. To re-import after changing the look, delete the Town folder under Content.
+
+## Characters
+`unreal/Scripts/import_characters.py` imports the Lancer (`art-source/characters/mira`, with idle, walk, run, thrust and a spear on `weapon_r`) and the stone guardian (idle, walk, slam; see Guardian fight). Play.cmd runs it when either is missing; to re-import, delete `unreal/Content/Shardbound/Characters`. The Lancer is being restyled separately, and her materials are placeholders. Skeletons, clips, scale and camera are meant to carry over. The guardian was exported in metres and its imported clip loses the root bone scale of 100, so the game scales its actor by 100; export new models in centimetres.
+
+## Guardian fight
+`ShardboundGuardian.cpp`, numbers provisional and taken from the Godot game at 1 unit = 2 cm: it notices Mira at 8.4 m, walks up, and marks a 2.2 m circle where she stands. The circle fills for 1.2 s, then hits for 25. Its health is 300 and hers 100. The thrust does 10 within 3 m ahead, Q does 20 along 9 m every 3 s. It has no path finding, gives up beyond 22 m from its post, and stands up again 15 s after falling. After a loss both restart after 4 s. There is no death animation for either, and no sound, hit pause or camera shake.
 
 ## Self-test
-Run the editor with `<uproject> -game -windowed -SmokeTest -log=smoke.log`. It presses the bound keys, checks movement, mouse facing, dodge and the four abilities, saves a screenshot, and quits. Look for `SMOKE DONE: 0 failures` in `unreal/Saved/Logs/smoke.log`. Leave the mouse alone while it runs. With the town imported it also walks through the house door and into the house wall. It does not check that the attack does anything.
+Run the editor with `<uproject> -game -windowed -SmokeTest -log=smoke.log`. It presses the bound keys and moves the mouse, checks movement, mouse look, dodge and the four abilities, saves a screenshot, and quits. Look for `SMOKE DONE: 0 failures` in `unreal/Saved/Logs/smoke.log`. Leave the mouse alone while it runs. With the town imported it also walks through the house door and into the house wall. It fights the guardian (hit, dodge, win, lose, restart). It also checks that the Lancer idles, runs and thrusts, and saves screenshots of her and the guardian; look at those, because the checks do not see the guardian.
 
 ## Next steps
 1. The owner plays it and says how movement and the camera feel.
-2. Bring in the guardian and the Lancer (see [delivery rules](unreal-delivery.md)); decide on Git LFS with the owner before the first binary asset.
+2. Bring in the restyled Lancer and finish the drawn look (see [delivery rules](unreal-delivery.md)); decide on Git LFS with the owner before the first binary asset.
 3. Try Epic's experimental MCP support (**Unreal MCP** and **Editor Toolset** plugins, localhost only, no authentication). Not tried.
 4. Port the combat rules from `src/Shardbound.Core` with tests.
 5. The owner's requests from playtesting: a much fuller world, enterable houses, voiced cutscenes, new animations, real ability effects, and a story that builds attachment.
