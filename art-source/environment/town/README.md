@@ -24,3 +24,42 @@ CC0 stone scans from [Poly Haven](https://polyhaven.com) (`rock_boulder_dry`, `s
 
 ## Known gaps
 No LODs or roughness maps. No ink-outline or toon shader. The attic has no ceiling collision. The previews in `art3d/previews/*eye.png` are Blender renders, not the engine.
+
+## The drawn look (approved by the owner, 2026-12-28)
+
+The textures are now drawn by code (`tools/art3d/world/drawn.py`) in natural colours, and the pieces carry more
+lived-in detail (`dress.py`). Names, slots, pivots and placement are unchanged. `ClothRed` is now a muted blue,
+because red is kept for danger. Delete `Content/Shardbound/Environment/Town` before the next import.
+
+**Textures alone do not give the look.** The engine also has to add these. None of this has been tried in Unreal.
+
+1. **Ink outlines:** a post-process material, blendable location "before tonemapping", with a Custom node (below).
+   Connect SceneTexture nodes for PostProcessInput0, SceneDepth and WorldNormal to unused inputs so they are bound.
+2. **One hard shadow with a cool tint, warm light:** a sharp directional light with a warm colour and a cool sky light
+   first; a toon step in post-process only if that is too soft. Roughness 1 on the town materials, so nothing shines.
+3. **Sky:** the engine's sky and clouds are enough to start; drawn clouds later.
+
+```hlsl
+// Inputs: UV (ScreenPosition, ViewportUV), Width = line width in pixels (about 1.2). Output: float3.
+float2 px = View.ViewSizeAndInvSize.zw * Width;
+float3 col = SceneTextureLookup(UV, 14, false).rgb;              // PostProcessInput0
+float d = SceneTextureLookup(UV, 1, false).r;                     // SceneDepth, cm
+float3 n = SceneTextureLookup(UV, 8, false).rgb;                  // WorldNormal
+float2 o[4] = { float2(1,0), float2(-1,0), float2(0,1), float2(0,-1) };
+float inv = 0, fold = 0;
+for (int i = 0; i < 4; i++) {
+    float2 q = UV + o[i] * px;
+    inv += 1.0 / SceneTextureLookup(q, 1, false).r;
+    fold = max(fold, length(SceneTextureLookup(q, 8, false).rgb - n));
+}
+float edge = max(step(0.006, abs(inv - 4.0 / d) * 100.0), step(0.5, fold) * step(d, 3000.0));
+edge *= 1.0 - smoothstep(2500.0, 4500.0, d);                      // lines fade far away
+return lerp(col, float3(0.024, 0.016, 0.012), edge * 0.9);
+```
+
+### Far houses (suggested; the game does not place them yet)
+
+Without them the square ends in empty sky. Unreal centimetres, `(x, y, yaw)`, A and B alternating: far end
+`x = 2700..3000, y = -1650 + 640 i, yaw 90`; both sides `x = -1500 + 700 i, y = +/-2150..2270, yaw 0`; near end
+`x = -2300, y = -1600 + 650 i, yaw 90` (i = 0..5). `SM_Backdrop_Hills` at `(200, 0)`. The exact list is in
+`tools/art3d/styles/preview.py`.
