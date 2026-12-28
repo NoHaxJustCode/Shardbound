@@ -29,6 +29,7 @@ SUITES = [
     ("gear_smoke", 22),
     ("world_smoke", 20),
     ("story_smoke", 32),
+    ("tales_smoke", 36),
     ("realm_smoke", 15),
     ("slice_smoke", 18),
     ("hud_smoke", 10),

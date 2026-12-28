@@ -74,7 +74,10 @@ public sealed record Conversation(string Id, IReadOnlyList<Line> Lines)
             grew = false;
             foreach (var line in Lines.Where(l => !exits.Contains(l.Id)))
             {
-                if (line.Choices.Any(c => c.If is null or { Length: 0 } && (c.Next is null || exits.Contains(c.Next))))
+                var leaving = line.Choices.Where(c => c.Next is null || exits.Contains(c.Next)).ToList();
+                // Someone either has a partner or is alone, so a way for each is a way for everyone.
+                bool For(ConditionKind kind) => leaving.Any(c => c.If is { Length: 1 } only && only[0].Kind == kind);
+                if (leaving.Any(c => c.If is null or { Length: 0 }) || (For(ConditionKind.HasPartner) && For(ConditionKind.Solo)))
                     grew = exits.Add(line.Id);
             }
         }

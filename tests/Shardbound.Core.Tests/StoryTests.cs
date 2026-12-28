@@ -346,7 +346,8 @@ public class StoryTests
         steps.Add(Next());
         Assert.Equal(6, steps.Distinct().Count());
         Assert.True(MainRoad.EndingDue(story));
-        story.Flags.Add(MainRoad.EndingSeen);
+        Assert.Equal("One at a Time", MainRoad.EndingWords(story).Title);
+        MainRoad.EndingShown(story);
         Assert.False(MainRoad.EndingDue(story));
     }
 
