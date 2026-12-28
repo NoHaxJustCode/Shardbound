@@ -87,7 +87,7 @@ public partial class GearPanel : CanvasLayer
 
         if (!Visible)
         {
-            if (key.Keycode != Key.I)
+            if (key.Keycode != Key.I || GetTree().Paused)
                 return;
 
             _message = "";
@@ -281,7 +281,7 @@ public partial class GearPanel : CanvasLayer
         foreach (var item in inventory.Items.Skip(first).Take(ItemsShown))
         {
             var owner = inventory.Owner(item.Id) is { } place
-                ? $"  [{_boot.Members.First(k => k.Id == place.Character).Name}]"
+                ? $"  [{_boot.Members.FirstOrDefault(k => k.Id == place.Character)?.Name ?? "former partner"}]"
                 : "";
             var bonus = (item.Def.Health > 0 ? $" +{item.Def.Health:0} health" : "")
                 + (item.Def.Damage > 0 ? $" +{item.Def.Damage:0} damage" : "");

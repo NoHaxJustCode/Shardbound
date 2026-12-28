@@ -104,6 +104,21 @@ public sealed class Inventory
         return GearResult.Ok;
     }
 
+    /// <summary>
+    /// TEMPORARY while D025 is open: a companion who leaves hands their gear back. All of it or nothing, so a
+    /// full bag stops the departure and nothing is ever lost.
+    /// </summary>
+    public bool ReturnAll(StableId character)
+    {
+        var worn = EquippedBy(character).Select(item => item.Id).ToList();
+        if (BagCount + worn.Count > Capacity)
+            return false;
+
+        foreach (var id in worn)
+            _equipped.Remove(id);
+        return true;
+    }
+
     /// <summary>Puts a saved inscription back, within the item's room and without repeats.</summary>
     internal bool Inscribe(int id, StableId enchant)
     {

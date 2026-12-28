@@ -40,7 +40,9 @@ public partial class Boot : Node2D
     public Loadout Loadout { get; private set; } = new();
 
     /// <summary>The prototypes, protagonist first.</summary>
-    public IReadOnlyList<Kit> Members => new[] { _hero, Companion };
+    public IReadOnlyList<Kit> Members => Story.With(Companion.Id).Former is null
+        ? new[] { _hero, Companion }
+        : new[] { _hero };
 
     public bool FightOver => _outcome.Visible;
 
@@ -67,6 +69,7 @@ public partial class Boot : Node2D
         _rolls = new SeededRandom((ulong)seed + 1);
         Loadout = new Loadout();
         _pouch = new Pouch();
+        Story = new Shardbound.Core.Story.StoryState();
         _worldSeed = (ulong)seed;
         _encounter = 0;
     }
@@ -113,9 +116,11 @@ public partial class Boot : Node2D
     {
         _hero = hero;
         _party = new PartyState(hero.Id, Roster);
-        if (withPartner)
+        // Picking a hero never brings back someone who left.
+        if (withPartner && Story.With(Companion.Id).Former is null)
             _party.Recruit(Companion.Id);
         Restart();
+        BuildPads();
     }
 
     private Kit Companion => _hero == Kit.Lancer ? Kit.Blade : Kit.Lancer;
@@ -126,6 +131,13 @@ public partial class Boot : Node2D
         // Re-forming the party restarts and heals, which would undo the risk of an expedition.
         if (_outcome.Visible || _zone == Zone.Wilderness)
             return;
+
+        // Someone who left over the story only comes back through the story.
+        if (!HasPartner && Story.With(Companion.Id).Former is not null)
+        {
+            _notice = "They left. Find them in town.";
+            return;
+        }
 
         if (HasPartner)
             _party.Depart();
@@ -288,6 +300,9 @@ public partial class Boot : Node2D
                 break;
             case Key.F:
                 Interact();
+                break;
+            case Key.T:
+                TalkToPartner();
                 break;
             case Key.Enter or Key.KpEnter when _outcome.Visible:
                 Continue(_player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead));
