@@ -238,6 +238,31 @@ public class StoryTests
         Assert.Null(Say(story, told.Witness, "start", "The page", context));
     }
 
+    [Theory]
+    [InlineData("a", "Hand over", PrototypeStory.CrystalGiven, PrototypeStory.PromiseSylara)]
+    [InlineData("b", "Offer", PrototypeStory.CrystalCopied, PrototypeStory.PromiseAurel)]
+    [InlineData("b", "Refuse", PrototypeStory.CrystalKept, PrototypeStory.PromiseAurel)]
+    public void Every_answer_to_the_envoy_ends_chapter_two_and_is_given_once(string origin, string answer, string flag, string promise)
+    {
+        var story = new StoryState();
+        var told = PrototypeStory.For(origin);
+        var solo = Ctx(partner: false, origin);
+        Assert.Null(Say(story, told.Witness, "start", "Her name", solo));
+        Say(story, told.Satchel, "tonight", "Keep", solo);
+        Assert.NotNull(Say(story, told.Witness, "start", "Her name", solo));
+
+        Say(story, told.Envoy, "start", answer, solo);
+        // Walking off before the crystal has finished does not reopen the question.
+        Assert.All(new[] { "Hand over", "Offer", "Refuse" }, a => Assert.Null(Say(story, told.Envoy, "start", a, solo)));
+        Assert.NotNull(Say(story, told.Envoy, "start", "The crystal", solo));
+        Assert.NotNull(Say(story, told.Envoy, "promise", "", solo));
+
+        Assert.Contains(PrototypeStory.ChapterTwoDone, story.Flags);
+        Assert.Single(story.Flags, f => f is PrototypeStory.CrystalGiven or PrototypeStory.CrystalCopied or PrototypeStory.CrystalKept);
+        Assert.Contains(flag, story.Flags);
+        Assert.True(story.Knowledge.Knows(StoryState.Player, promise));
+    }
+
     [Fact]
     public void Eight_identities_give_56_pairings_and_8_solo_starts()
     {
