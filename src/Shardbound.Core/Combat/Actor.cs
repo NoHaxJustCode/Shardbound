@@ -77,6 +77,8 @@ public sealed class Actor
 
     internal void TakeDamage(float amount) => Health = MathF.Max(0f, Health - amount);
 
+    internal void Restore(float amount) => Health = MathF.Min(MaxHealth, Health + amount);
+
     internal void Advance(float seconds)
     {
         if (IsDead)

@@ -483,8 +483,8 @@
           "scope": "Define immutable registry and reference validation for characters/abilities/items/enchantments/loot; choose Resource/JSON boundaries.",
           "acceptance": "Duplicate/missing IDs and invalid values give actionable validation errors; definitions separate from runtime instances.",
           "verification": "Run fixtures for valid, duplicate, missing ref, illegal ranges/weights; audit one source per ID.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "ContentRegistry with validation tests for duplicate ID, missing reference and bad ranges/weights. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S02 gate is done.",
           "references": [
             "docs/technical/content-contracts.md",
             "docs/technical/architecture.md"
@@ -507,8 +507,8 @@
           "scope": "Add shared journey level, per-character tree allocation/refund policy placeholder and derived stats.",
           "acceptance": "XP earned once, shared level increases at defined threshold; separate allocation preserved; new partner not underleveled; invalid spend rejects.",
           "verification": "Unit tests threshold crossing, max level, overspend and replacement; manual earn XP/allocate/UI update; record provisional curve.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Journey shared XP and per-character points; threshold, cap, overspend and refund tests. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S02 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md",
@@ -532,8 +532,8 @@
           "scope": "Inventory aggregate, unique IDs, allowed slots, capacity, equip stat apply/remove, explicit ownership.",
           "acceptance": "Equip/unequip is atomic; invalid slot/unknown item rejected; existing item remains exactly one owner; no negative capacity.",
           "verification": "Invariant tests equip swap, duplicate instance, invalid slot, capacity, stat recalculation; inspect inventory state before/after.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Inventory with unique instances and five slots; ownership, swap, full-bag tests. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S02 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md",
@@ -556,8 +556,8 @@
           "scope": "Functional inventory list, five slots, item rarity/attributes/capacity, controlled character build selection.",
           "acceptance": "User inspects and equips appropriate items; invalid action feedback and changed stats visible without duplicate owner.",
           "verification": "Manual pickup/equip/unequip/swap between available actors; compare rendered values to domain state; keyboard readability check.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Keyboard gear screen (I); gear_smoke covers equip, stats, mid-fight refusal. Readability not judged by a person. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S02 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md",
@@ -582,8 +582,8 @@
           "scope": "Implement weighted eligibility table, isolated RNG stream, loot display and reward idempotency.",
           "acceptance": "Same seed/state gives same result; invalid weights reject; no duplicate kill reward; item and enchant rarity independent.",
           "verification": "Seeded unit tests and large sample compared with documented expected weights/tolerance; report sample/seeds, no flaky exact count; manual reward pickup.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Seeded rewards paid once per fight; 100000-sample weight test (seed 12345, 1% tolerance). Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S02 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md",
@@ -609,8 +609,8 @@
           "scope": "Implement data-driven capacity, trigger/condition/effect, proc safeguards; five original provisional inscriptions.",
           "acceptance": "Five distinct effects demonstrate reusable primitives, bounded chains, correct stacking and no duplicate proc; data validated.",
           "verification": "Unit tests per effect/negative cases, repeated hit chain cap, equip/unequip cleanup; manual representative effect; balance reviews numbers.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Five inscriptions; unit tests per effect, no chaining, copies do not stack. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S02 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md",
@@ -634,8 +634,8 @@
           "scope": "Prepare D025 decision packet for failure/protection; implement only approved or explicitly labeled temporary fixture rules and visible odds/costs.",
           "acceptance": "Chance and protection clearly shown before commit; success/failure/protected outcomes consume intended resources exactly once; permanent gear retained.",
           "verification": "Inject fixed RNG for pass/fail/protected/boundary and insufficient materials; verify atomic consumption and UI; owner confirms rule before finalization.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "TEMPORARY rules while D025 is open; odds and failure shown before commit. Owner confirmation NOT given. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S02 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md",
@@ -660,8 +660,8 @@
           "scope": "Add one original simple miniboss using current combat primitives; seeded reward, inspect and apply one enhancement.",
           "acceptance": "Defeat yields reward once; player can equip/use effect; XP and progress retained within session; solo/duo complete.",
           "verification": "Run arena encounter with each available role, test kill/reward idempotency, compare performance/reward data; full S01–S03 regression.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "F3 miniboss with rune and ward; gear_smoke covers reward once and XP. Solo and duo balance not measured. Implemented; Linux only. Hands-on play NOT_RUN. Blocked until the S02 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md",

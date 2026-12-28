@@ -1,13 +1,17 @@
 using System.Collections.Generic;
 using Godot;
 using Shardbound.Core;
+using Shardbound.Core.Content;
+using Shardbound.Core.Items;
 using Shardbound.Core.Party;
+using Shardbound.Core.Progression;
 
 namespace Shardbound.Game;
 
 /// <summary>
 /// The arena session: who is in the party, who is controlled, and winning, losing and restarting.
-/// F1 picks which prototype you are, F2 adds or removes the other one as partner, Tab swaps control.
+/// F1 picks which prototype you are, F2 adds or removes the other one as partner, F3 brings in the miniboss,
+/// Tab swaps control and I opens the gear screen.
 /// These keys are placeholders for a proper selection screen.
 /// </summary>
 public partial class Boot : Node2D
@@ -25,6 +29,48 @@ public partial class Boot : Node2D
     private Vector2 _bruteStart;
     private Kit _hero = Kit.Lancer;
     private PartyState _party = new(Kit.Lancer.Id, Roster);
+    private Rewards _rewards = new(Time.GetTicksUsec());
+    private SeededRandom _rolls = new(Time.GetTicksUsec() + 1);
+    private GearPanel _gear = null!;
+    private int _encounter;
+    private bool _miniboss;
+    private string _spoils = "";
+
+    public Loadout Loadout { get; private set; } = new();
+
+    /// <summary>The prototypes, protagonist first.</summary>
+    public IReadOnlyList<Kit> Members => new[] { _hero, Companion };
+
+    public bool FightOver => _outcome.Visible;
+
+    /// <summary>Only between fights: after one ends, or before anyone has been hurt.</summary>
+    public bool CanChangeBuild => FightOver
+        || (Untouched(_player.Vitals) && (!HasPartner || Untouched(_partner.Vitals)) && Untouched(BruteVitals));
+
+    public double Roll() => _rolls.NextDouble();
+
+    private Vitals BruteVitals => _brute.GetNode<Vitals>("Vitals");
+
+    private static bool Untouched(Vitals vitals) => vitals.Actor.Health >= vitals.Actor.MaxHealth;
+
+    // Read by the engine smoke tests.
+    public int Level => Loadout.Journey.Level;
+    public int Xp => Loadout.Journey.Xp;
+    public int ItemCount => Loadout.Inventory.Items.Count;
+    public string GearText => _gear.Text;
+
+    /// <summary>Fixes the dice and starts over with nothing earned. For tests and reproducing a report.</summary>
+    public void SetSeed(int seed)
+    {
+        _rewards = new Rewards((ulong)seed);
+        _rolls = new SeededRandom((ulong)seed + 1);
+        Loadout = new Loadout();
+        _encounter = 0;
+    }
+
+    /// <summary>Hands the party one reward with a rune and a ward. For tests.</summary>
+    public void GrantTestReward() => Loadout.Take(new Reward(
+        Journey.XpPerLevel, StableId.Parse("item.armor.patched_coat"), StableId.Parse("enchant.deep_well"), true));
 
     // Read by the engine smoke tests.
     public bool HasPartner => _party.Partner is not null;
@@ -41,6 +87,8 @@ public partial class Boot : Node2D
         _outcome = GetNode<Label>("Hud/Outcome");
         _playerStart = _player.Position;
         _bruteStart = _brute.Position;
+        _gear = new GearPanel(this);
+        AddChild(_gear);
         NewRun(Kit.Lancer, withPartner: false);
         GD.Print($"Shardbound booted with {_party.Protagonist}");
     }
@@ -73,6 +121,16 @@ public partial class Boot : Node2D
         else
             _party.Recruit(Companion.Id);
 
+        Restart();
+    }
+
+    /// <summary>Switches between the ordinary enemy and the miniboss, starting the fight over.</summary>
+    public void ToggleMiniboss()
+    {
+        if (_outcome.Visible)
+            return;
+
+        _miniboss = !_miniboss;
         Restart();
     }
 
@@ -139,13 +197,38 @@ public partial class Boot : Node2D
         _status.Text = $"You: {(ControllingPartner ? Companion : _hero).Name} ({party})    {active.AbilityStatus}{swap}";
 
         var lost = _player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead);
-        var won = _brute.GetNode<Vitals>("Vitals").IsDead;
+        var won = BruteVitals.IsDead;
         // A lance still in flight must not turn a defeat into a double knockout.
         if (lost)
             ClearProjectiles();
 
+        if (won && !lost)
+            Reward();
+
         _outcome.Visible = lost || won;
-        _outcome.Text = lost ? "Defeated. Press Enter to try again." : "Victory. Press Enter to fight again.";
+        _outcome.Text = lost
+            ? "Defeated. Press Enter to try again."
+            : $"Victory. {_spoils}\nPress I for gear, Enter to fight again.";
+    }
+
+    /// <summary>Pays out this fight, once however many frames see the victory.</summary>
+    private void Reward()
+    {
+        if (_rewards.Claim(_encounter, _miniboss) is not { } reward)
+            return;
+
+        var content = PrototypeContent.Registry;
+        var kept = Loadout.Take(reward);
+        var parts = new List<string> { $"+{reward.Xp} XP" };
+        if (reward.Item is { } item)
+            parts.Add(kept ? content.Item(item).Name : $"{content.Item(item).Name} (bag full, left behind)");
+        if (reward.Rune is { } rune)
+            parts.Add($"{content.Enchant(rune).Name} rune");
+        if (reward.Ward)
+            parts.Add("a ward");
+
+        _spoils = string.Join(", ", parts);
+        GD.Print($"reward: {_spoils}");
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -160,6 +243,9 @@ public partial class Boot : Node2D
                 break;
             case Key.F2:
                 TogglePartner();
+                break;
+            case Key.F3:
+                ToggleMiniboss();
                 break;
             case Key.Tab:
                 SwapControl();
@@ -190,10 +276,10 @@ public partial class Boot : Node2D
         _player.Position = _playerStart;
         _partner.Position = _playerStart + new Vector2(-70, 0);
         _brute.Position = _bruteStart;
-        _player.Configure(_hero);
-        _partner.Configure(Companion);
-        _brute.GetNode<Vitals>("Vitals").ResetActor();
-        _brute.ResetBrain();
+        _encounter++;
+        _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
+        _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+        _brute.Become(_miniboss);
         ShowPartner();
         ApplyControl();
         _player.ResetPhysicsInterpolation();

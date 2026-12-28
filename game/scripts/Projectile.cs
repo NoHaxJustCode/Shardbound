@@ -16,6 +16,9 @@ public partial class Projectile : Node2D
     private ActionDef _action = null!;
     private Rid _ignore;
 
+    /// <summary>Told about each enemy hit.</summary>
+    public System.Action<Vitals>? Struck { get; set; }
+
     public void Launch(Vector2 origin, Vector2 direction, float speed, ActionDef action, Rid ignore)
     {
         Position = origin;
@@ -53,6 +56,7 @@ public partial class Projectile : Node2D
             _hit.Add(target);
             var result = target.Strike(_action);
             GD.Print($"lance hit {target.ActorId} for {result.Damage}, killed: {result.Killed}");
+            Struck?.Invoke(target);
         }
 
         GlobalPosition = to;

@@ -96,7 +96,7 @@ func _run() -> void:
 	brute.position = Vector2(1100, 900)
 	var hero_from := p.position
 	await wait(3.0)
-	check("partner attacks on its own", enemy.Health < 120.0, "enemy %.0f" % enemy.Health)
+	check("partner attacks on its own", enemy.Health < 300.0, "enemy %.0f" % enemy.Health)
 	check("controlled hero does not act on its own", p.position.distance_to(hero_from) < 1.0 and p.get_node("Vitals").Resource == 100.0)
 
 	# Resonance: mark with the lance, shatter with the cleave.
@@ -108,14 +108,14 @@ func _run() -> void:
 	root.warp_mouse(screen_of(brute.position))
 	press(KEY_Q)
 	await wait(0.6)
-	check("lance leaves a mark, no reaction alone", enemy.Health == 100.0 and enemy.Resonances == 0, "health %.0f" % enemy.Health)
+	check("lance leaves a mark, no reaction alone", enemy.Health == 280.0 and enemy.Resonances == 0, "health %.0f" % enemy.Health)
 	mate.set("process_mode", Node.PROCESS_MODE_INHERIT)
 	press(KEY_TAB)
 	mate.get_node("Vitals").Charge(100.0)
 	await wait(0.05)
 	press(KEY_Q)
 	await wait(0.05)
-	check("cleave shatters the mark exactly once", enemy.Resonances == 1 and enemy.Health == 55.0, "health %.0f resonances %d" % [enemy.Health, enemy.Resonances])
+	check("cleave shatters the mark exactly once", enemy.Resonances == 1 and enemy.Health == 235.0, "health %.0f resonances %d" % [enemy.Health, enemy.Resonances])
 
 	# Fallen controlled hero hands control to the survivor.
 	await setup(false, true, false)
@@ -151,7 +151,7 @@ func _run() -> void:
 	root.warp_mouse(screen_of(brute.position))
 	press(KEY_Q)
 	await wait(1.0)
-	check("a hit from beyond sight wakes the enemy", enemy.Health == 100.0 and brute.position.x < idle.x - 50.0, "brute %s" % brute.position)
+	check("a hit from beyond sight wakes the enemy", enemy.Health == 280.0 and brute.position.x < idle.x - 50.0, "brute %s" % brute.position)
 
 	# Solo and duo tuning experiment.
 	var solo_lancer := await fight("solo lancer", false, false)
