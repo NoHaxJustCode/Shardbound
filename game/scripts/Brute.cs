@@ -44,11 +44,8 @@ public partial class Brute : Node2D
     public bool Inverted => _strike?.Attack == BossAttack.Ring;
 
     public bool StrongWarnings { get; set; }
-    // Drawn facing left, feet near the bottom, much taller than the body that collides and is measured.
-    private static readonly Vector2 PictureSize = new(136, 134);
-    private Sprite2D? _picture;
-    private Vector2 _pictureScale;
-
+    private readonly Figure _figure = new();
+    private readonly Node2D _warningTop = new() { ZIndex = 4000 };
     private Vitals _vitals = null!;
     private NavigationAgent2D _agent = null!;
     private Node2D _telegraph = null!;
@@ -62,17 +59,14 @@ public partial class Brute : Node2D
     public override void _Ready()
     {
         _vitals = GetNode<Vitals>("Vitals");
+        Art.Raise(_vitals);
         _agent = GetNode<NavigationAgent2D>("Agent");
         _telegraph = GetNode<Node2D>("../Telegraph");
         _telegraph.Draw += DrawTelegraph;
-        var plain = GetNode<Polygon2D>("Body");
-        if (Art.Add(this, "sentinel", PictureSize) is { } picture)
-        {
-            _picture = picture;
-            _pictureScale = picture.Scale;
-            MoveChild(picture, plain.GetIndex() + 1);
-            plain.Visible = false;
-        }
+        _telegraph.AddChild(_warningTop);
+        _warningTop.Draw += DrawWarningTop;
+        AddChild(_figure);
+        MoveChild(_figure, GetNode("Body").GetIndex() + 1);
     }
 
     /// <summary>The miniboss is the same fighter made bigger: more health and a wider marked area.</summary>
@@ -89,7 +83,7 @@ public partial class Brute : Node2D
         // Clicks and hits use this, so it has to grow with the drawing.
         _vitals.Radius = miniboss ? 33f : 22f;
         _vitals.ResetActor();
-        Dress(1f);
+        Dress(0.72f);
         ResetBrain();
     }
 
@@ -105,8 +99,7 @@ public partial class Brute : Node2D
         _vitals.MaxHealth = BossRules.Health;
         _vitals.Radius = 44f;
         _vitals.ResetActor();
-        // The node is already twice the size, so the picture grows less.
-        Dress(0.8f);
+        Dress(0.62f);
         ResetBrain();
     }
 
@@ -117,25 +110,32 @@ public partial class Brute : Node2D
         _telegraph.Visible = false;
     }
 
+    /// <summary>Drawing only. The size is on top of the node's own scale, which the rules already set.</summary>
     private void Dress(float size)
     {
-        if (_picture is null)
-            return;
-
-        _picture.Scale = _pictureScale * size;
-        // Feet stay just under the body whatever the size.
-        _picture.Position = new Vector2(0f, 20f - 67f * size);
-        _vitals.Lift = 134f * size - 8f;
+        GetNode<Polygon2D>("Body").Visible = !_figure.Wear("sentinel", size);
+        _vitals.Lift = _figure.Visible ? 205f * size : 0f;
+        QueueRedraw();
     }
-
-    public bool PictureHas(Vector2 point) =>
-        _picture is not null && _picture.IsPixelOpaque(_picture.ToLocal(point));
 
     public override void _Process(double delta)
     {
         ZIndex = (int)GlobalPosition.Y;
-        if (_picture is not null && !_vitals.IsDead && NearestHero() is { } hero)
-            _picture.FlipH = hero.GlobalPosition.X > GlobalPosition.X;
+        if (_vitals.IsDead)
+            return;
+
+        var hero = NearestHero();
+        if (hero is not null)
+            _figure.Face(hero.GlobalPosition.X - GlobalPosition.X);
+        _figure.Step((float)delta, _brain.Phase == EnemyPhase.Chase && hero is not null, 1f,
+            _brain.Phase == EnemyPhase.Windup ? Mathf.Max(0.01f, _brain.WindupProgress) : 0f);
+    }
+
+    /// <summary>The figure is far bigger than the body that is clicked and hit, so the ground shows where that is.</summary>
+    public override void _Draw()
+    {
+        if (_figure.Visible)
+            DrawArc(Vector2.Zero, _vitals.Radius / Scale.X, 0, Mathf.Tau, 32, new Color(1f, 0.35f, 0.3f, 0.6f), 2f / Scale.X, true);
     }
 
     public override void _PhysicsProcess(double delta)
@@ -175,6 +175,7 @@ public partial class Brute : Node2D
         }
         else if (order == EnemyOrder.Strike && CombatRules.Use(_vitals.Actor, Slam) == ActionResult.Ok)
         {
+            _figure.Strike();
             // The marked area hurts every hero standing in it.
             foreach (var hero in Heroes())
             {
@@ -189,6 +190,7 @@ public partial class Brute : Node2D
 
         _telegraph.Visible = _brain.Phase == EnemyPhase.Windup;
         _telegraph.QueueRedraw();
+        _warningTop.QueueRedraw();
 
         if (_brain.Phase == EnemyPhase.Chase && target is not null)
             Chase(target.GlobalPosition, (float)delta);
@@ -233,7 +235,14 @@ public partial class Brute : Node2D
         if (Inverted)
         {
             const float far = 2200f;
-            _telegraph.DrawArc(Vector2.Zero, (SlamRadius + far) / 2, 0, Mathf.Tau, 96, danger, far - SlamRadius);
+            // Wedges rather than one wide arc, whose two ends overlap and look like a beam.
+            const int wedges = 48;
+            for (var i = 0; i < wedges; i++)
+            {
+                var (one, two) = (Vector2.FromAngle(Mathf.Tau * i / wedges), Vector2.FromAngle(Mathf.Tau * (i + 1) / wedges));
+                _telegraph.DrawColoredPolygon(new[] { one * SlamRadius, one * far, two * far, two * SlamRadius }, danger);
+            }
+
             _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 48, new Color(0.4f, 1f, 0.5f), width + 2f);
             _telegraph.DrawArc(Vector2.Zero, SlamRadius * (2f - fill), 0, Mathf.Tau, 48, edge, 2f);
         }
@@ -241,22 +250,24 @@ public partial class Brute : Node2D
         {
             _telegraph.DrawCircle(Vector2.Zero, SlamRadius, danger);
             _telegraph.DrawCircle(Vector2.Zero, SlamRadius * fill, new Color(0.95f, 0.3f, 0.2f, 0.4f));
-            const int dashes = 28;
-            for (var i = 0; i < dashes; i++)
-            {
-                var from = Mathf.Tau * i / dashes;
-                var to = from + Mathf.Tau / dashes * 0.65f;
-                _telegraph.DrawArc(Vector2.Zero, SlamRadius, from, to, 6, new Color(0.25f, 0.05f, 0.05f), width + 4f);
-                _telegraph.DrawArc(Vector2.Zero, SlamRadius, from, to, 6, edge, width + 1f);
-            }
+            // A dark line under the rim keeps it clear of the textured floor.
+            _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, new Color(0.2f, 0.03f, 0.05f, 0.8f), width + 4f, true);
+            _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, edge, width, true);
         }
+    }
+
+    /// <summary>The same rim, faintly, and the words, drawn over the tall figures so they are never hidden.</summary>
+    private void DrawWarningTop()
+    {
+        var rim = Inverted ? new Color(0.4f, 1f, 0.5f, 0.55f) : StrongWarnings ? Colors.White : new Color(1f, 0.4f, 0.3f, 0.55f);
+        _warningTop.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, rim, StrongWarnings ? 7f : 3f, true);
 
         // Words as well as colour, so the two kinds of warning never rely on hue.
         if (_boss is not null || StrongWarnings)
         {
-            _telegraph.DrawStringOutline(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
-                HorizontalAlignment.Center, 120, 20, 6, new Color(0.1f, 0.05f, 0.1f));
-            _telegraph.DrawString(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
+            _warningTop.DrawStringOutline(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
+                HorizontalAlignment.Center, 120, 20, 8, new Color(0.08f, 0.05f, 0.1f));
+            _warningTop.DrawString(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
                 HorizontalAlignment.Center, 120, 20, Colors.White);
         }
     }

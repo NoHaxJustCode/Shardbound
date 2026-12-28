@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5qsiub2iw830"
-path="res://.godot/imported/lancer.svg-5c4907e655701a98832a14916c0c37fd.ctex"
+uid="uid://64jpf2qnm7gf"
+path="res://.godot/imported/house.webp-c18a1eeb83ad29f06322bfa52de39085.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/lancer.svg"
-dest_files=["res://.godot/imported/lancer.svg-5c4907e655701a98832a14916c0c37fd.ctex"]
+source_file="res://art/house.webp"
+dest_files=["res://.godot/imported/house.webp-c18a1eeb83ad29f06322bfa52de39085.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

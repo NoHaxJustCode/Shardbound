@@ -35,7 +35,7 @@ Last updated: 2026-12-27. Labels: CONFIRMED = directly selected by game owner; P
 | D029 | CONFIRMED | (2026-12-27) Godot 4.8 .NET editor with C# on .NET 10. Settles the engine choice in D019 and the version question in D026. |
 | D030 | CONFIRMED | (2026-12-27) League of Legends style controls: the mouse moves the character and Q, W, E, R are abilities. No WASD movement. Supersedes the WASD part of D002 and the proposed Q/E + R layout. |
 | D031 | CONFIRMED (odds provisional) | (2026-12-28, owner) A failed inscription has a chance of destroying the gear. Each inscription displays its own odds. Protection runes and similar items can protect gear, and other modifiers can raise the success chance. No figures are set. Supersedes the prototype rule that gear is never lost; answers the protection-mechanics part of D025. Not implemented. |
-| D032 | CONFIRMED | (2026-12-28, owner) Art direction: similar in feel to League of Legends but more anime, with original designs only. Answers the art-direction part of D026. |
+| D032 | CONFIRMED | (2026-12-28, owner) Art direction: similar in feel to League of Legends but more anime, with original designs only. The playtest art is 3D-modelled in code and rendered to painted sprites; it is provisional, not canon. Answers the art-direction part of D026. |
 
 ## Change process
 Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.

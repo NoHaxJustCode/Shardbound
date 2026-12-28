@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4vwhs0tu2fh5"
-path="res://.godot/imported/hall.svg-d5497c5b8bbf9bf64c023006dd4f897c.ctex"
+uid="uid://qagxfu3ds61f"
+path="res://.godot/imported/ledge.webp-4c3577557d942f1b236d73c0524f80b5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/hall.svg"
-dest_files=["res://.godot/imported/hall.svg-d5497c5b8bbf9bf64c023006dd4f897c.ctex"]
+source_file="res://art/ledge.webp"
+dest_files=["res://.godot/imported/ledge.webp-4c3577557d942f1b236d73c0524f80b5.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

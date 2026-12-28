@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://duy853444a3d5"
-path="res://.godot/imported/ledge.svg-4eda87e49900e804f372f97be9f13aaa.ctex"
+uid="uid://4krxx0jibjpl"
+path="res://.godot/imported/rock.webp-727ac3d67817073df34e2c619f2923aa.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/ledge.svg"
-dest_files=["res://.godot/imported/ledge.svg-4eda87e49900e804f372f97be9f13aaa.ctex"]
+source_file="res://art/rock.webp"
+dest_files=["res://.godot/imported/rock.webp-727ac3d67817073df34e2c619f2923aa.ctex"]
 
 [params]
 
@@ -24,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

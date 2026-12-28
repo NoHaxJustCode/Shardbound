@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://yus6eh5ukskf"
-path="res://.godot/imported/floor.svg-ad69c07877894cfed91da9919189acaf.ctex"
+uid="uid://csf2g6lhbgaou"
+path="res://.godot/imported/floor.webp-0acf6083eda263f3ecee62349b9983af.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/floor.svg"
-dest_files=["res://.godot/imported/floor.svg-ad69c07877894cfed91da9919189acaf.ctex"]
+source_file="res://art/floor.webp"
+dest_files=["res://.godot/imported/floor.webp-0acf6083eda263f3ecee62349b9983af.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false

@@ -48,14 +48,7 @@ public partial class Player : CharacterBody2D
     private float _ringTime;
     private float _repathIn;
 
-    // The figures are drawn off centre (the weapon reaches forward), with their feet near the bottom.
-    private static readonly Vector2 PictureSize = new(124, 92);
-    private static readonly Vector2 SwordPictureSize = new(124, 98);
-    private const float FeetBelow = 18f;
-
-    private Sprite2D _picture = null!;
-    private Vector2 _pictureCentre;
-    private float _stride;
+    private readonly Figure _figure = new();
 
     private readonly HeldSteering _steering = new();
     private Vitals _vitals = null!;
@@ -83,10 +76,9 @@ public partial class Player : CharacterBody2D
         _agent = GetNode<NavigationAgent2D>("Agent");
         _marker = GetNode<Node2D>("../MoveMarker");
         _vitals = GetNode<Vitals>("Vitals");
-        _picture = new Sprite2D { TextureFilter = TextureFilterEnum.LinearWithMipmaps, Visible = false };
-        AddChild(_picture);
+        AddChild(_figure);
         // Where the plain body sits, so the aim pointer and health bar still draw on top.
-        MoveChild(_picture, GetNode("Body").GetIndex() + 1);
+        MoveChild(_figure, GetNode("Body").GetIndex() + 1);
         _tracer = new Line2D
         {
             TopLevel = true,
@@ -96,6 +88,8 @@ public partial class Player : CharacterBody2D
             PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off,
         };
         AddChild(_tracer);
+        foreach (var item in new CanvasItem[] { _aim, _vitals, _marker, _tracer })
+            Art.Raise(item);
         BindMouse("move_to", MouseButton.Right);
         BindKey("stop", Key.S);
         BindKey("ability_q", Key.Q);
@@ -213,8 +207,6 @@ public partial class Player : CharacterBody2D
     // Runs every rendered frame so the ability aim tracks the cursor without lag.
     public override void _Process(double delta)
     {
-        // Whoever stands lower on the screen is drawn in front.
-        ZIndex = (int)GlobalPosition.Y;
         Animate((float)delta);
         _aim.Visible = Controlled;
         if (!Controlled)
@@ -227,21 +219,16 @@ public partial class Player : CharacterBody2D
             _aim.Rotation = toCursor.Angle();
     }
 
-    /// <summary>Faces the way of travel, or the cursor while standing, with a small step bounce.</summary>
+    /// <summary>Drawing only: faces the way of travel, or the cursor while standing.</summary>
     private void Animate(float delta)
     {
+        // Whoever stands lower on the screen is drawn in front.
+        ZIndex = (int)GlobalPosition.Y;
         if (_vitals.IsDead)
             return;
 
-        var walking = _moving;
-        var look = walking ? Velocity.X : Controlled ? GetGlobalMousePosition().X - GlobalPosition.X : 0f;
-        if (Mathf.Abs(look) > 4f)
-            _picture.FlipH = look < 0f;
-
-        _stride = walking ? _stride + delta * 16f : 0f;
-        var forward = _picture.FlipH ? -1f : 1f;
-        _picture.Position = new Vector2(_pictureCentre.X * forward,
-            _pictureCentre.Y + FeetBelow - Mathf.Abs(Mathf.Sin(_stride)) * 2f);
+        _figure.Face(_dodgeLeft > 0f ? _dodgeDirection.X * 100f : _moving ? Velocity.X : Controlled ? GetGlobalMousePosition().X - GlobalPosition.X : 0f);
+        _figure.Step(delta, _moving || _dodgeLeft > 0f);
     }
 
     private void MoveTo(Vector2 point, float minChange)
@@ -282,16 +269,8 @@ public partial class Player : CharacterBody2D
         GetNode<Polygon2D>("Body").Color = kit.Shape == SkillShape.Line
             ? new Color(0.2f, 0.75f, 0.7f)
             : new Color(0.85f, 0.65f, 0.25f);
-        var texture = Art.Load(kit.Shape == SkillShape.Line ? "lancer" : "blade");
-        if (texture is not null)
-        {
-            var lance = kit.Shape == SkillShape.Line;
-            Art.Show(_picture, texture, lance ? PictureSize : SwordPictureSize);
-            _pictureCentre = lance ? new Vector2(12f, -38f) : new Vector2(12f, -41f);
-            _vitals.Lift = lance ? 76f : 80f;
-        }
-        _picture.Visible = texture is not null;
-        GetNode<Polygon2D>("Body").Visible = texture is null;
+        GetNode<Polygon2D>("Body").Visible = !_figure.Wear(kit.Shape == SkillShape.Line ? "lancer" : "blade");
+        _vitals.Lift = _figure.Visible ? 92f : 0f;
         ResetOrders();
     }
 
@@ -342,6 +321,8 @@ public partial class Player : CharacterBody2D
     {
         if (CombatRules.Use(_vitals.Actor, Kit.Skill) != ActionResult.Ok)
             return;
+
+        _figure.Strike(direction.X * 100f);
 
         // A miss still costs the resource and the cooldown.
         if (Kit.Shape == SkillShape.Line)
@@ -426,7 +407,7 @@ public partial class Player : CharacterBody2D
         if (CombatRules.Attack(_vitals.Actor, target.Actor, Kit.Basic, distance, out var hit) != ActionResult.Ok)
             return;
 
-        _picture.FlipH = target.GlobalPosition.X < GlobalPosition.X;
+        _figure.Strike(target.GlobalPosition.X - GlobalPosition.X);
         CombatRules.Gain(_vitals.Actor, Kit.ResourcePerBasicHit);
         target.ShowHit(hit);
         Fire(Trigger.BasicHit, target);
@@ -560,9 +541,7 @@ public partial class Player : CharacterBody2D
         foreach (var node in GetTree().GetNodesInGroup("enemies"))
         {
             var vitals = node.GetNode<Vitals>("Vitals");
-            // Anywhere on the drawn figure counts too; attack reach is still measured from its body.
-            var onPicture = node is Brute brute && brute.PictureHas(point);
-            if (!vitals.IsDead && (onPicture || vitals.GlobalPosition.DistanceTo(point) <= vitals.Radius + slack))
+            if (!vitals.IsDead && vitals.GlobalPosition.DistanceTo(point) <= vitals.Radius + slack)
                 return vitals;
         }
 

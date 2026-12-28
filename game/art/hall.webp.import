@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://fqvt1artaixt"
-path="res://.godot/imported/surround.svg-455dc42569e85ff00409d94106714143.ctex"
+uid="uid://bedm7shvyb65y"
+path="res://.godot/imported/hall.webp-d8c9a9ec2bb387a16b20ee578e242e2e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/surround.svg"
-dest_files=["res://.godot/imported/surround.svg-455dc42569e85ff00409d94106714143.ctex"]
+source_file="res://art/hall.webp"
+dest_files=["res://.godot/imported/hall.webp-d8c9a9ec2bb387a16b20ee578e242e2e.ctex"]
 
 [params]
 
@@ -41,6 +41,3 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
-svg/scale=1.0
-editor/scale_with_editor_scale=false
-editor/convert_colors_with_editor_theme=false
