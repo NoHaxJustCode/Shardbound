@@ -79,6 +79,7 @@ public partial class Boot
         _dialogue = new DialoguePanel(this);
         AddChild(_dialogue);
         SetUpSlice();
+        SetUpArt();
         AddPad("town", new Vector2(120, 1080), "To town (F)");
     }
 
@@ -87,20 +88,22 @@ public partial class Boot
         _pads[name] = at;
         var pad = new Node2D { Position = at };
         pad.Draw += () => pad.DrawArc(Vector2.Zero, 40f, 0, Mathf.Tau, 32, new Color(0.5f, 0.8f, 1f), 5f);
-        pad.AddChild(new Label { Text = text, Position = new Vector2(-55, 40) });
+        pad.AddChild(new Label { Text = text, Position = new Vector2(-55, 40), ZIndex = 3000 });
         _padLayer.AddChild(pad);
     }
 
-    private void AddRock(Vector2 at, Vector2 size, Color color)
+    private void AddRock(Vector2 at, Vector2 size, Color color, string picture)
     {
         var body = new StaticBody2D { Position = at };
         body.AddChild(new CollisionShape2D { Shape = new RectangleShape2D { Size = size } });
         var half = size / 2;
-        body.AddChild(new Polygon2D
+        var plain = new Polygon2D
         {
             Color = color,
             Polygon = new[] { -half, new Vector2(half.X, -half.Y), half, new Vector2(-half.X, half.Y) },
-        });
+        };
+        body.AddChild(plain);
+        Cover(body, plain, picture);
         _arena.AddChild(body);
         _zoneRocks.Add(body);
     }
@@ -123,18 +126,19 @@ public partial class Boot
         }
 
         BuildPads();
+        TintFloor();
         if (_zone == Zone.Town)
         {
             var wood = new Color(0.5f, 0.38f, 0.28f);
-            AddRock(new Vector2(560, 300), new Vector2(240, 160), wood);
-            AddRock(new Vector2(1360, 300), new Vector2(240, 160), wood);
-            AddRock(new Vector2(960, 960), new Vector2(360, 120), wood);
+            AddRock(new Vector2(560, 300), new Vector2(240, 160), wood, "house");
+            AddRock(new Vector2(1360, 300), new Vector2(240, 160), wood, "house");
+            AddRock(new Vector2(960, 960), new Vector2(360, 120), wood, "hall");
         }
         else if (_zone == Zone.Wilderness)
         {
             _wild = Wilderness.Generate(_worldSeed);
             foreach (var cell in _wild.Rocks)
-                AddRock(Center(cell), new Vector2(CellSize, CellSize), new Color(0.32f, 0.42f, 0.32f));
+                AddRock(Center(cell), new Vector2(CellSize, CellSize), new Color(0.32f, 0.42f, 0.32f), "rock");
         }
 
         _arena.BakeNavigationPolygon(onThread: false);

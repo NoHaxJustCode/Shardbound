@@ -28,6 +28,7 @@ public partial class Projectile : Node2D
         _remaining = action.Range;
         _action = action;
         _ignore = ignore;
+        Art.Raise(this);
         AddToGroup("projectiles");
     }
 
