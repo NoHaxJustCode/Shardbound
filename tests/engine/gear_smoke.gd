@@ -15,6 +15,16 @@ func press(k: Key) -> void:
 	await process_frame
 	await process_frame
 
+func click(at: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.pressed = down
+		e.position = at
+		send(e)
+	await process_frame
+	await process_frame
+
 func gear() -> String:
 	return n.GearText
 
@@ -48,7 +58,7 @@ func _run() -> void:
 	check("gear screen pauses the fight and lists the item", paused and gear().contains("Patched Coat") and gear().contains("Level 2"))
 	await press(KEY_E)
 	await press(KEY_1)
-	check("equipping and a skill point show in the stats", gear().contains("[Lancer]") and gear().contains("health 125"), gear())
+	check("equipping and a skill point show in the stats", gear().contains("Worn by Lancer") and gear().contains("Health 125"), gear())
 	await press(KEY_I)
 	await wait(0.1)
 	check("closing starts a fresh fight with the build", not paused and hero.MaxHealthNow == 125.0 and hero.Health == 125.0, "health %.0f" % hero.Health)
@@ -56,19 +66,19 @@ func _run() -> void:
 	hero.Harm(5.0)
 	await press(KEY_I)
 	await press(KEY_E)
-	check("the build cannot change mid-fight", gear().contains("Change your build in town") and gear().contains("[Lancer]"))
+	check("the build cannot change mid-fight", gear().contains("Change your build in town") and gear().contains("Worn by Lancer"))
 	await press(KEY_ESCAPE)
 	check("closing without changes keeps the fight", hero.Health == 120.0, "health %.0f" % hero.Health)
 
 	await fresh()
 	await press(KEY_I)
-	check("chance and the price of failure are shown first", gear().contains("Chance 80") and gear().contains("Gear destroyed 2") and gear().contains("may lose the gear"), gear())
+	check("chance and the price of failure are shown first", gear().contains("Chance 80") and gear().contains("Gear destroyed 2") and gear().contains("may destroy the gear"), gear())
 	await press(KEY_P)
-	check("the protection rune's effect is shown", gear().contains("Gear destroyed 0") and gear().contains("your gear is safe"))
+	check("the protection rune's effect is shown", gear().contains("Your gear is safe") and not gear().contains("Gear destroyed"))
 	await press(KEY_P)
-	var room := gear().contains("x1   room needed")
+	var room := gear().contains("Deep Well x1")
 	await press(KEY_F)
-	check("risking gear asks first and spends nothing", room and gear().contains("Press F again") and gear().contains("x1   room needed"), gear())
+	check("risking gear asks first and spends nothing", room and gear().contains("Press F again") and gear().contains("Deep Well x1"), gear())
 	await press(KEY_UP)
 	await press(KEY_DOWN)
 	await press(KEY_F)
@@ -80,7 +90,7 @@ func _run() -> void:
 		if not gear().contains("is now on"):
 			n.GrantTestReward()
 		tries += 1
-	check("an inscription takes and uses the item's room", gear().contains("room 1/2 Deep Well"), gear())
+	check("an inscription takes and uses the item's room", gear().contains("room 1/2 Deep Well:"), gear())
 	await press(KEY_I)
 	await wait(0.1)
 	brute.position = Vector2(900, 900)
@@ -106,12 +116,16 @@ func _run() -> void:
 	await press(KEY_I)
 	for i in 9:
 		await press(KEY_DOWN)
-	var label: Label
-	for child in n.get_children():
-		if child is CanvasLayer and child.get_script() != null and child.get_script().resource_path.ends_with("GearPanel.cs"):
-			label = child.get_child(1)
-	var bottom := label.position.y + label.get_minimum_size().y
-	check("a full list still fits the screen with the odds showing", bottom <= 720.0 and gear().contains("Chance 80") and gear().contains("> Patched Coat") and gear().contains("10/14"), "bottom %.0f" % bottom)
+	check("a full list still fits the screen with the odds showing", n.GearClipped == "" and gear().contains("Chance 80") and gear().contains("Items 10/14"), n.GearClipped)
+	# Clicking a row picks it, and clicking a button does what its key does.
+	await click(Vector2(600, 157))
+	check("a click picks an item", gear().contains("Items 6/14"), gear().left(200))
+	for k in [KEY_I, KEY_ESCAPE, KEY_4, KEY_ESCAPE, KEY_I]:
+		await press(k)
+	await click(Vector2(1030, 531))
+	check("a click works a button, and large text still fits", gear().contains("Protection rune: on") and n.GearClipped == "", n.GearClipped)
+	for k in [KEY_I, KEY_ESCAPE, KEY_4, KEY_ESCAPE, KEY_I]:
+		await press(k)
 	await press(KEY_X)
 	check("one press does not discard", n.ItemCount == 14 and gear().contains("Press X again"))
 	await press(KEY_X)
