@@ -27,12 +27,14 @@ Enchantments are character/item modifiers with triggers and reusable effects, no
 - Second Horizon: compatible projectiles briefly pass through marked barriers.
 - Worldscar: ultimate generates temporary altered movement/gravity zone.
 
-Use inscription capacity; costly effects consume more capacity. Chance-based application with optional protection materials. Failure outcome and exact probabilities must be displayed before committing. Proposed default: failure consumes inscription unless protected, never destroys permanent equipment; decide exact probability and protection semantics before implementation. Simple crafting/upgrades and item salvage; no mandatory profession trees.
+Use inscription capacity; costly effects consume more capacity. Chance-based application with optional protection materials. Failure outcome and exact probabilities must be displayed before committing. Owner rule (D031): each inscription shows its own odds, a failure can destroy the gear, protection runes can protect it, and other things can raise the chance. Simple crafting/upgrades and item salvage; no mandatory profession trees.
 
 ### Prototype rules (provisional, S03)
 - Gear, skills and inscriptions change between fights only.
 - 100 XP per level, maximum level 10, one point per level per character (Vigor +10 health, Edge +2 damage, 3 ranks each).
-- TEMPORARY while D025 is open: an attempt uses up the rune; a committed ward is used up instead if it fails; a ward is kept on success; gear is never lost. Chances are 50 to 80% and shown before committing.
+- Inscribing (D031; every figure is provisional): an attempt always uses up the inscription rune. Basic success is 40 to 80% by inscription. A failure destroys the gear 10% (Common), 20%, 30%, 40% or 50% (Legendary) of the time, worn or not. So a Common attempt on plain gear is 80% success, 2% gear lost; a Legendary one is 40% and 30%.
+- A protection rune committed to the attempt keeps the gear safe. It is used up if the attempt fails and kept if it succeeds.
+- Reforged gear adds 10 points of success. Feeding in a second copy of the same rune adds 15 and uses it up. Bonuses stop at 95%.
 - Definitions are C# data checked by `ContentRegistry` (`PrototypeContent.cs`); no JSON or Godot Resources yet.
 
 ### Prototype expedition and save rules (provisional, S04)
