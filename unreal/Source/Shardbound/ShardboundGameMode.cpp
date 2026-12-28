@@ -1,0 +1,61 @@
+#include "ShardboundGameMode.h"
+
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/SkyLight.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/World.h"
+#include "ShardboundCharacter.h"
+#include "ShardboundPlayerController.h"
+
+AShardboundGameMode::AShardboundGameMode()
+{
+	DefaultPawnClass = AShardboundCharacter::StaticClass();
+	PlayerControllerClass = AShardboundPlayerController::StaticClass();
+}
+
+void AShardboundGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
+{
+	Super::InitGame(MapName, Options, ErrorMessage);
+
+	// A floor whose top is at height zero, and a few pillars so that movement is visible.
+	Block(FVector(0.0, 0.0, -50.0), FVector(60.0, 60.0, 1.0));
+	for (int32 X = -1; X <= 1; ++X)
+	{
+		for (int32 Y = -1; Y <= 1; ++Y)
+		{
+			if (X != 0 || Y != 0)
+			{
+				Block(FVector(X * 900.0, Y * 900.0, 150.0), FVector(1.5, 1.5, 3.0));
+			}
+		}
+	}
+
+	ADirectionalLight* Sun = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-50.f, 30.f, 0.f));
+	Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+	Sun->GetLightComponent()->SetIntensity(6.f);
+
+	ASkyLight* Sky = GetWorld()->SpawnActor<ASkyLight>(FVector(0.0, 0.0, 500.0), FRotator::ZeroRotator);
+	Sky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+	Sky->GetLightComponent()->RecaptureSky();
+}
+
+APawn* AShardboundGameMode::SpawnDefaultPawnAtTransform_Implementation(AController* NewPlayer, const FTransform& SpawnTransform)
+{
+	// The empty map has no player start, so lift the hero clear of the floor.
+	FTransform Raised = SpawnTransform;
+	Raised.SetLocation(FVector(0.0, 0.0, 120.0));
+	return Super::SpawnDefaultPawnAtTransform_Implementation(NewPlayer, Raised);
+}
+
+void AShardboundGameMode::Block(const FVector& Location, const FVector& Scale)
+{
+	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	AStaticMeshActor* Actor = GetWorld()->SpawnActor<AStaticMeshActor>(Location, FRotator::ZeroRotator);
+	Actor->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+	Actor->GetStaticMeshComponent()->SetStaticMesh(Cube);
+	Actor->SetActorScale3D(Scale);
+}

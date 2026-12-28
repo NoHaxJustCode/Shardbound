@@ -1,5 +1,7 @@
 # Development backlog
 
+> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D037). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
+
 Status: B001 done; B002 to B008 implemented but not accepted (see sprints/plan.json); everything else NOT STARTED. B001–B021 are the original epic-level descriptions; not GitHub issues yet. The [sprint delivery plan](sprint-plan.md) decomposes every epic into agent-sized cards/work packages with explicit dependencies, acceptance and verification. Start at S00-01 (B001). Scope changes require updated acceptance criteria. Development agents may split tasks, but do not begin blocked work unless planning/interface-only.
 
 | ID | Milestone | Task | Dependencies | Acceptance criteria |

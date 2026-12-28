@@ -97,6 +97,13 @@ public static class CombatRules
         return new HitResult(before - target.Health, target.IsDead);
     }
 
+    /// <summary>Slows a fighter's walk. The dead are left alone.</summary>
+    public static void Slow(Actor target, float fraction, float seconds)
+    {
+        if (fraction > 0f && !target.IsDead)
+            target.SetSlow(fraction, seconds);
+    }
+
     /// <summary>
     /// A connecting hit from an action: its damage, then at most one Resonance reaction. The bonus is plain
     /// damage that carries no tag and leaves no mark, so a chain can never feed itself.
@@ -119,8 +126,7 @@ public static class CombatRules
             target.SetMark(applies, Resonance.MarkSeconds);
         }
 
-        if (action.Slow > 0f && !target.IsDead)
-            target.SetSlow(action.Slow, action.SlowSeconds);
+        Slow(target, action.Slow, action.SlowSeconds);
 
         return new StrikeResult(hit, bonus);
     }

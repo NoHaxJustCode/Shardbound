@@ -14,6 +14,10 @@ public partial class Blast : Node2D
     private float _left;
     private bool _struck;
 
+    // Read by the sound.
+    public bool Landed => _struck;
+    public Ability Ability => _ability;
+
     /// <summary>Told about each enemy hit.</summary>
     public Action<Vitals>? Struck { get; set; }
 

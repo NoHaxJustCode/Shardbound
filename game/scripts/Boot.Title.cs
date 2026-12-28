@@ -57,7 +57,7 @@ public partial class Boot
     /// <summary>Where to go next in the wild, or nothing once it is in view or there is nowhere left.</summary>
     private HudPointer? Pointer(Player hero)
     {
-        if (_zone != Zone.Wilderness || _brute.Phase != 0 || hero.Vitals.IsDead)
+        if (_zone != Zone.Wilderness || FightOn || hero.Vitals.IsDead)
             return null;
 
         // In the objective's order: finds at risk, then the mystery, then the camps.

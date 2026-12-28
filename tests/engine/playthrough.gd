@@ -371,7 +371,7 @@ func chapter_two() -> void:
 	await press(KEY_J)
 	check("the journal holds the founder's promise", n.DialogueText.contains("someone called Sylara"), n.DialogueText)
 	await press(KEY_J)
-	check("and the road goes on to the camps", n.Objective.contains("wilderness") and not n.HasPad("envoy"), n.Objective)
+	check("and the road goes on to the five factions", n.Objective.contains("travel gate") and not n.HasPad("envoy"), n.Objective)
 	await press(KEY_T)
 	await talk(["Tell them about Ilse"])
 	summary()
@@ -558,7 +558,7 @@ func alone() -> void:
 	check("the Warden can be beaten alone", end == "won")
 	await press(KEY_ENTER)
 	await wait(0.5)
-	check("and the ending is reached", n.CurrentZone == TOWN and n.Objective.contains("fallen"), n.Objective)
+	check("and the ending is reached", n.CurrentZone == TOWN and n.TitleOpen and n.TitleText.contains("Locked From This Side"), n.TitleText)
 	await shot("end")
 	summary()
 

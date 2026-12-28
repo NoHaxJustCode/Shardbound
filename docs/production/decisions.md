@@ -4,8 +4,8 @@ Last updated: 2026-12-28. Labels: CONFIRMED = directly selected by game owner; P
 
 | ID | Status | Decision |
 |---|---|---|
-| D001 | CONFIRMED | Single-player 2D top-down action RPG targeting Windows PC; original universe, stylized anime art; colorful adventure with darker undertones. |
-| D002 | CONFIRMED (controls superseded by D030) | MOBA-inspired skillshots/cooldowns, WASD/mouse control, challenging but fair, both cinematic and humanoid bosses. |
+| D001 | CONFIRMED (2D superseded by D037) | Single-player 2D top-down action RPG targeting Windows PC; original universe, stylized anime art; colorful adventure with darker undertones. |
+| D002 | CONFIRMED (controls superseded by D036) | MOBA-inspired skillshots/cooldowns, WASD/mouse control, challenging but fair, both cinematic and humanoid bosses. |
 | D003 | CONFIRMED | Eight total selectable established characters; choose one as MC, remaining seven encountered in story. Supersedes the two-protagonist concept and larger recruitable cast. |
 | D004 | CONFIRMED | Active party maximum two: MC plus zero or one partner; solo allowed, significantly harder. Supersedes all three-character party designs. |
 | D005 | CONFIRMED | Partner AI uses abilities automatically; switch controlled character with short cooldown; character-specific resources. |
@@ -32,13 +32,21 @@ Last updated: 2026-12-28. Labels: CONFIRMED = directly selected by game owner; P
 | D026 | OPEN | Exact art production workflow, animation scale/UI direction, music composition workflow, release scope, engine/runtime version. |
 | D027 | OPEN | Relationship numeric thresholds and disclosure UI; pair-specific combo/ultimate investment; exact character encounter order; accessible romance arc design. |
 | D028 | PROPOSED | Narrow first slice: one opening region, two factions, two or three authored characters (only one active partner), one small Warfront and a boss. Full eight-origin game remains long-term goal. |
-| D029 | CONFIRMED | (2026-12-27) Godot 4.8 .NET editor with C# on .NET 10. Settles the engine choice in D019 and the version question in D026. |
-| D030 | CONFIRMED | (2026-12-27) League of Legends style controls: the mouse moves the character and Q, W, E, R are abilities. No WASD movement. Supersedes the WASD part of D002 and the proposed Q/E + R layout. |
+| D029 | SUPERSEDED by D037 | (2026-12-27) Godot 4.8 .NET editor with C# on .NET 10. Settles the engine choice in D019 and the version question in D026. |
+| D030 | SUPERSEDED by D036 | (2026-12-27) League of Legends style controls: the mouse moves the character and Q, W, E, R are abilities. No WASD movement. Supersedes the WASD part of D002 and the proposed Q/E + R layout. |
 | D031 | CONFIRMED (odds provisional) | (2026-12-28, owner) A failed inscription has a chance of destroying the gear. Each inscription displays its own odds. Protection runes and similar items can protect gear, and other modifiers can raise the success chance. Supersedes the prototype rule that gear is never lost; answers the protection-mechanics part of D025. Implemented with provisional figures, listed in docs/design/combat-and-loot.md. |
 | D032 | CONFIRMED | (2026-12-28, owner) Art direction: similar in feel to League of Legends but more anime, with original designs only. The playtest art is 3D-modelled in code and rendered to painted sprites; it is provisional, not canon. Answers the art-direction part of D026. |
 | D033 | CONFIRMED | (2026-12-28, owner) Story direction, as written in docs/design/story.md: bright on the surface and heavy underneath, no true villain, three endings the player chooses between with the hopeful one hardest to earn. The founders split the world and agreed to tell five different stories. Answers the history and ending parts of D022. |
 | D034 | CONFIRMED (for now) | (2026-12-28, owner) Keep the five factions, their leaders and the eight characters by name. Tamsin, the records keeper, and Nyx's birth in the Unwritten are part of the story. Confirms the names in D017 and D018; kits, races and numbers there stay PROPOSED. |
 | D035 | PROPOSED | In the first playable build the Lancer kit is Mira and the Blade kit is Cael. Their own kits are still to be made. |
+| D036 | CONFIRMED (default keys provisional) | (2026-12-28, owner) WASD moves, the mouse points and interacts, and abilities are on keys the player can remap. Supersedes D030. Provisional defaults: left click basic attack and interact, Q, E, R, F abilities, Space dodge. |
+| D037 | CONFIRMED | (2026-12-28, owner) The game is 3D and is built in Unreal Engine. Supersedes "2D" in D001 and the engine choice in D029. See ADR 0003. |
+| D038 | CONFIRMED | (2026-12-28, owner) The game should be about 10 hours long. Only gear farming may be grindy. Gear and weapons must change how the character looks. |
+| D039 | CONFIRMED | (2026-12-28, owner, after playing) Required: a much fuller map and environment, houses that can be entered, voice-acted cutscenes, new animations, real ability effects instead of coloured circles, and attachment to the people in the story. |
+| D040 | CONFIRMED | (2026-12-28, owner) Art is made in Blender, following the look of the owner's reference picture (painted anime, clean outlines, angled three-quarter view, detailed characters, mossy ruins and a stone guardian). No AI image generator. No look has been approved yet. |
+| D041 | CONFIRMED | (2026-12-28, owner) Interface look is "iOS Liquid Glass" style; the approved screens are the Godot ones. Sound effects use the "Heavy" style: deep, weighty hits. |
+| D042 | CONFIRMED | (2026-12-28, owner) Free rein to merge tested, reviewed work. Spending money and signing up to services still need the owner's yes. |
+| D043 | PROPOSED | Priority is one great first 15 minutes; side stories and further chapters are paused. New opening in docs/story/first-15-minutes.md (the person lost, Wren, is not approved). |
 
 ## Change process
 Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.

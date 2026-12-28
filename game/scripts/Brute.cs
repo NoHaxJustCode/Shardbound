@@ -4,6 +4,7 @@ using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Combat;
 using Shardbound.Core.Movement;
+using Shardbound.Core.World;
 
 namespace Shardbound.Game;
 
@@ -24,9 +25,6 @@ public partial class Brute : Node2D
 
     private const float NormalHealth = 300f;
     private const float MinibossHealth = 600f;
-    private const float ShardlingHealth = 60f;
-    private const float ShardlingDamage = 8f;
-    private const float ShardlingSpeed = 180f;
 
     public bool Miniboss { get; private set; }
 
@@ -37,11 +35,13 @@ public partial class Brute : Node2D
     private EnemyBrain _brain = NewBrain();
     private BossRules? _boss;
     private BossStrike? _strike;
+    private Foe? _foe;
+    private bool _backing;
 
     private static EnemyBrain NewBrain() => new(aggroRange: 420f, attackRange: Slam.Range, windup: 0.8f, recovery: 0.9f);
 
-    public bool IsBoss => _boss is not null;
-    public int BossPhase => _boss?.Phase ?? 0;
+    public bool IsBoss => _boss is not null && _foe is null or { IsBoss: true };
+    public int BossPhase => IsBoss ? _boss!.Phase : 0;
 
     /// <summary>True while the marked circle is the safe place rather than the dangerous one.</summary>
     public bool Inverted => _strike?.Attack == BossAttack.Ring;
@@ -78,6 +78,7 @@ public partial class Brute : Node2D
     /// <summary>The miniboss is the same fighter made bigger: more health and a wider marked area.</summary>
     public void Become(bool miniboss, float power = 1f)
     {
+        _foe = null;
         _boss = null;
         _strike = null;
         _brain = NewBrain();
@@ -93,33 +94,46 @@ public partial class Brute : Node2D
         ResetBrain();
     }
 
-    /// <summary>A shardling: small, quick and weak, but there are several.</summary>
-    public bool Lesser { get; init; }
+    /// <summary>What kind of lesser enemy this is, or nothing for the guardian and its like.</summary>
+    private EnemyKind? _kind;
 
-    /// <summary>Makes a shardling's node, with the parts the guardian has in the scene.</summary>
-    public static Brute NewShardling()
+    public bool Lesser => _kind is not null;
+
+    /// <summary>Its mark hurts nobody.</summary>
+    public bool Harmless => _kind is { Mends: > 0f };
+
+    // Read by the engine smoke tests.
+    public string KindId => _kind?.Id ?? "";
+
+    /// <summary>Makes a lesser enemy's node, with the parts the guardian has in the scene.</summary>
+    public static Brute NewLesser(EnemyKind kind)
     {
-        var brute = new Brute { Lesser = true, Visible = false };
+        var brute = new Brute { _kind = kind, Visible = false };
         brute.AddChild(new Node2D { Name = "Telegraph", Visible = false });
         brute.AddChild(new Polygon2D
         {
             Name = "Body", Color = new Color(0.75f, 0.35f, 0.3f),
             Polygon = new Vector2[] { new(-12, -12), new(12, -12), new(12, 12), new(-12, 12) },
         });
-        brute.AddChild(new Vitals { Name = "Vitals", ActorId = "enemy.shardling", IsEnemy = true, MaxHealth = ShardlingHealth });
+        brute.AddChild(new Vitals { Name = "Vitals", ActorId = $"enemy.{kind.Id}", IsEnemy = true, MaxHealth = kind.Health });
         brute.AddChild(new NavigationAgent2D { Name = "Agent", PathDesiredDistance = 6f, TargetDesiredDistance = 2f });
         return brute;
     }
 
-    public void BecomeShardling(float power)
+    public void BecomeLesser(float power)
     {
-        _brain = new EnemyBrain(aggroRange: 420f, attackRange: 60f, windup: 0.7f, recovery: 1.1f);
+        var kind = _kind!;
+        _brain = new EnemyBrain(aggroRange: 420f, attackRange: kind.Reach, windup: kind.Windup, recovery: kind.Recovery);
         _power = power;
-        SlamRadius = 50f;
-        _vitals.MaxHealth = ShardlingHealth * power;
+        SlamRadius = kind.Radius;
+        _vitals.MaxHealth = kind.Health * power;
         _vitals.Radius = 16f;
         _vitals.ResetActor();
-        Dress(0.4f);
+        Dress(kind.Bursts ? 0.46f : 0.4f);
+        // Until each kind has a figure of its own.
+        _figure.SelfModulate = kind.Bursts ? new Color(1.35f, 0.7f, 0.55f)
+            : kind.Mends > 0f ? new Color(0.7f, 1.3f, 0.85f)
+            : kind.KeepsAway > 0f ? new Color(0.85f, 0.75f, 1.4f) : Colors.White;
         ResetBrain();
     }
 
@@ -129,6 +143,7 @@ public partial class Brute : Node2D
     /// <summary>The placeholder boss. Its attacks and phases come from <see cref="BossRules"/>.</summary>
     public void BecomeBoss()
     {
+        _foe = null;
         _boss = new BossRules();
         _strike = null;
         _brain = new EnemyBrain(aggroRange: 700f, attackRange: 260f, windup: 1f, recovery: 1.2f);
@@ -139,6 +154,21 @@ public partial class Brute : Node2D
         _vitals.Radius = 44f;
         _vitals.ResetActor();
         Dress(0.62f);
+        ResetBrain();
+    }
+
+    /// <summary>Whoever holds a story place, with strikes of their own.</summary>
+    public void BecomeFoe(Foe foe)
+    {
+        Become(miniboss: false);
+        _foe = foe;
+        _boss = new BossRules(foe.Phases);
+        _brain = new EnemyBrain(aggroRange: Place.Sight, attackRange: foe.Reach, windup: 1f, recovery: foe.Recovery);
+        Scale = foe.IsBoss ? new Vector2(2f, 2f) : new Vector2(1.4f, 1.4f);
+        _vitals.MaxHealth = foe.Health;
+        _vitals.Radius = foe.IsBoss ? 44f : 31f;
+        _vitals.ResetActor();
+        Dress(foe.IsBoss ? 0.62f : 0.72f);
         ResetBrain();
     }
 
@@ -172,7 +202,7 @@ public partial class Brute : Node2D
             _figure.Face(SlamCenter.X - GlobalPosition.X);
         else if (hero is not null)
             _figure.Face(hero.GlobalPosition.X - GlobalPosition.X);
-        _figure.Step((float)delta, _brain.Phase == EnemyPhase.Chase && hero is not null, 1f,
+        _figure.Step((float)delta, (_brain.Phase == EnemyPhase.Chase || _backing) && hero is not null, 1f,
             _brain.Phase == EnemyPhase.Windup ? Mathf.Max(0.01f, _brain.WindupProgress) : 0f);
     }
 
@@ -181,7 +211,7 @@ public partial class Brute : Node2D
 
     /// <summary>True for a spot that the blow being wound up will hit: inside the mark, or outside a safe ring.</summary>
     public bool Threatens(Vector2 point) =>
-        WindupProgress > 0f && point.DistanceTo(SlamCenter) <= SlamRadius != Inverted;
+        !Harmless && WindupProgress > 0f && point.DistanceTo(SlamCenter) <= SlamRadius != Inverted;
 
     public override void _PhysicsProcess(double delta)
     {
@@ -200,16 +230,16 @@ public partial class Brute : Node2D
         if (order == EnemyOrder.StartWindup)
         {
             // The spot is fixed when the warning appears, so moving away works.
-            SlamCenter = target!.GlobalPosition;
-            if (_boss is not null)
+            SlamCenter = _kind is { Bursts: true } or { Mends: > 0f } ? GlobalPosition : target!.GlobalPosition;
+            _strike = _boss?.Next();
+            if (_strike is not null)
             {
-                _strike = _boss.Next();
                 _brain.SetWindup(_strike.Windup);
                 SlamRadius = _strike.Radius;
                 if (_strike.Attack == BossAttack.Ring)
                 {
                     // The safe spot is a short walk from the target, towards the middle of the room.
-                    var toMiddle = new Vector2(960, 600) - target.GlobalPosition;
+                    var toMiddle = new Vector2(960, 600) - target!.GlobalPosition;
                     SlamCenter += toMiddle.LengthSquared() > 1f ? toMiddle.Normalized() * 200f : new Vector2(0, 200);
                 }
             }
@@ -221,17 +251,29 @@ public partial class Brute : Node2D
         else if (order == EnemyOrder.Strike && CombatRules.Use(_vitals.Actor, Slam) == ActionResult.Ok)
         {
             _figure.Strike();
+            if (_kind is { Mends: > 0f })
+                Mend(_kind.Mends);
             // The marked area hurts every hero standing in it.
-            foreach (var hero in Heroes())
+            foreach (var hero in Harmless ? Enumerable.Empty<Vitals>() : Heroes())
             {
                 var distanceFromMark = hero.GlobalPosition.DistanceTo(SlamCenter);
                 if (!BossRules.Hurts(_strike?.Attack ?? BossAttack.Circle, distanceFromMark, SlamRadius))
                     continue;
 
-                var result = hero.Hit((_strike?.Damage ?? (Lesser ? ShardlingDamage : Slam.Damage)) * _power);
+                var result = hero.Hit((_strike?.Damage ?? _kind?.Damage ?? Slam.Damage) * _power);
+                CombatRules.Slow(hero.Actor, _strike?.Slow ?? 0f, _strike?.SlowSeconds ?? 0f);
                 GD.Print($"slam hit {hero.ActorId} for {result.Damage}, killed: {result.Killed}");
             }
         }
+
+        if (order == EnemyOrder.Strike && _kind is { Bursts: true })
+            _vitals.Harm(_vitals.Health);
+
+        // Someone who fights from afar uses every free moment to stay there.
+        _backing = _kind is { KeepsAway: > 0f } shy && target is not null && distance < shy.KeepsAway
+            && _brain.Phase is EnemyPhase.Recover or EnemyPhase.Chase;
+        if (_backing)
+            Chase(GlobalPosition + (GlobalPosition - target!.GlobalPosition).Normalized() * 160f, (float)delta);
 
         _telegraph.Visible = _brain.Phase == EnemyPhase.Windup;
         _telegraph.QueueRedraw();
@@ -251,6 +293,16 @@ public partial class Brute : Node2D
         }
     }
 
+    /// <summary>Gives everyone hurt inside the mark some of their health back.</summary>
+    private void Mend(float share)
+    {
+        foreach (var other in GetTree().GetNodesInGroup("enemies").OfType<Brute>())
+        {
+            if (other.GlobalPosition.DistanceTo(SlamCenter) <= SlamRadius)
+                CombatRules.Heal(other._vitals.Actor, other._vitals.Actor.MaxHealth * share);
+        }
+    }
+
     private Vitals? NearestHero() =>
         Heroes().MinBy(hero => hero.GlobalPosition.DistanceSquaredTo(GlobalPosition));
 
@@ -266,7 +318,7 @@ public partial class Brute : Node2D
 
         var next = _agent.GetNextPathPosition();
         var velocity = MovementRules.Toward(
-            new(GlobalPosition.X, GlobalPosition.Y), new(next.X, next.Y), (Lesser ? ShardlingSpeed : Speed) * _vitals.Actor.SpeedFactor, delta);
+            new(GlobalPosition.X, GlobalPosition.Y), new(next.X, next.Y), (_kind?.Speed ?? Speed) * _vitals.Actor.SpeedFactor, delta);
         GlobalPosition += new Vector2(velocity.X, velocity.Y) * delta;
         // Elbowing aside must not push anyone into a rock.
         var push = Elbow();
@@ -274,7 +326,7 @@ public partial class Brute : Node2D
             GlobalPosition = NavigationServer2D.MapGetClosestPoint(GetWorld2D().NavigationMap, GlobalPosition + push * delta);
     }
 
-    /// <summary>A push away from the others, so that a pack does not stand in one spot. Shardlings make way for a guardian, never the reverse.</summary>
+    /// <summary>A push away from the others, so that a pack does not stand in one spot. Lesser enemies make way for a guardian, never the reverse.</summary>
     private Vector2 Elbow()
     {
         var push = Vector2.Zero;
@@ -295,11 +347,20 @@ public partial class Brute : Node2D
     private void DrawTelegraph()
     {
         var fill = _brain.WindupProgress;
-        var danger = new Color(0.95f, 0.3f, 0.2f, StrongWarnings ? 0.45f : 0.25f);
-        var edge = StrongWarnings ? Colors.White : new Color(1f, 0.4f, 0.3f);
+        // A strike that holds is violet, and its words differ too.
+        var holds = _strike is { Slow: > 0f };
+        var danger = holds ? new Color(0.5f, 0.35f, 1f, StrongWarnings ? 0.5f : 0.35f) : new Color(0.95f, 0.3f, 0.2f, StrongWarnings ? 0.45f : 0.25f);
+        var edge = StrongWarnings ? Colors.White : holds ? new Color(0.75f, 0.65f, 1f) : new Color(1f, 0.4f, 0.3f);
         var width = StrongWarnings ? 7f : 3f;
 
-        if (Inverted)
+        if (Harmless)
+        {
+            // Nothing to run from, so only a thin ring that closes in.
+            var kind = new Color(0.4f, 1f, 0.6f, 0.7f);
+            _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, new Color(kind, 0.35f), 2f, true);
+            _telegraph.DrawArc(Vector2.Zero, SlamRadius * (1f - fill), 0, Mathf.Tau, 64, kind, 3f, true);
+        }
+        else if (Inverted)
         {
             const float far = 2200f;
             // Wedges rather than one wide arc, whose two ends overlap and look like a beam.
@@ -316,7 +377,7 @@ public partial class Brute : Node2D
         else
         {
             _telegraph.DrawCircle(Vector2.Zero, SlamRadius, danger);
-            _telegraph.DrawCircle(Vector2.Zero, SlamRadius * fill, new Color(0.95f, 0.3f, 0.2f, 0.4f));
+            _telegraph.DrawCircle(Vector2.Zero, SlamRadius * fill, new Color(danger, 0.4f));
             // A dark line under the rim keeps it clear of the textured floor.
             _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, new Color(0.2f, 0.03f, 0.05f, 0.8f), width + 4f, true);
             _telegraph.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, edge, width, true);
@@ -326,15 +387,20 @@ public partial class Brute : Node2D
     /// <summary>The same rim, faintly, and the words, drawn over the tall figures so they are never hidden.</summary>
     private void DrawWarningTop()
     {
-        var rim = Inverted ? new Color(0.4f, 1f, 0.5f, 0.55f) : StrongWarnings ? Colors.White : new Color(1f, 0.4f, 0.3f, 0.55f);
+        if (Harmless)
+            return;
+
+        var rim = Inverted ? new Color(0.4f, 1f, 0.5f, 0.55f) : StrongWarnings ? Colors.White
+            : _strike is { Slow: > 0f } ? new Color(0.75f, 0.65f, 1f, 0.55f) : new Color(1f, 0.4f, 0.3f, 0.55f);
         _warningTop.DrawArc(Vector2.Zero, SlamRadius, 0, Mathf.Tau, 64, rim, StrongWarnings ? 7f : 3f, true);
 
-        // Words as well as colour, so the two kinds of warning never rely on hue.
-        if (_boss is not null || StrongWarnings)
+        var words = Inverted ? "SAFE HERE" : _strike is { Slow: > 0f } ? "HOLDS YOU" : "MOVE OUT";
+        // Words as well as colour, so the kinds of warning never rely on hue.
+        if (_strike is not null || StrongWarnings)
         {
-            _warningTop.DrawStringOutline(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
+            _warningTop.DrawStringOutline(ThemeDB.FallbackFont, new Vector2(-60, 6), words,
                 HorizontalAlignment.Center, 120, 20, 8, new Color(0.08f, 0.05f, 0.1f));
-            _warningTop.DrawString(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
+            _warningTop.DrawString(ThemeDB.FallbackFont, new Vector2(-60, 6), words,
                 HorizontalAlignment.Center, 120, 20, Colors.White);
         }
     }

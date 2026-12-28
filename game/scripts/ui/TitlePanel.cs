@@ -230,9 +230,9 @@ public partial class TitlePanel : CanvasLayer
         DrawFigure(_scene, "lancer", new Rect2(-60, 250, 606, 375), 0, false, new Color(0.8f, 0.85f, 0.85f));
         DrawFigure(_scene, "blade", new Rect2(734, 250, 606, 375), 0, true, new Color(0.8f, 0.85f, 0.85f));
         _page.Glass(new Rect2(330, 100, 620, 520), 38);
-        _page.Text(Ui.Title, PrototypeStory.EndingTitle, new Vector2(350, 122), 42, Ui.Ivory, 580, HorizontalAlignment.Center);
+        _page.Text(Ui.Title, _boot.EndingWords.Title, new Vector2(350, 122), 42, Ui.Ivory, 580, HorizontalAlignment.Center);
         _page.Rule(new Vector2(440, 188), new Vector2(840, 188), new Color(Ui.Brass, 0.7f), 2f);
-        _page.Wrapped(Ui.Body, PrototypeStory.EndingText, new Vector2(370, 206), 20, Ui.Ivory, 540, 8);
+        _page.Wrapped(Ui.Body, _boot.EndingWords.Text, new Vector2(370, 206), 20, Ui.Ivory, 540, 12);
         _page.Text(Ui.Bold, _boot.EndingSummary, new Vector2(350, 446), 18, Ui.Jade, 580, HorizontalAlignment.Center);
         _choices.Add(("Keep playing", () => Finish(toMenu: false)));
         _choices.Add(("Back to the title", () => Finish(toMenu: true)));

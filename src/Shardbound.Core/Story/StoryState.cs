@@ -43,6 +43,8 @@ public sealed class StoryState
             ConditionKind.NotCommitted => !bond.Committed,
             ConditionKind.CanReunite => !context.HasPartner && bond.CanReunite,
             ConditionKind.CannotReunite => bond.Former is not null && (context.HasPartner || !bond.CanReunite),
+            ConditionKind.TrustedByAll => BrokenStories.TrustedByAll(this),
+            ConditionKind.NotTrustedByAll => !BrokenStories.TrustedByAll(this),
             _ => false,
         };
     }

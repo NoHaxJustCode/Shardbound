@@ -81,6 +81,7 @@ public partial class Boot
         AddChild(_dialogue);
         SetUpSlice();
         SetUpArt();
+        SetUpGlow();
         AddPad("town", new Vector2(120, 1080), "To town (F)");
     }
 
@@ -128,6 +129,9 @@ public partial class Boot
                 _arena.RemoveChild(rock);
         }
 
+        // Before the pads, as some of them stand on places the seed chooses.
+        if (_zone == Zone.Wilderness)
+            _wild = Wilderness.Generate(_worldSeed);
         BuildPads();
         TintFloor();
         if (_zone == Zone.Town)
@@ -139,9 +143,13 @@ public partial class Boot
         }
         else if (_zone == Zone.Wilderness)
         {
-            _wild = Wilderness.Generate(_worldSeed);
             foreach (var cell in _wild.Rocks)
                 AddRock(Center(cell), new Vector2(CellSize, CellSize), new Color(0.32f, 0.42f, 0.32f), "rock");
+        }
+
+        else if (_zone == Zone.Place)
+        {
+            BuildPlace();
         }
 
         _arena.BakeNavigationPolygon(onThread: false);
@@ -149,7 +157,7 @@ public partial class Boot
 
     private void BuildPads()
     {
-        _padsShownFor = (SatchelDue, EnvoyDue);
+        _padsShownFor = PadsWanted;
         foreach (var pad in _padLayer.GetChildren())
         {
             _padLayer.RemoveChild(pad);
@@ -174,6 +182,10 @@ public partial class Boot
                 AddPad("courier", _courierShownInSquare ? new Vector2(960, 420) : new Vector2(320, 860), "Courier (F)");
                 if (EnvoyDue)
                     AddPad("envoy", new Vector2(1600, 800), "The envoy (F)");
+                else if (BrokenStories.Open(Story))
+                    AddPad("travel", new Vector2(1600, 800), "Travel gate (F)");
+                if (LastChapters.DoorOpen(Story))
+                    AddPad("unwritten", new Vector2(320, 340), "Past the Warden (F)");
                 if (Story.With(Companion.Id).Former is not null)
                     AddPad("former", new Vector2(1600, 1000), $"{CompanionName} (F)");
                 else if (!HasPartner && Story.Flags.Contains(PrototypeStory.Begun))
@@ -182,11 +194,13 @@ public partial class Boot
             case Zone.Wilderness:
                 AddPad("gate", Center(Wilderness.Gate), "To town (F)");
                 if (SatchelDue)
-                    AddPad("satchel", Center(Wilderness.Gate) + new Vector2(0, 160), "Grey satchel (F)");
+                    AddPad("satchel", Center(_wild.Satchel()), "Grey satchel (F)");
                 AddPad("outpost", Center(Wilderness.Outpost), "Outpost: bank and rest (F)");
                 break;
         }
 
+        foreach (var (name, at, label, _) in StoryPads())
+            AddPad(name, at, $"{label} (F)");
         AddSlicePads();
     }
 
@@ -208,6 +222,7 @@ public partial class Boot
             Zone.Story => _playerStart,
             Zone.Town => TownSpawn,
             Zone.Boss => BossSpawn,
+            Zone.Place => At(Place.Arrival),
             _ => Center(Wilderness.Gate),
         };
         Restart();
@@ -219,7 +234,7 @@ public partial class Boot
     {
         var lair = Wilderness.CampCount;
         _camp = Enumerable.Range(0, lair + 1).FirstOrDefault(i => !_cleared.Contains(i), -1);
-        var present = _zone is Zone.Story or Zone.Boss || (_zone == Zone.Wilderness && _camp >= 0);
+        var present = _zone is Zone.Story or Zone.Boss || (_zone == Zone.Place && !Quiet) || (_zone == Zone.Wilderness && _camp >= 0);
 
         _brute.Visible = present;
         _brute.ProcessMode = present ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
@@ -230,10 +245,12 @@ public partial class Boot
 
         _brute.Position = _zone == Zone.Wilderness && present
             ? Center(_camp == lair ? _wild.Lair : _wild.Camps[_camp])
-            : _zone == Zone.Boss ? BossStart : _bruteStart;
+            : _zone == Zone.Boss ? BossStart : _zone == Zone.Place ? (_fight is null ? At(Place.Guard) : FightStart()) : _bruteStart;
         var miniboss = _zone == Zone.Wilderness ? _camp == lair : _miniboss;
         if (_zone == Zone.Boss)
             _brute.BecomeBoss();
+        else if (_zone == Zone.Place)
+            _brute.BecomeFoe(PlaceFoe);
         else
             _brute.Become(miniboss, Difficulty.Scale(_zone, Loadout.Journey.Level));
         PlacePack(Difficulty.Scale(_zone, Loadout.Journey.Level));
@@ -258,6 +275,8 @@ public partial class Boot
             OpenMeeting();
         else if (_zone == Zone.Boss && !lost)
             EnterZone(Zone.Town);
+        else if (_zone == Zone.Place && !lost)
+            SettlePlace();
         else if (_zone != Zone.Wilderness)
             Restart();
         else if (!lost)
@@ -278,6 +297,9 @@ public partial class Boot
         var pad = NearestPad(hero);
         switch (pad)
         {
+            case not null when pad.StartsWith(FindPad):
+                PickUp(pad);
+                break;
             case "door":
                 EnterZone(Zone.Boss, notice: "The Warden waits. Read the ground: move out of circles, and into rings.");
                 break;
@@ -317,7 +339,7 @@ public partial class Boot
                 _dialogue.OpenMenu(CourierPage);
                 break;
             case "witness":
-                _dialogue.Open(Telling.Witness);
+                _dialogue.Open(LastChapters.TamsinNow(Story, StoryContext.Origin) ?? Telling.Witness);
                 break;
             case "record":
                 _dialogue.Open(Telling.Archive);
@@ -327,6 +349,15 @@ public partial class Boot
                 break;
             case "satchel":
                 _dialogue.Open(Telling.Satchel);
+                break;
+            case "travel":
+                _dialogue.OpenMenu(TravelPage);
+                break;
+            case "unwritten":
+                EnterPlace(LastChapters.Place);
+                break;
+            case "contact" or "find" or "council":
+                _dialogue.Open(StoryPads().First(p => p.Name == pad).Talk);
                 break;
             case "envoy":
                 _dialogue.Open(Story.Flags.Contains(PrototypeStory.EnvoyAnswered) ? Telling.EnvoyWaits : Telling.Envoy);
@@ -462,7 +493,7 @@ public partial class Boot
             if (change == PartyChange.Reunite)
                 Story.Reunited(companion);
             _party.Recruit(companion);
-            _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+            Outfit(_partner, Companion);
             _partner.Position = _player.Position + new Vector2(-70, 0);
             _partner.ResetPhysicsInterpolation();
             _notice = change == PartyChange.Reunite ? "You travel together again." : $"{CompanionName} travels with you." + (_zone == Zone.Story ? " " + FindTamsin : "");
@@ -489,9 +520,11 @@ public partial class Boot
         var moved = _pouch.Bank(Loadout, atOutpost: true);
         if (moved > 0)
             Reached(MainRoad.Banked);
+        if (_pouch.IsEmpty)
+            _spoils = _spoils.Replace("(unbanked)", "(banked)");
         _checkpoint = Checkpoint.Outpost;
-        _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
-        _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+        Outfit(_player, _hero);
+        Outfit(_partner, Companion);
         _notice = $"Rested. Banked {moved}." + (_pouch.IsEmpty ? "" : $" Bag full: {_pouch.Count} still unbanked.");
         Save();
     }

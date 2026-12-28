@@ -88,8 +88,9 @@ public partial class Vitals : Node2D
         CombatRules.Advance(Actor, (float)delta);
         _flash = Mathf.Max(0f, _flash - (float)delta);
 
-        // Grey out a dead body so it does not look alive.
-        GetParent<CanvasItem>().Modulate = Actor.IsDead ? new Color(0.35f, 0.35f, 0.35f) : Colors.White;
+        // Grey out a dead body so it does not look alive. Someone slowed is violet.
+        GetParent<CanvasItem>().Modulate = Actor.IsDead ? new Color(0.35f, 0.35f, 0.35f)
+            : Actor.SpeedFactor < 1f ? new Color(0.75f, 0.75f, 1.25f) : Colors.White;
         QueueRedraw();
     }
 

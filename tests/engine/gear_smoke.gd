@@ -102,11 +102,13 @@ func _run() -> void:
 	check("the inscription fires once for one hit", p.ProcCount == 1 and enemy.Health == 280.0, "procs %d health %.0f" % [p.ProcCount, enemy.Health])
 
 	await fresh()
+	var worn_before: String = p.WornIn(1)
 	await press(KEY_I)
 	await press(KEY_E)
 	await press(KEY_0)
 	await press(KEY_I)
 	await wait(0.1)
+	check("nothing is worn to be drawn any more", p.WornIn(1) == "" and worn_before == "item.armor.patched_coat", worn_before)
 	check("removing gear and refunding restore the base stats", hero.MaxHealthNow == 100.0, "max %.0f" % hero.MaxHealthNow)
 
 	n.SetSeed(3)

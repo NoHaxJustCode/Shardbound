@@ -49,7 +49,7 @@ public partial class Boot : Node2D
     public bool FightOver => _outcome.Visible;
 
     /// <summary>Only between fights: after one ends, or before anyone has been hurt.</summary>
-    public bool CanChangeBuild => _zone != Zone.Wilderness && (_zone == Zone.Town || FightOver
+    public bool CanChangeBuild => _zone != Zone.Wilderness && !StoryFightOn && (Quiet || FightOver
         || (Untouched(_player.Vitals) && (!HasPartner || Untouched(_partner.Vitals)) && Untouched(BruteVitals)));
 
     public double Roll() => _rolls.NextDouble();
@@ -143,7 +143,7 @@ public partial class Boot : Node2D
     public void TogglePartner()
     {
         // Re-forming the party restarts and heals, which would undo the risk of an expedition.
-        if (_outcome.Visible || _zone == Zone.Wilderness)
+        if (_outcome.Visible || _zone == Zone.Wilderness || StoryFightOn)
             return;
 
         // Someone who left over the story only comes back through the story.
@@ -222,6 +222,7 @@ public partial class Boot : Node2D
         TickSlice((float)delta);
         TickPack();
         TickStory((float)delta);
+        TickWalk((float)delta);
 
         // If the controlled fighter falls, control passes to the survivor without waiting.
         var active = ControllingPartner ? _partner : _player;
@@ -261,7 +262,11 @@ public partial class Boot : Node2D
             (true, Zone.Wilderness) => $"Defeated. {_notice}\nPress Enter to return to your checkpoint.",
             (true, _) => "Defeated. Press Enter to try again.",
             (false, Zone.Boss) => $"Victory. {_spoils}\nPress Enter to return to town.",
+            // The next camp may cut off the way to the outpost, so say so while it is still quiet.
+            (false, Zone.Wilderness) when !_pouch.IsEmpty && _cleared.Count <= Wilderness.CampCount =>
+                $"Victory. {_spoils}\nBank at the outpost now, or press Enter to rouse the next camp.",
             (false, Zone.Wilderness) => $"Victory. {_spoils}\nPress Enter to carry on.",
+            (false, Zone.Place) => $"Victory. {_spoils}\nPress Enter to go on.",
             _ when MeetingDue => $"Victory. {_spoils}\nPress Enter to go on.",
             _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
         };
@@ -272,7 +277,7 @@ public partial class Boot : Node2D
     /// <summary>Pays out this fight, once however many frames see the victory.</summary>
     private void Reward()
     {
-        if (_rewards.Claim(_encounter, _brute.Miniboss) is not { } reward)
+        if (_rewards.Claim(_encounter, _brute.Miniboss || (_zone == Zone.Place && _fight is null)) is not { } reward)
             return;
 
         var content = PrototypeContent.Registry;
@@ -290,12 +295,15 @@ public partial class Boot : Node2D
         else
         {
             kept = Loadout.Take(reward);
-            Reached(MainRoad.TrialWon);
+            Reached(_zone == Zone.Place ? _fight?.Won ?? _place.Won : MainRoad.TrialWon);
+            // A place pays only once, so what does not fit waits with the unbanked finds.
+            if (!kept && _zone == Zone.Place)
+                _pouch.Add(new Reward(0, reward.Item, null, false));
         }
 
         var parts = new List<string> { $"+{reward.Xp} XP" };
         if (reward.Item is { } item)
-            parts.Add(kept ? content.Item(item).Name : $"{content.Item(item).Name} (bag full, left behind)");
+            parts.Add(kept ? content.Item(item).Name : $"{content.Item(item).Name} ({(_zone == Zone.Place ? "bag full, bank it at the outpost" : "bag full, left behind")})");
         if (reward.Rune is { } rune)
             parts.Add($"{content.Enchant(rune).Name} rune");
         if (reward.Ward)
@@ -365,11 +373,12 @@ public partial class Boot : Node2D
 
         _player.Position = _spawn;
         _partner.Position = _spawn + new Vector2(-70, 0);
+        _fight = null;
         _encounter++;
         _deathHandled = false;
         _bossPaid = false;
-        _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
-        _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+        Outfit(_player, _hero);
+        Outfit(_partner, Companion);
         PlaceEnemy();
         ShowPartner();
         ApplyControl();

@@ -27,3 +27,5 @@ common/physics_interpolation=true
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+; Godot needs this to export for Apple chips.
+textures/vram_compression/import_etc2_astc=true
