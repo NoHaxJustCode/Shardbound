@@ -397,7 +397,7 @@ public partial class GearPanel : CanvasLayer
             var item = items[i];
             var index = i;
             var row = new Rect2(412, 132 + (i - first) * 56, 376, 50);
-            _page.Frame(row, i == selected ? new Color(0.1f, 0.24f, 0.22f) : Ui.Raised,
+            _page.Frame(row, i == selected ? Ui.Glow : Ui.Raised,
                 i == selected ? Ui.Jade : new Color(Ui.Brass, 0.25f), 8, i == selected ? 2 : 1);
             _page.Clickable(row, () => Select(index));
             var color = Ui.Of(item.Def.Rarity);

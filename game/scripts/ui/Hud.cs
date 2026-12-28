@@ -146,7 +146,7 @@ public partial class Hud : UiPage
 
         // The one skill there is.
         var ready = s.Skill.State == HudReady.Ready;
-        Frame(new Rect2(92, 8, 208, 58), ready ? new Color(0.1f, 0.24f, 0.22f) : Ui.Deep, ready ? Ui.Jade : new Color(Ui.Brass, 0.5f), 10);
+        Frame(new Rect2(92, 8, 208, 58), ready ? Ui.Glow : Ui.Deep, ready ? Ui.Jade : new Color(Ui.Brass, 0.5f), 10);
         Symbol(s.Skill.Name == "Lance" ? Icon.Lance : Icon.Blade, new Vector2(142, 38), 36, ready ? Ui.Jade : new Color(Ui.Muted, 0.6f));
         Keycap(s.Skill.Key, new Vector2(97, 12), size: 13);
         Text(Ui.Title, s.Skill.Name, new Vector2(170, 10), 19, Ui.Ivory, 80);

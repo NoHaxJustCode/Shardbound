@@ -7,17 +7,19 @@ namespace Shardbound.Game;
 /// <summary>The interface's colours, fonts and frames, shared by the HUD and every screen.</summary>
 public static class Ui
 {
-    public static readonly Color Slate = new(0.075f, 0.105f, 0.12f);
-    public static readonly Color Deep = new(0.04f, 0.06f, 0.07f);
-    public static readonly Color Raised = new(0.13f, 0.175f, 0.19f);
-    public static readonly Color Ivory = new(0.95f, 0.92f, 0.84f);
-    public static readonly Color Muted = new(0.68f, 0.69f, 0.65f);
-    public static readonly Color Jade = new(0.42f, 0.88f, 0.74f);
-    public static readonly Color Brass = new(0.76f, 0.65f, 0.43f);
-    public static readonly Color Leaf = new(0.5f, 0.86f, 0.54f);
-    public static readonly Color Sky = new(0.45f, 0.74f, 0.92f);
-    public static readonly Color Crimson = new(0.86f, 0.22f, 0.32f);
-    public static readonly Color Amber = new(0.98f, 0.74f, 0.35f);
+    // Midnight blue, gold and bright cyan. Every screen takes its colours from here.
+    public static readonly Color Slate = new("151a3c");
+    public static readonly Color Deep = new("0a0d24");
+    public static readonly Color Raised = new("232a58");
+    public static readonly Color Ivory = new("fbf5e4");
+    public static readonly Color Muted = new("a9add0");
+    public static readonly Color Jade = new("5cd6ff");
+    public static readonly Color Brass = new("f2c14e");
+    public static readonly Color Leaf = new("6fe08a");
+    public static readonly Color Sky = new("6ea8ff");
+    public static readonly Color Crimson = new("ff4560");
+    public static readonly Color Amber = new("ffa53a");
+    public static readonly Color Glow = new("1d4a78");
 
     private static Font? _title;
     private static Font? _body;
@@ -231,7 +233,7 @@ public partial class UiPage : Control
     /// <summary>A labelled key that can also be clicked.</summary>
     public void Button(Rect2 area, string cap, System.Action press, string label, int size, bool on = true, bool lit = false)
     {
-        Frame(area, lit ? new Color(0.12f, 0.27f, 0.25f) : Ui.Raised, lit ? Ui.Jade : new Color(Ui.Brass, on ? 0.7f : 0.25f), 6, 1);
+        Frame(area, lit ? Ui.Glow : Ui.Raised, lit ? Ui.Jade : new Color(Ui.Brass, on ? 0.7f : 0.25f), 6, 1);
         var capWidth = Keycap(cap, area.Position + new Vector2(6, (area.Size.Y - 23) / 2), on, 13);
         var height = Ui.Body.GetHeight(size);
         Text(Ui.Bold, label, area.Position + new Vector2(capWidth + 14, (area.Size.Y - height) / 2), size,

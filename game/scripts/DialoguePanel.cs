@@ -209,7 +209,7 @@ public partial class DialoguePanel : CanvasLayer
             button.AddThemeColorOverride("font_hover_color", Ui.Ivory);
             button.AddThemeColorOverride("font_pressed_color", Ui.Jade);
             button.AddThemeStyleboxOverride("normal", Ui.Frame(Ui.Raised, new Color(Ui.Brass, 0.4f), 7, 1, 8f));
-            button.AddThemeStyleboxOverride("hover", Ui.Frame(new Color(0.12f, 0.27f, 0.25f), Ui.Jade, 7, 1, 8f));
+            button.AddThemeStyleboxOverride("hover", Ui.Frame(Ui.Glow, Ui.Jade, 7, 1, 8f));
             button.AddThemeStyleboxOverride("pressed", Ui.Frame(Ui.Deep, Ui.Jade, 7, 1, 8f));
             button.Pressed += () => Choose(index);
             _options.AddChild(button);
