@@ -59,6 +59,13 @@ public partial class Hud : UiPage
             Text(Ui.Body, fallen ? "Fallen" : f.Controlled ? "You" : "Partner", new Vector2(66, 31), 14,
                 fallen ? Ui.Crimson : f.Controlled ? Ui.Jade : Ui.Muted, 70);
             Bar(new Rect2(138, 14, 92, 11), f.Health / f.MaxHealth, Ui.Leaf);
+            // A shield covers the right-hand end.
+            if (f.Shield > 0f)
+            {
+                var share = Mathf.Min(1f, f.Shield / f.MaxHealth);
+                Frame(new Rect2(138 + 92 * (1f - share), 14, 92 * share, 11), Ui.Ivory, Colors.Transparent, 5, 0);
+            }
+
             Text(Ui.Bold, $"{Mathf.Ceil(f.Health):0}/{f.MaxHealth:0}", new Vector2(232, 10), 14, Ui.Ivory, 64, HorizontalAlignment.Right);
             if (f.MaxResource <= 0f)
                 continue;
@@ -128,7 +135,7 @@ public partial class Hud : UiPage
     /// <summary>Returns the height of the bar's top edge.</summary>
     private float DrawActions(HudState s, float scale)
     {
-        const float width = 640f;
+        const float width = 676f;
         const float height = 74f;
         var top = Size.Y - Margin - height * scale;
         Place(new Vector2(Size.X / 2 - width / 2 * scale, top), scale);
@@ -140,29 +147,22 @@ public partial class Hud : UiPage
         Text(Ui.Body, "Switch", new Vector2(18, 43), 15, swapReady ? Ui.Ivory : new Color(Ui.Muted, 0.7f), 56);
         Rule(new Vector2(80, 12), new Vector2(80, height - 12), new Color(Ui.Brass, 0.4f));
 
-        // The one skill there is.
-        var ready = s.Skill.State == HudReady.Ready;
-        Frame(new Rect2(92, 8, 208, 58), ready ? Ui.Glow : Ui.Well, ready ? Ui.Jade : new Color(Ui.Brass, 0.25f), 18, 1);
-        Symbol(s.Skill.Name == "Lance" ? Icon.Lance : Icon.Blade, new Vector2(142, 38), 36, ready ? Ui.Jade : new Color(Ui.Muted, 0.6f));
-        Keycap(s.Skill.Key, new Vector2(100, 13), size: 13);
-        Text(Ui.Title, s.Skill.Name, new Vector2(170, 10), 19, Ui.Ivory, 80);
-        DrawReadiness(s.Skill, new Rect2(170, 47, 120, 8), new Vector2(222, 14), 68);
-
-        // Not designed yet, so shown as locked rather than as something that failed.
-        var x = 312f;
-        foreach (var key in s.LockedKeys)
+        for (var i = 0; i < s.Abilities.Count; i++)
         {
-            Frame(new Rect2(x, 11, 52, 52), Ui.Well, new Color(Ui.Muted, 0.2f), 16, 1);
-            Symbol(Icon.Locked, new Vector2(x + 29, 40), 24, new Color(Ui.Muted, 0.45f));
-            Text(Ui.Bold, key, new Vector2(x + 6, 12), 13, new Color(Ui.Muted, 0.8f));
-            x += 58;
+            var action = s.Abilities[i];
+            var ready = action.State == HudReady.Ready;
+            var x = 88f + i * 110;
+            Frame(new Rect2(x, 8, 106, 58), ready ? Ui.Glow : Ui.Well, ready ? Ui.Jade : new Color(Ui.Brass, 0.2f), 18, 1);
+            Keycap(action.Key, new Vector2(x + 8, 12), ready, 13);
+            Text(Ui.Title, action.Name, new Vector2(x + 10, 33), 15, ready ? Ui.Ivory : Ui.Muted, 90);
+            DrawReadiness(action, new Rect2(x + 11, 55, 84, 6), new Vector2(x + 40, 13), 56);
         }
 
-        Rule(new Vector2(492, 12), new Vector2(492, height - 12), new Color(Ui.Brass, 0.4f));
+        Rule(new Vector2(532, 12), new Vector2(532, height - 12), new Color(Ui.Brass, 0.4f));
         var dodge = s.Dodge.State == HudReady.Ready;
-        Keycap(s.Dodge.Key, new Vector2(504, 11), dodge, 14);
-        Text(Ui.Body, s.Dodge.Name, new Vector2(504, 37), 16, dodge ? Ui.Ivory : Ui.Muted, 60);
-        DrawReadiness(s.Dodge, new Rect2(504, 58, 118, 7), new Vector2(562, 38), 60);
+        Keycap(s.Dodge.Key, new Vector2(542, 11), dodge, 14);
+        Text(Ui.Body, s.Dodge.Name, new Vector2(542, 37), 16, dodge ? Ui.Ivory : Ui.Muted, 60);
+        DrawReadiness(s.Dodge, new Rect2(542, 58, 118, 7), new Vector2(600, 38), 60);
         return top;
     }
 

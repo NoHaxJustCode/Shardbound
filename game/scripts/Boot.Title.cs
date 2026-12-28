@@ -32,14 +32,6 @@ public partial class Boot
     public string EndingSummary =>
         $"Level {Level}   ·   Day {_realm.Day + 1}   ·   {(HasPartner ? $"with {Companion.Name}" : "alone")}";
 
-    public void BeginNewGame(bool blade)
-    {
-        StartNewGame(blade);
-        // Picked on the title screen, so the story need not ask.
-        Story.Flags.Add(PrototypeStory.Chosen);
-        Save();
-    }
-
     public void Quit()
     {
         if (HasSave)

@@ -6,6 +6,7 @@ using Shardbound.Core.Content;
 using Shardbound.Core.Items;
 using Shardbound.Core.Party;
 using Shardbound.Core.Progression;
+using Shardbound.Core.Story;
 using Shardbound.Core.World;
 
 namespace Shardbound.Game;
@@ -217,6 +218,7 @@ public partial class Boot : Node2D
         _party.Advance((float)delta);
         TickRealm((float)delta);
         TickSlice((float)delta);
+        TickPack();
         TickStory((float)delta);
 
         // If the controlled fighter falls, control passes to the survivor without waiting.
@@ -232,7 +234,7 @@ public partial class Boot : Node2D
             TickBenchmark();
 
         var lost = _player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead);
-        var won = BruteVitals.IsDead;
+        var won = AllDown;
         // A lance still in flight must not turn a defeat into a double knockout.
         if (lost)
         {
@@ -280,11 +282,13 @@ public partial class Boot : Node2D
             Loadout.Journey.Earn(reward.Xp);
             _pouch.Add(reward);
             _cleared.Add(_camp);
+            Reached(_camp == Wilderness.CampCount ? MainRoad.LairCleared : MainRoad.CampCleared);
             news.AddRange(_realm.FightWon());
         }
         else
         {
             kept = Loadout.Take(reward);
+            Reached(MainRoad.TrialWon);
         }
 
         var parts = new List<string> { $"+{reward.Xp} XP" };

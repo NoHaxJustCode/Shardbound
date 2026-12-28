@@ -37,13 +37,16 @@ func _run() -> void:
 	check("both fighters are offered", title().contains("Mira Saren") and title().contains("Cael Varyn") and n.TitleClipped == "", title())
 	await press(KEY_2)
 	await wait(0.1)
-	check("picking one starts the game as them", not paused and title() == "" and n.HudText.contains("Blade You") and FileAccess.file_exists(path), n.HudText)
+	check("picking one starts the game as them", not paused and title() == "" and n.HudText.contains("Cael You") and FileAccess.file_exists(path), n.HudText)
 
 	n.GrantTestReward()
 	n.ShowTitle()
 	await process_frame
 	check("a saved game can be continued", title().contains("Continue") and title().contains("level 2"), title())
 	await press(KEY_3)
+	await press(KEY_M)
+	for i in 2: await press(KEY_E)
+	check("music and effects have their own volume", n.SettingsText.contains("Music: 80%") and n.SettingsText.contains("Effects: 0%") and n.SettingsClipped == "", n.SettingsText)
 	await press(KEY_ESCAPE)
 	check("settings go back to the title, still paused", paused and title().contains("Continue") and n.SettingsText == "", title())
 	await press(KEY_2)

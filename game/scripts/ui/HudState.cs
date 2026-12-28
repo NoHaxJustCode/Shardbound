@@ -4,7 +4,8 @@ namespace Shardbound.Game;
 
 /// <summary>One fighter on a party card.</summary>
 public sealed record HudFighter(
-    string Name, bool Lance, bool Controlled, float Health, float MaxHealth, float Resource, float MaxResource, bool Echo);
+    string Name, bool Lance, bool Controlled, float Health, float MaxHealth, float Resource, float MaxResource, bool Echo,
+    float Shield);
 
 public enum HudReady { Ready, Cooling, NoResource, Unavailable }
 
@@ -26,10 +27,9 @@ public sealed record HudState(
     bool GoalDone,
     HudPointer? Pointer,
     int Unbanked,
-    HudAction Skill,
+    IReadOnlyList<HudAction> Abilities,
     HudAction Dodge,
     HudAction? Swap,
-    IReadOnlyList<string> LockedKeys,
     string Prompt,
     string Notice,
     string Problem,

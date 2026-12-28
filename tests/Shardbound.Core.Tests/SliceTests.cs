@@ -193,13 +193,17 @@ public class SliceTests
         Assert.False(settings.Bind("ability_q", "Space"));
         Assert.False(settings.Bind("ability_q", "Escape"));
         Assert.False(settings.Bind("nothing", "K"));
-        Assert.True(settings.Bind("ability_q", "W"));
+        Assert.True(settings.Bind("ability_q", "G"));
         settings.LargeText = true;
         var back = Settings.Read(settings.Write());
-        Assert.Equal("W", back.Keys["ability_q"]);
+        Assert.Equal("G", back.Keys["ability_q"]);
         Assert.True(back.LargeText);
         Assert.Equal("Q", Settings.Read("{ broken").Keys["ability_q"]);
-        Assert.Equal("Q", Settings.Read("{\"Keys\":{\"ability_q\":\"S\"}}").Keys["ability_q"]);
+        Assert.Equal("Q", Settings.Read("{\"Keys\":{\"ability_q\":\"S\",\"stop\":\"S\"}}").Keys["ability_q"]);
+        // From before W, E and R existed: the player's own keys stay, and W's ability moves to a free one.
+        var old = Settings.Read("{\"Keys\":{\"ability_q\":\"W\",\"dodge\":\"G\",\"stop\":\"S\"}}").Keys;
+        Assert.Equal(("W", "G", "S"), (old["ability_q"], old["dodge"], old["stop"]));
+        Assert.Equal(("Q", "E", "R"), (old["ability_w"], old["ability_e"], old["ability_r"]));
         back.Restore();
         Assert.Equal("Q", back.Keys["ability_q"]);
         Assert.False(back.LargeText);

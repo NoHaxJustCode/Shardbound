@@ -273,7 +273,7 @@ public partial class GearPanel : CanvasLayer
         GetTree().Paused = false;
         // A new build takes effect with a fresh fight. After a fight, Enter does that.
         if (_changed && !_boot.FightOver)
-            _boot.Restart();
+            _boot.ApplyBuild();
         if (_changed)
             _boot.Save();
     }

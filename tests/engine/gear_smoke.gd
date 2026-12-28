@@ -58,7 +58,7 @@ func _run() -> void:
 	check("gear screen pauses the fight and lists the item", paused and gear().contains("Patched Coat") and gear().contains("Level 2"))
 	await press(KEY_E)
 	await press(KEY_1)
-	check("equipping and a skill point show in the stats", gear().contains("Worn by Lancer") and gear().contains("Health 125"), gear())
+	check("equipping and a skill point show in the stats", gear().contains("Worn by Mira") and gear().contains("Health 125"), gear())
 	await press(KEY_I)
 	await wait(0.1)
 	check("closing starts a fresh fight with the build", not paused and hero.MaxHealthNow == 125.0 and hero.Health == 125.0, "health %.0f" % hero.Health)
@@ -66,7 +66,7 @@ func _run() -> void:
 	hero.Harm(5.0)
 	await press(KEY_I)
 	await press(KEY_E)
-	check("the build cannot change mid-fight", gear().contains("Change your build in town") and gear().contains("Worn by Lancer"))
+	check("the build cannot change mid-fight", gear().contains("Change your build in town") and gear().contains("Worn by Mira"))
 	await press(KEY_ESCAPE)
 	check("closing without changes keeps the fight", hero.Health == 120.0, "health %.0f" % hero.Health)
 
@@ -120,11 +120,11 @@ func _run() -> void:
 	# Clicking a row picks it, and clicking a button does what its key does.
 	await click(Vector2(600, 157))
 	check("a click picks an item", gear().contains("Items 6/14"), gear().left(200))
-	for k in [KEY_I, KEY_ESCAPE, KEY_4, KEY_ESCAPE, KEY_I]:
+	for k in [KEY_I, KEY_ESCAPE, KEY_7, KEY_ESCAPE, KEY_I]:
 		await press(k)
 	await click(Vector2(1030, 531))
 	check("a click works a button, and large text still fits", gear().contains("Protection rune: on") and n.GearClipped == "", n.GearClipped)
-	for k in [KEY_I, KEY_ESCAPE, KEY_4, KEY_ESCAPE, KEY_I]:
+	for k in [KEY_I, KEY_ESCAPE, KEY_7, KEY_ESCAPE, KEY_I]:
 		await press(k)
 	await press(KEY_X)
 	check("one press does not discard", n.ItemCount == 14 and gear().contains("Press X again"))

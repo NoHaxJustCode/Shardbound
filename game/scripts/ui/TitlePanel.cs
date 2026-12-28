@@ -31,6 +31,12 @@ public partial class TitlePanel : CanvasLayer
     public string Text => Visible ? _page.Words : "";
     public string Clipped => _page.Clipped;
 
+    /// <summary>Off while the settings lie on top, so that only the picture shows through them.</summary>
+    public bool WordsVisible
+    {
+        set => _page.Visible = value;
+    }
+
     public override void _Ready()
     {
         // Keeps clicks off the game, though it is paused anyway.
@@ -96,7 +102,7 @@ public partial class TitlePanel : CanvasLayer
     private void Start(bool blade)
     {
         Close();
-        _boot.BeginNewGame(blade);
+        _boot.StartNewGame(blade);
     }
 
     private void Redraw()

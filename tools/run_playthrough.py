@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from run_engine_smoke import ROOT, evaluate  # noqa: E402
 
 # Stage and its number of checks. Update the number together with the script.
-STAGES = [("first_launch", 8), ("story", 7), ("wilderness", 7), ("guild", 6), ("trail", 3), ("warden", 4), ("after", 6)]
+STAGES = [("first_launch", 8), ("story", 7), ("wilderness", 7), ("guild", 6), ("trail", 3), ("warden", 5), ("after", 6)]
 OUT = ROOT / "build" / "playthrough"
 
 

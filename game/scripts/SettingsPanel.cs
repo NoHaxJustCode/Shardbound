@@ -7,7 +7,10 @@ namespace Shardbound.Game;
 public partial class SettingsPanel : CanvasLayer
 {
     private static readonly (string Action, string Label)[] Actions =
-        { ("ability_q", "Skill"), ("dodge", "Dodge"), ("stop", "Stop") };
+        {
+            ("ability_q", "Ability 1"), ("ability_w", "Ability 2"), ("ability_e", "Ability 3"), ("ability_r", "Ability 4"),
+            ("dodge", "Dodge"), ("stop", "Stop"),
+        };
 
     private readonly Boot _boot;
     private readonly UiPage _page = new();
@@ -90,17 +93,23 @@ public partial class SettingsPanel : CanvasLayer
                     // Opened from the title screen, it goes back to it.
                     GetTree().Paused = _boot.TitleOpen;
                     break;
-                case Key.Key1 or Key.Key2 or Key.Key3:
+                case >= Key.Key1 and <= Key.Key6:
                     _waiting = Actions[(int)(pressed - Key.Key1)].Action;
                     _message = "";
                     break;
-                case Key.Key4:
+                case Key.Key7:
                     settings.LargeText = !settings.LargeText;
                     break;
-                case Key.Key5:
+                case Key.Key8:
                     settings.StrongTelegraphs = !settings.StrongTelegraphs;
                     break;
-                case Key.Key6:
+                case Key.M:
+                    settings.MusicVolume = Louder(settings.MusicVolume);
+                    break;
+                case Key.E:
+                    settings.SfxVolume = Louder(settings.SfxVolume);
+                    break;
+                case Key.Key9:
                     settings.Restore();
                     _message = "Defaults restored.";
                     break;
@@ -118,37 +127,49 @@ public partial class SettingsPanel : CanvasLayer
         var extra = settings.LargeText ? 2 : 0;
         _page.Begin();
         _page.Place((_page.GetViewportRect().Size - new Vector2(1280, 720)) / 2);
-        _page.Glass(new Rect2(330, 60, 620, 600), 34);
-        _page.Diamond(new Vector2(370, 100), 8, Ui.Jade);
-        _page.Text(Ui.Title, "Paused", new Vector2(386, 78), 32, Ui.Ivory);
-        _page.Button(new Rect2(786, 84, 134, 34), "Esc", () => Press(Key.Escape), "Resume", 16 + extra);
-        _page.Rule(new Vector2(360, 130), new Vector2(920, 130), new Color(Ui.Brass, 0.5f));
+        _page.Glass(new Rect2(330, 20, 620, 680), 34);
+        _page.Diamond(new Vector2(370, 60), 8, Ui.Jade);
+        _page.Text(Ui.Title, _boot.TitleOpen ? "Settings" : "Paused", new Vector2(386, 38), 32, Ui.Ivory);
+        _page.Button(new Rect2(786, 44, 134, 34), "Esc", () => Press(Key.Escape), _boot.TitleOpen ? "Back" : "Resume", 16 + extra);
+        _page.Rule(new Vector2(360, 90), new Vector2(920, 90), new Color(Ui.Brass, 0.5f));
 
-        var y = 144f;
+        var y = 102f;
         for (var i = 0; i < Actions.Length; i++)
         {
             var (action, label) = Actions[i];
             Row(ref y, Key.Key1 + i, $"{label} key:", _waiting == action ? "press a key..." : settings.Keys[action], _waiting == action, extra);
         }
 
-        Row(ref y, Key.Key4, "Large text:", settings.LargeText ? "on" : "off", settings.LargeText, extra);
-        Row(ref y, Key.Key5, "Stronger warnings:", settings.StrongTelegraphs ? "on" : "off", settings.StrongTelegraphs, extra);
-        Row(ref y, Key.Key6, "Restore defaults", "", false, extra);
+        Row(ref y, Key.Key7, "Large text:", settings.LargeText ? "on" : "off", settings.LargeText, extra);
+        Row(ref y, Key.Key8, "Stronger warnings:", settings.StrongTelegraphs ? "on" : "off", settings.StrongTelegraphs, extra);
+        Volume(ref y, Key.M, "Music:", settings.MusicVolume, extra);
+        Volume(ref y, Key.E, "Effects:", settings.SfxVolume, extra);
+        Row(ref y, Key.Key9, "Restore defaults", "", false, extra);
 
         _page.Text(Ui.Bold, _message, new Vector2(362, y + 2), 16 + extra, Ui.Amber, 556);
-        y += 34;
+        y += 26;
         _page.Text(Ui.Title, "Controls", new Vector2(362, y), 21, Ui.Brass);
         _page.Wrapped(Ui.Body, "Right mouse button moves and attacks. " +
-            $"{settings.Keys["ability_q"]} skill, {settings.Keys["dodge"]} dodge, {settings.Keys["stop"]} stop, Tab switch fighter, " +
+            $"{settings.Keys["ability_q"]}, {settings.Keys["ability_w"]}, {settings.Keys["ability_e"]}, {settings.Keys["ability_r"]} abilities, {settings.Keys["dodge"]} dodge, {settings.Keys["stop"]} stop, Tab switch fighter, " +
             "F interact, T talk to partner, I gear, J journal.",
             new Vector2(362, y + 32), 16 + extra, Ui.Ivory, 556);
     }
 
+    private void Volume(ref float y, Key key, string label, float value, int extra)
+    {
+        var bar = new Rect2(620, y + 14, 210, 10);
+        Row(ref y, key, label, $"{value * 100:0}%", false, extra);
+        _page.Bar(bar, value, Ui.Jade);
+    }
+
     private void Row(ref float y, Key key, string label, string value, bool lit, int extra)
     {
-        var row = new Rect2(360, y, 560, 42);
-        _page.Button(row, ((int)(key - Key.Key0)).ToString(), () => Press(key), label, 17 + extra, lit: lit);
-        _page.Text(Ui.Bold, value, row.Position + new Vector2(300, 11), 17 + extra, lit ? Ui.Jade : Ui.Ivory, 244, HorizontalAlignment.Right);
-        y += 50;
+        var row = new Rect2(360, y, 560, 38);
+        _page.Button(row, OS.GetKeycodeString(key), () => Press(key), label, 17 + extra, lit: lit);
+        _page.Text(Ui.Bold, value, row.Position + new Vector2(300, 9), 17 + extra, lit ? Ui.Jade : Ui.Ivory, 244, HorizontalAlignment.Right);
+        y += 42;
     }
+
+    /// <summary>A fifth louder, and from full back to silent, so that one key or click is enough.</summary>
+    private static float Louder(float volume) => volume >= 0.99f ? 0f : Mathf.Min(1f, (Mathf.Floor(volume * 5f + 0.01f) + 1f) / 5f);
 }
