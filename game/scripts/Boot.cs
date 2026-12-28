@@ -276,10 +276,12 @@ public partial class Boot : Node2D
         if (reward.Ward)
             parts.Add("a ward");
 
-        parts.AddRange(news);
         _spoils = string.Join(", ", parts);
         if (_zone == Zone.Wilderness)
             _spoils += _cleared.Count > Wilderness.CampCount ? " (unbanked). All camps cleared." : " (unbanked)";
+        // Standing and shards are kept at once, so they go after the note about unbanked loot.
+        if (news.Count > 0)
+            _spoils += $"\n{string.Join(". ", news)}. +{Realm.ShardsPerWin} shards.";
         GD.Print($"reward: {_spoils}");
         Save();
     }

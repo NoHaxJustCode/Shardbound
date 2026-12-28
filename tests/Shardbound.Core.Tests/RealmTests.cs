@@ -54,7 +54,21 @@ public class RealmTests
         realm.Pass(Realm.MinutesPerDay * 60);
         Assert.NotNull(realm.Holder);
         Assert.Equal(59, realm.DecidedDay);
-        Assert.All(realm.Strength.Values, v => Assert.InRange(v, 0, 200));
+        Assert.All(realm.Strength.Values, v => Assert.InRange(v, 95, 105));
+    }
+
+    [Fact]
+    public void A_pledge_can_still_turn_the_crossing_after_a_long_absence()
+    {
+        for (ulong seed = 0; seed < 200; seed++)
+        {
+            var realm = new Realm(seed);
+            realm.Pass(Realm.MinutesPerDay * 30);
+            var underdog = realm.Holder == A ? B : A;
+            realm.Back(underdog);
+            realm.FightWon();
+            Assert.Equal(underdog, realm.Holder);
+        }
     }
 
     [Theory]

@@ -279,7 +279,7 @@ public partial class Boot
             case "courier":
                 _boardNews = _realm.ClaimRainSupplies() == RealmResult.Ok
                     ? $"Supplies washed loose in the rain. Take these: +{Realm.ShardsPerWin} shards."
-                    : "";
+                    : _realm.Weather == Weather.Rain ? "You already have today's supplies." : "";
                 _dialogue.OpenMenu(CourierPage);
                 break;
             case "witness":

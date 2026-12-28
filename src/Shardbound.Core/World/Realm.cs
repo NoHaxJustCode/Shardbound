@@ -34,7 +34,10 @@ public sealed class Realm
     public const int StorageCost = 20;
     public const int StorageBonus = 10;
     private const int Support = 30;
-    private const int MaxStrength = 200;
+    // A narrow band, so that neither side can run away with the crossing and a pledge can always turn it.
+    private const int MinStrength = 95;
+    private const int MaxStrength = 105;
+    private const int Swing = 5;
 
     private readonly ulong _seed;
     private float _fraction;
@@ -184,7 +187,8 @@ public sealed class Realm
             .ToList();
         Holder = scored.MaxBy(s => s.Score).Id;
         foreach (var faction in Factions)
-            Strength[faction.Id] = Math.Clamp(Strength[faction.Id] + (faction.Id == Holder ? 10 : -10), 0, MaxStrength);
+            Strength[faction.Id] = Math.Clamp(
+                Strength[faction.Id] + (faction.Id == Holder ? Swing : -Swing), MinStrength, MaxStrength);
 
         DecidedDay = Day;
         Pledge = null;
