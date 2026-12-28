@@ -104,7 +104,7 @@ public partial class Boot
 
         var pack = _pack.Select(add => add.GetNode<Vitals>("Vitals")).Where(vitals => !vitals.IsDead).ToList();
         if (BruteVitals.IsDead)
-            return new HudEnemy($"Shardlings left: {pack.Count}", pack.Sum(v => v.Health), pack.Sum(v => v.MaxHealthNow), 0);
+            return new HudEnemy($"Others left: {pack.Count}", pack.Sum(v => v.Health), pack.Sum(v => v.MaxHealthNow), 0);
 
         var name = _zone == Zone.Place ? PlaceFoe.Name : _brute.IsBoss ? "The Warden" : _brute.Miniboss ? "Elder Guardian" : "Stone Guardian";
         if (pack.Count > 0)

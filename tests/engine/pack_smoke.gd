@@ -28,6 +28,24 @@ func calm() -> void:
 	for e in get_nodes_in_group("enemies"):
 		e.set("Aggressive", false)
 
+func kind(id: String):
+	return pack().filter(func(e): return e.KindId == id)[0]
+
+# What the first strike of one enemy costs someone who stands still.
+func alone(id: String, away: float) -> float:
+	calm()
+	await wait(3.0)
+	var it = kind(id)
+	it.position = p.position + Vector2(-away, 0)
+	hero.ResetActor()
+	it.set("Aggressive", true)
+	for i in ticks * 6:
+		await tick()
+		if hero.Health < hero.MaxHealthNow:
+			break
+	it.set("Aggressive", false)
+	return hero.MaxHealthNow - hero.Health
+
 func win() -> void:
 	for e in get_nodes_in_group("enemies"):
 		e.get_node("Vitals").Harm(10000.0)
@@ -76,30 +94,49 @@ func _run() -> void:
 	check("the camp wakes together", get_nodes_in_group("enemies").all(func(e): return e.Phase != 0))
 	check("the top bar counts the shardlings", n.HudText.contains("Guardian + 3"), n.HudText)
 
-	# The shardlings alone, all from one spot.
+	# Each kind by itself, against someone who stands still. All start from one spot.
 	brute.get_node("Vitals").Harm(10000.0)
 	for e in far:
 		e.position = p.position + Vector2(-300, 0)
-	hero.ResetActor()
-	for i in ticks * 6:
-		await tick()
-		if hero.Health < 100.0:
-			break
-	var lost: float = 100.0 - hero.Health
-	check("shardlings hit lightly", lost > 0.0 and lost <= 24.0 and is_zero_approx(fmod(lost, 8.0)), "lost %.1f" % lost)
+	await wait(0.6)
 	var closest := 1000.0
 	for a in far:
 		for b in far:
 			if a != b:
 				closest = min(closest, a.position.distance_to(b.position))
 	check("they do not stand in one spot", closest > 15.0, "closest %.0f" % closest)
-	check("the top bar says how many are left", n.HudText.contains("Shardlings left: 3"), n.HudText)
+	check("the top bar says how many are left", n.HudText.contains("Others left: 3"), n.HudText)
+	check("a shardling hits lightly", await alone("shardling", 60.0) == 8.0)
+	var spitter = kind("spitter")
+	check("a spitter strikes from afar", await alone("spitter", 300.0) == 10.0 and spitter.position.distance_to(p.position) > 250.0, "%.0f away" % spitter.position.distance_to(p.position))
+	p.position = spitter.position + Vector2(90, 0)
+	spitter.set("Aggressive", true)
+	await wait(5.0)
+	check("and backs away from anyone near", spitter.position.distance_to(p.position) > 150.0, "%.0f away" % spitter.position.distance_to(p.position))
+	var burster = kind("burster")
+	check("a burster goes off once, and hard", await alone("burster", 200.0) == 22.0 and burster.get_node("Vitals").IsDead)
 	await win()
 	await press(KEY_ENTER)
 
 	# How one fighter fares when the AI plays, for tuning.
 	calm()
 	check("the lair has its own two", pack().size() == 2)
+	var chief = brute.get_node("Vitals")
+	chief.Harm(200.0)
+	var before: float = chief.Health
+	p.position = brute.position + Vector2(-200, 0)
+	hero.ResetActor()
+	var mender = kind("mender")
+	mender.set("Aggressive", true)
+	for i in ticks * 6:
+		await tick()
+		if mender.WindupProgress > 0.0 and mender.Threatens(mender.position):
+			break
+		if chief.Health > before:
+			break
+	check("a mender heals the others and hurts nobody", chief.Health > before and not mender.Threatens(mender.position) and hero.Health == hero.MaxHealthNow, "%.0f to %.0f" % [before, chief.Health])
+	chief.ResetActor()
+	mender.set("Aggressive", false)
 	hero.ResetActor()
 	p.position = brute.position + Vector2(-200, 0)
 	for e in get_nodes_in_group("enemies"):

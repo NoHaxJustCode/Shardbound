@@ -27,7 +27,7 @@ public class PlaceTests
     [Fact]
     public void Every_fight_is_its_own_and_every_strike_can_be_walked_away_from()
     {
-        Assert.Equal(Place.All.Count, Place.All.Select(place => string.Join(",", place.Foe.Phases.SelectMany(phase => phase)) + place.Foe.Shardlings).Distinct().Count());
+        Assert.Equal(Place.All.Count, Place.All.Select(place => string.Join(",", place.Foe.Phases.SelectMany(phase => phase)) + string.Join(",", place.Foe.Pack)).Distinct().Count());
         // Fighters walk about 220 a second; the mark lands on them, or 200 away from them for a ring.
         foreach (var strike in Place.All.SelectMany(place => place.Foe.Phases.SelectMany(phase => phase)))
         {
@@ -119,5 +119,23 @@ public class PlaceTests
             story.Flags.Add(walk.Done);
             Assert.False(walk.IsOn(story));
         }
+    }
+
+    [Fact]
+    public void Every_lesser_enemy_can_be_walked_away_from()
+    {
+        Assert.Equal(EnemyKind.All.Count, EnemyKind.All.Select(kind => kind.Id).Distinct().Count());
+        Assert.All(EnemyKind.All.Where(kind => kind.Damage > 0f), kind => Assert.True(kind.Radius / 220f < kind.Windup, kind.Name));
+        // A lone healer would never let a fight end.
+        Assert.All(Place.All, place => Assert.True(place.Foe.Pack.Count(kind => kind.Mends > 0f) <= 1));
+    }
+
+    [Fact]
+    public void Each_camp_of_the_wild_shows_something_new()
+    {
+        Assert.Empty(Wilderness.Pack(0));
+        var seen = new HashSet<string>();
+        for (var camp = 1; camp <= Wilderness.CampCount; camp++)
+            Assert.True(Wilderness.Pack(camp).Count(kind => seen.Add(kind.Id)) > 0);
     }
 }
