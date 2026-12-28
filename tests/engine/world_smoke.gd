@@ -136,5 +136,5 @@ func _run() -> void:
 		bad.close()
 	await reopen()
 	await use("town")
-	check("with no good copy, nothing is overwritten", FileAccess.get_file_as_string(path) == "{ not a save", FileAccess.get_file_as_string(path).left(40))
+	check("with no good copy, nothing is overwritten and the warning stays", n.SavingOff.contains("Saving is off") and FileAccess.get_file_as_string(path) == "{ not a save", n.SavingOff)
 	finish()

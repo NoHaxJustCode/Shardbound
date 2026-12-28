@@ -207,7 +207,7 @@ public partial class Boot : Node2D
             : _party.SwapRemaining > 0f ? $"    Tab swap: {_party.SwapRemaining:0.0} s"
             : "    Tab swap: ready";
         var expedition = _pouch.IsEmpty ? "" : $"    Unbanked: {_pouch.Count}";
-        var notice = _notice.Length == 0 ? "" : "\n" + _notice;
+        var notice = (_notice.Length == 0 ? "" : "\n" + _notice) + (_savingOff.Length == 0 ? "" : "\n" + _savingOff);
         _status.Text = $"You: {(ControllingPartner ? Companion : _hero).Name} ({party})    {active.AbilityStatus}{swap}{expedition}{notice}";
 
         var lost = _player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead);

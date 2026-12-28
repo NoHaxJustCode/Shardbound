@@ -219,6 +219,7 @@ public partial class GearPanel : CanvasLayer
         else
         {
             Loadout.Inventory.Discard(item.Id);
+            _boot.Save();
             _discarding = null;
             _item = Math.Max(0, Math.Min(_item, Loadout.Inventory.Items.Count - 1));
             _message = $"{item.Def.Name} is gone.";

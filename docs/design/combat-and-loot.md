@@ -39,7 +39,7 @@ Use inscription capacity; costly effects consume more capacity. Chance-based app
 - TEMPORARY while D024 is open: death loses all unbanked items, runes and wards; gear, banked things and XP are kept. Unbanked items cannot be equipped.
 - Only the outpost banks; it also heals. Camps refill after returning to town.
 - Save file `user://save.json` (Windows: `%APPDATA%\Godot\app_userdata\Shardbound`), one backup. An unusable save is never overwritten; move it away to start over.
-- A load resumes at the last checkpoint. Quitting during a fight therefore escapes it; anti-reload rules are undecided.
+- A load resumes at the last checkpoint. Quitting or using the town gate during a fight therefore escapes it with the loot; anti-reload rules are undecided.
 
 ## Warfront loot state
 Loot acquired in a Warfront is unsecured until banking at a valid outpost. Equipment already equipped/secured persists through death. Death respawns at checkpoint/outpost and risks a defined amount of unsecured resources only. Prevent duplication on banking, reload and death. Decision on save restrictions in expeditions is open; don't silently implement save-scumming prevention.

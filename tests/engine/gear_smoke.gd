@@ -56,7 +56,7 @@ func _run() -> void:
 	hero.Harm(5.0)
 	await press(KEY_I)
 	await press(KEY_E)
-	check("the build cannot change mid-fight", gear().contains("Finish or restart") and gear().contains("[Lancer]"))
+	check("the build cannot change mid-fight", gear().contains("Change your build in town") and gear().contains("[Lancer]"))
 	await press(KEY_ESCAPE)
 	check("closing without changes keeps the fight", hero.Health == 120.0, "health %.0f" % hero.Health)
 

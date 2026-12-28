@@ -118,6 +118,23 @@ public class PersistenceTests : IDisposable
     }
 
     [Fact]
+    public void A_locked_save_is_not_treated_as_damaged()
+    {
+        if (!OperatingSystem.IsWindows())
+            return; // Other systems do not enforce file locks.
+
+        var store = new SaveStore(Path_);
+        store.Save(Geared(100));
+        using (new FileStream(Path_, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Equal(LoadStatus.Busy, store.Load().Status);
+            Assert.Throws<IOException>(() => store.Save(Geared(200)));
+        }
+
+        Assert.Equal(100, store.Load().Save!.Xp);
+    }
+
+    [Fact]
     public void Banking_moves_loot_once_and_only_at_an_outpost()
     {
         var loadout = new Loadout();

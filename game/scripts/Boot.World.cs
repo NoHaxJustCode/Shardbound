@@ -31,6 +31,7 @@ public partial class Boot
     private int _camp;
     private bool _deathHandled;
     private string _notice = "";
+    private string _savingOff = "";
     private SaveStore? _store;
     private Vector2 _spawn;
 
@@ -38,6 +39,7 @@ public partial class Boot
     public int CurrentZone => (int)_zone;
     public int PouchCount => _pouch.Count;
     public string Notice => _notice;
+    public string SavingOff => _savingOff;
     public Vector2 Pad(string name) => _pads[name];
 
     private static Vector2 Center(Cell cell) => new((cell.Column + 0.5f) * CellSize, (cell.Row + 0.5f) * CellSize);
@@ -282,10 +284,11 @@ public partial class Boot
         var store = new SaveStore(path);
         var result = store.Load();
         GD.Print($"save file {path}: {result.Status}");
-        if (result.Status is LoadStatus.Unreadable or LoadStatus.TooNew)
+        if (result.Status is LoadStatus.Unreadable or LoadStatus.TooNew or LoadStatus.Busy)
         {
             _store = null;
-            _notice = $"Saving is off. {result.Problem} Move the file away to start over: {path}";
+            // Stays on screen for the whole session, unlike ordinary notices.
+            _savingOff = $"Saving is off. {result.Problem} Move the file away to start over: {path}";
             return;
         }
 

@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Shardbound.Core.Saves;
 
-public enum LoadStatus { None, Loaded, RecoveredBackup, Unreadable, TooNew }
+public enum LoadStatus { None, Loaded, RecoveredBackup, Unreadable, TooNew, Busy }
 
 public sealed record LoadResult(LoadStatus Status, SaveData? Save, string Problem = "");
 
@@ -40,9 +40,13 @@ public sealed class SaveStore
             save.Restore();
             return new(LoadStatus.Loaded, save);
         }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            // Locked or forbidden says nothing about the contents, so it must not count as damage.
+            return new(LoadStatus.Busy, null, error.Message);
+        }
         catch (Exception error) when (error is JsonException or InvalidDataException or KeyNotFoundException
-            or InvalidOperationException or FormatException or ArgumentException or NullReferenceException
-            or IOException or UnauthorizedAccessException)
+            or InvalidOperationException or FormatException or ArgumentException or NullReferenceException)
         {
             return new(LoadStatus.Unreadable, null, error.Message);
         }
@@ -52,7 +56,7 @@ public sealed class SaveStore
     public LoadResult Load()
     {
         var main = Read(_path);
-        if (main.Status is LoadStatus.Loaded or LoadStatus.TooNew)
+        if (main.Status is LoadStatus.Loaded or LoadStatus.TooNew or LoadStatus.Busy)
             return main;
 
         var backup = Read(Backup);
@@ -77,6 +81,9 @@ public sealed class SaveStore
             throw new InvalidDataException("The new save did not read back: " + check.Problem);
 
         var current = Read(_path);
+        if (current.Status == LoadStatus.Busy)
+            throw new IOException("The save file is in use: " + current.Problem);
+
         if (current.Status == LoadStatus.Loaded)
         {
             File.Replace(temp, _path, Backup);
