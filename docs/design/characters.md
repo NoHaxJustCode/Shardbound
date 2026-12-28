@@ -1,6 +1,6 @@
 # Eight characters
 
-**Roster v0.1:** exactly eight characters, all adults, each usable as the selected protagonist or encountered as a potential partner. Names, races, origins, exact kit and visual designs are proposed; player-confirmed roster size and partnership eligibility are fixed. The chosen protagonist is never an NPC candidate in the same run. All seven others are romance-eligible independent of protagonist choice. No additional playable characters.
+**Roster v0.1:** exactly eight characters, all adults, each usable as the selected protagonist or encountered as a potential partner. Names and story roles are confirmed (D034), with each arc in [story.md](story.md). Races, exact kit and visual designs are proposed; player-confirmed roster size and partnership eligibility are fixed. The chosen protagonist is never an NPC candidate in the same run. All seven others are romance-eligible independent of protagonist choice. No additional playable characters.
 
 Each kit uses aimed abilities, a distinct resource and tags shared by Resonance. Exact numbers and input bindings are tuning work. A character's origin knowledge, independent ambition and loyalty conflict should inform both their protagonist and potential companion routes. Neither romance nor a specific partner is required to complete the story.
 
