@@ -13,17 +13,17 @@ public partial class Projectile : Node2D
     private Vector2 _direction;
     private float _speed;
     private float _remaining;
-    private float _damage;
+    private ActionDef _action = null!;
     private Rid _ignore;
 
-    public void Launch(Vector2 origin, Vector2 direction, float speed, float range, float damage, Rid ignore)
+    public void Launch(Vector2 origin, Vector2 direction, float speed, ActionDef action, Rid ignore)
     {
         Position = origin;
         Rotation = direction.Angle();
         _direction = direction;
         _speed = speed;
-        _remaining = range;
-        _damage = damage;
+        _remaining = action.Range;
+        _action = action;
         _ignore = ignore;
         AddToGroup("projectiles");
     }
@@ -34,7 +34,8 @@ public partial class Projectile : Node2D
         var from = GlobalPosition;
         var to = from + _direction * step;
 
-        var query = PhysicsRayQueryParameters2D.Create(from, to, exclude: new Godot.Collections.Array<Rid> { _ignore });
+        var query = PhysicsRayQueryParameters2D.Create(
+            from, to, collisionMask: 1, exclude: new Godot.Collections.Array<Rid> { _ignore });
         var wall = GetWorld2D().DirectSpaceState.IntersectRay(query);
         if (wall.Count > 0)
             to = (Vector2)wall["position"];
@@ -50,7 +51,7 @@ public partial class Projectile : Node2D
                 continue;
 
             _hit.Add(target);
-            var result = target.Hit(_damage);
+            var result = target.Strike(_action);
             GD.Print($"lance hit {target.ActorId} for {result.Damage}, killed: {result.Killed}");
         }
 

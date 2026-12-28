@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Combat;
@@ -24,7 +26,6 @@ public partial class Brute : Node2D
 
     private readonly EnemyBrain _brain = new(aggroRange: 420f, attackRange: Slam.Range, windup: 0.8f, recovery: 0.9f);
     private Vitals _vitals = null!;
-    private Vitals _target = null!;
     private NavigationAgent2D _agent = null!;
     private Node2D _telegraph = null!;
     private float _repathIn;
@@ -32,11 +33,11 @@ public partial class Brute : Node2D
     // Read by the engine smoke tests.
     public int Phase => (int)_brain.Phase;
     public Vector2 SlamCenter { get; private set; }
+    public float WindupProgress => _brain.WindupProgress;
 
     public override void _Ready()
     {
         _vitals = GetNode<Vitals>("Vitals");
-        _target = GetNode<Vitals>("../Player/Vitals");
         _agent = GetNode<NavigationAgent2D>("Agent");
         _telegraph = GetNode<Node2D>("../Telegraph");
         _telegraph.Draw += DrawTelegraph;
@@ -51,39 +52,61 @@ public partial class Brute : Node2D
 
     public override void _PhysicsProcess(double delta)
     {
-        var distance = Aggressive ? GlobalPosition.DistanceTo(_target.GlobalPosition) : float.MaxValue;
-        var order = _brain.Tick((float)delta, distance, !_vitals.IsDead, !_target.IsDead);
+        var target = NearestHero();
+        var distance = Aggressive && target is not null
+            ? GlobalPosition.DistanceTo(target.GlobalPosition)
+            : float.MaxValue;
+        var order = _brain.Tick((float)delta, distance, !_vitals.IsDead, target is not null);
 
         if (order == EnemyOrder.StartWindup)
         {
             // The spot is fixed when the warning appears, so moving away works.
-            SlamCenter = _target.GlobalPosition;
+            SlamCenter = target!.GlobalPosition;
             _telegraph.GlobalPosition = SlamCenter;
             // Otherwise the warning would visibly slide over from the previous spot.
             _telegraph.ResetPhysicsInterpolation();
         }
-        else if (order == EnemyOrder.Strike && CombatRules.Use(_vitals.Actor, Slam) == ActionResult.Ok
-                 && _target.GlobalPosition.DistanceTo(SlamCenter) <= SlamRadius)
+        else if (order == EnemyOrder.Strike && CombatRules.Use(_vitals.Actor, Slam) == ActionResult.Ok)
         {
-            var result = _target.Hit(Slam.Damage);
-            GD.Print($"slam hit for {result.Damage}, killed: {result.Killed}");
+            // The marked area hurts every hero standing in it.
+            foreach (var hero in Heroes())
+            {
+                if (hero.GlobalPosition.DistanceTo(SlamCenter) > SlamRadius)
+                    continue;
+
+                var result = hero.Hit(Slam.Damage);
+                GD.Print($"slam hit {hero.ActorId} for {result.Damage}, killed: {result.Killed}");
+            }
         }
 
         _telegraph.Visible = _brain.Phase == EnemyPhase.Windup;
         _telegraph.QueueRedraw();
 
-        if (_brain.Phase == EnemyPhase.Chase)
-            Chase((float)delta);
+        if (_brain.Phase == EnemyPhase.Chase && target is not null)
+            Chase(target.GlobalPosition, (float)delta);
     }
 
-    private void Chase(float delta)
+    private IEnumerable<Vitals> Heroes()
+    {
+        foreach (var node in GetTree().GetNodesInGroup("heroes"))
+        {
+            var vitals = node.GetNode<Vitals>("Vitals");
+            if (!vitals.IsDead)
+                yield return vitals;
+        }
+    }
+
+    private Vitals? NearestHero() =>
+        Heroes().MinBy(hero => hero.GlobalPosition.DistanceSquaredTo(GlobalPosition));
+
+    private void Chase(Vector2 goal, float delta)
     {
         // Paths are refreshed a few times a second rather than every step.
         _repathIn -= delta;
         if (_repathIn <= 0f)
         {
             _repathIn = RepathInterval;
-            _agent.TargetPosition = _target.GlobalPosition;
+            _agent.TargetPosition = goal;
         }
 
         var next = _agent.GetNextPathPosition();

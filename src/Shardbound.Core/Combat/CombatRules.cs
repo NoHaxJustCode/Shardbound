@@ -1,7 +1,14 @@
 namespace Shardbound.Core.Combat;
 
 /// <summary>What an attack or ability costs and does. All numbers are provisional tuning.</summary>
-public sealed record ActionDef(StableId Id, float Damage, float Range, float Cooldown, float Cost = 0f);
+public sealed record ActionDef(StableId Id, float Damage, float Range, float Cooldown, float Cost = 0f)
+{
+    /// <summary>Resonance mark this action leaves on what it hits.</summary>
+    public string? Applies { get; init; }
+
+    /// <summary>Resonance tag that can set off a mark already on the target.</summary>
+    public string? Tag { get; init; }
+}
 
 public enum ActionResult
 {
@@ -78,6 +85,39 @@ public static class CombatRules
         var before = target.Health;
         target.TakeDamage(damage);
         return new HitResult(before - target.Health, target.IsDead);
+    }
+
+    /// <summary>
+    /// A connecting hit from an action: its damage, then at most one Resonance reaction. The bonus is plain
+    /// damage that carries no tag and leaves no mark, so a chain can never feed itself.
+    /// </summary>
+    public static StrikeResult Strike(ActionDef action, Actor target)
+    {
+        if (target.IsDead)
+            return default;
+
+        var hit = ApplyHit(target, action.Damage);
+        var bonus = default(HitResult);
+        if (target.Mark is { } mark && action.Tag is { } tag && target.CanResonate
+            && Resonance.TryGetBonus(mark, tag, out var amount))
+        {
+            target.ConsumeMark(Resonance.Lockout);
+            bonus = ApplyHit(target, amount);
+        }
+        else if (action.Applies is { } applies && !target.IsDead)
+        {
+            target.SetMark(applies, Resonance.MarkSeconds);
+        }
+
+        return new StrikeResult(hit, bonus);
+    }
+
+    /// <summary>Resource earned by fighting, such as on a landed basic attack.</summary>
+    public static void Gain(Actor actor, float amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        if (!actor.IsDead)
+            actor.Resource?.Gain(amount);
     }
 
     public static void Advance(Actor actor, float seconds)

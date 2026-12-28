@@ -327,8 +327,8 @@
           "scope": "Separate protagonist identity from controlled actor; optional partner slot, add/reject/depart commands; prototype identity fixtures.",
           "acceptance": "MC immutable; exactly zero/one distinct partner; self/unknown/second reject; depart resets control atomically to MC.",
           "verification": "Table tests for valid/invalid party transitions, departure while either controlled, invariant assertions after each command.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "PartyState with table tests. Implemented; Linux unit tests and engine smoke PASS. Windows and hands-on play NOT_RUN. Blocked until S01 is done.",
           "references": [
             "docs/design/partnerships.md",
             "docs/technical/content-contracts.md"
@@ -351,8 +351,8 @@
           "scope": "Implement second distinctly resourced, individually defined kit and both actor scene adapters; no full roster.",
           "acceptance": "Both prototype characters playable with independent resource and cooldown state; core reused; one partner maximum.",
           "verification": "Unit tests independence and costs; manually pilot each kit solo in arena, check readability and failures.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Two placeholder kits, Lancer (mana) and Blade (earned echo); not roster characters. Implemented; Linux unit tests and engine smoke PASS. Windows and hands-on play NOT_RUN. Blocked until S01 is done.",
           "references": [
             "docs/design/partnerships.md",
             "docs/design/characters.md",
@@ -375,8 +375,8 @@
           "scope": "Partner follows, selects legal attacks and abilities using lightweight state/utility, respects range/collision.",
           "acceptance": "Non-controlled partner acts automatically; no invalid command loops, path recalculation bounded, no extra playable member.",
           "verification": "Test action selection for low resource/cooldown, target absence and distance; play arena watching follow and attack; trace rejected action rates.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "PartnerBrain follows, attacks, uses its skill and dodges with a reaction delay. Implemented; Linux unit tests and engine smoke PASS. Windows and hands-on play NOT_RUN. Blocked until S01 is done.",
           "references": [
             "docs/design/partnerships.md",
             "docs/design/characters.md",
@@ -399,8 +399,8 @@
           "scope": "Swap input, transition authority and camera/UI; short configurable cooldown, reset on departure/solo.",
           "acceptance": "Only controlled actor receives input; AI not issuing commands for controlled actor; locked swap/solo rejected; identity unchanged.",
           "verification": "Unit tests swap twice immediately, cooldown expiry, departure while partner controlled; manually swap during fight and check actor traces.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Tab swaps with a 1 s cooldown; camera follows; control passes to a survivor. Implemented; Linux unit tests and engine smoke PASS. Windows and hands-on play NOT_RUN. Blocked until S01 is done.",
           "references": [
             "docs/design/partnerships.md",
             "docs/design/characters.md",
@@ -425,8 +425,8 @@
           "scope": "Implement one compatible tag/construct interaction, incompatible case, chain ID/internal limits; no bespoke combo explosion.",
           "acceptance": "Compatible hit triggers defined effect exactly once; incompatible doesn't; self/recursive chains terminate; solo fallback explicit.",
           "verification": "Deterministic tests for tags, repeats, recursion cap, effect ordering; manual duo trigger and non-trigger case; log chain IDs.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Lance leaves brittle, cleave shatters it once. Solo has no Resonance in this prototype. Implemented; Linux unit tests and engine smoke PASS. Windows and hands-on play NOT_RUN. Blocked until S01 is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md"
@@ -449,8 +449,8 @@
           "scope": "Compare provisional solo and duo in same arena, identify unfair mechanics and minimal tuning; do not finalize values.",
           "acceptance": "Each available kit wins solo with skill; duo demonstrably helps without mandatory partner or romance bonus; assumptions written.",
           "verification": "Run repeated seeded encounter/domain sims where meaningful; manual same encounter using each available kit and pair; report elapsed/survival/damage and sample caveats, repair softlocks.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "AI-piloted at 60 Hz, one run each: solo lancer 5.3 s, solo blade 5.4 s, duo 2.3 s and 1.9 s; all won without damage. The pilot's dodging is not a human's, so difficulty is untested. Implemented; Linux unit tests and engine smoke PASS. Windows and hands-on play NOT_RUN. Blocked until S01 is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/technical/content-contracts.md"

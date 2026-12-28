@@ -14,6 +14,7 @@ public partial class Vitals : Node2D
     [Export] public float MaxHealth { get; set; } = 100f;
     [Export] public float MaxResource { get; set; }
     [Export] public float ResourcePerSecond { get; set; }
+    [Export] public bool StartsEmpty { get; set; }
 
     /// <summary>Body radius used for clicks and attack reach.</summary>
     [Export] public float Radius { get; set; } = 22f;
@@ -31,11 +32,18 @@ public partial class Vitals : Node2D
 
     public void ResetActor()
     {
-        var pool = MaxResource > 0f ? new ResourcePool(MaxResource, ResourcePerSecond) : null;
+        var pool = MaxResource > 0f ? new ResourcePool(MaxResource, ResourcePerSecond, StartsEmpty) : null;
         Actor = new Actor(StableId.Parse(ActorId), IsEnemy ? Team.Enemy : Team.Player, MaxHealth, pool);
         _flash = 0f;
+        Resonances = 0;
         QueueRedraw();
     }
+
+    /// <summary>Takes plain damage. For test scripts, which cannot receive a hit result.</summary>
+    public void Harm(float amount) => Hit(amount);
+
+    /// <summary>Grants earned resource.</summary>
+    public void Charge(float amount) => CombatRules.Gain(Actor, amount);
 
     public HitResult Hit(float damage)
     {
@@ -43,6 +51,23 @@ public partial class Vitals : Node2D
         ShowHit(result);
         return result;
     }
+
+    /// <summary>A connecting skill, which may set off a Resonance reaction.</summary>
+    public StrikeResult Strike(ActionDef action)
+    {
+        var result = CombatRules.Strike(action, Actor);
+        if (result.Resonated)
+        {
+            Resonances++;
+            GD.Print($"resonance {Resonances} on {ActorId}: +{result.Bonus.Damage}");
+        }
+
+        ShowHit(new HitResult(result.Damage, result.Killed));
+        return result;
+    }
+
+    /// <summary>Reactions this fighter has suffered. Read by the tests.</summary>
+    public int Resonances { get; private set; }
 
     public void ShowHit(HitResult result)
     {
