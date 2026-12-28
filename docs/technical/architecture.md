@@ -1,5 +1,7 @@
 # Technical architecture
 
+> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D036). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
+
 Status: PROPOSED until toolchain validated (ADR 0001). Windows-targeted offline modular monolith; no backend/server required. Godot 4 .NET/C#; pin actual editor/.NET versions during B001. Prefer local simple modules; avoid overengineering before profiling.
 
 ## Layers and dependency direction

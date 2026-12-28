@@ -1,5 +1,7 @@
 # Combat and progression
 
+> **Update 2026-12-28:** the game is now 3D in Unreal with WASD movement, mouse aim and remappable ability keys (D036, D037). Where this page says 2D, right-click movement or QWER, it describes the Godot reference game.
+
 ## Combat target
 Responsive real-time 2D top-down action with mouse movement (right-click to move) and mouse aim. Skillshots, short readable windups, cooldowns and character-specific resources. Clear enemy telegraphs; dodge timing and positioning are rewarded. Protagonist plus at most one partner. Each character can be controlled, default MC when solo; other character uses automated AI. Bosses include cinematic multiphase creatures and dangerous humanoids with readable player-like kits.
 

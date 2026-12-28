@@ -1,5 +1,7 @@
 # Shardbound agent and skill usage (proposal)
 
+> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D036). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
+
 This is a project-local workflow proposal, not an approved design change. Current card and gate status is in [plan.json](sprints/plan.json); ongoing handoffs, owners and blockers are in the [delivery control room (issue #4)](https://github.com/NoHaxJustCode/Shardbound/issues/4). Read AGENTS.md, docs/production/decisions.md and docs/production/backlog.md first. Use the [sprint delivery plan](sprint-plan.md) and take only the unit that plan.json and the owner make ready.
 
 ## Invoke from the repository

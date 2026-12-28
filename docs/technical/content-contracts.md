@@ -1,5 +1,7 @@
 # Content and state contracts (proposed)
 
+> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D036). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
+
 Illustrative schemas; these are not implemented APIs. Define typed C# records/interfaces and validate with versioned registry before production.
 
 ## Stable identifiers

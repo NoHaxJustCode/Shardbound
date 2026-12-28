@@ -2,16 +2,20 @@
 
 > **Picking this project up? Read [docs/HANDOFF.md](docs/HANDOFF.md) first.** On 2026-12-28 the game moved to 3D in Unreal Engine; the Godot game described below is reference only.
 
-Working title for an original, single-player, 2D top-down action RPG for Windows.
+Working title for an original, single-player, 3D action RPG for Windows with an angled top-down camera.
 
 Five factions remember five incompatible versions of a catastrophic event. Choose one of eight established protagonists, investigate the Sundering, and journey alone or with one other character. Your partner can become a friend, lover, rival, or enemy. Combat combines skillshots, character-specific resources, build-defining enchantments, and cross-character Resonance. Contested Warfronts connect exploration, dynamic faction events, and high-risk loot.
 
-**Status:** Early prototype. You choose Mira or Cael, hear the opening of the story and fight in a small arena. Right-click to move or attack, S to stop, Q, W, E and R for abilities, Space to dodge, Enter to restart after a fight. F1 switches hero, F2 adds a partner who fights alongside you, Tab swaps which one you control, F3 brings in a miniboss, and I opens the gear screen (items, skill points and inscriptions from won fights; X twice discards an item). F uses a gateway: the trial arena leads to a town, and the town to a wilderness where loot is lost on death unless you bank it at the outpost. Later camps there are packs. The game saves itself and resumes at your last checkpoint. In town, talk to Tamsin and read the old ledger with F, talk to your partner with T, and read the journal with J. After chapter 2 a travel gate in town leads to five factions, and the story runs through to three endings; [the outline](docs/design/story.md) has spoilers. The town also has a faction board, a guild hall, a courier and a campfire that passes time. A sealed door in town leads to a placeholder boss, weathered stones hide a side trail, the smith reforges gear (V on the gear screen), and Esc opens settings. The first implementation target is a small continuously playable combat sandbox. The full narrative and systems are long-term goals, not the scope of the first release.
+**Status:** Moving to Unreal Engine. No Unreal build exists yet. The rest of this paragraph and "Run it" describe the Godot reference game: you choose Mira or Cael, hear the opening of the story and fight in a small arena. Right-click to move or attack, S to stop, Q, W, E and R for abilities, Space to dodge, Enter to restart after a fight. F1 switches hero, F2 adds a partner who fights alongside you, Tab swaps which one you control, F3 brings in a miniboss, and I opens the gear screen (items, skill points and inscriptions from won fights; X twice discards an item). F uses a gateway: the trial arena leads to a town, and the town to a wilderness where loot is lost on death unless you bank it at the outpost. Later camps there are packs. The game saves itself and resumes at your last checkpoint. In town, talk to Tamsin and read the old ledger with F, talk to your partner with T, and read the journal with J. After chapter 2 a travel gate in town leads to five factions, and the story runs through to three endings; [the outline](docs/design/story.md) has spoilers. The town also has a faction board, a guild hall, a courier and a campfire that passes time. A sealed door in town leads to a placeholder boss, weathered stones hide a side trail, the smith reforges gear (V on the gear screen), and Esc opens settings. The first implementation target is a small continuously playable combat sandbox. The full narrative and systems are long-term goals, not the scope of the first release.
 
 ## Start here
 
 | Document | Purpose |
 |---|---|
+| [Handoff](docs/HANDOFF.md) | Current state, decisions, unfinished work and next steps |
+| [Unreal carry-over](docs/unreal/README.md) | Rules and data to rebuild from |
+| [Story status](docs/story/README.md) | Approved and draft story documents |
+| [3D effects](docs/design/effects-3d.md) | Attack and ability effect designs |
 | [AGENTS.md](AGENTS.md) | Mandatory working agreement for coding agents |
 | [Design baseline](docs/design/game-design.md) | Confirmed game direction and gameplay systems |
 | [World and story bible](docs/design/world-bible.md) | Factions, races, Realms, mystery, evidence, ending branches |
@@ -36,7 +40,7 @@ Five factions remember five incompatible versions of a catastrophic event. Choos
 4. Validate acceptance criteria and maintain a playable main branch.
 5. Update docs for changed contracts; describe tests, limitations and follow-ups in the PR.
 
-## Run it
+## Run the Godot reference game
 
 Install the **.NET** build of [Godot 4.8](https://godotengine.org/download/) and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Then import `game/project.godot` in Godot and press **F5**.
 
