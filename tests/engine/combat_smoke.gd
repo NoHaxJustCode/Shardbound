@@ -52,6 +52,19 @@ func _run() -> void:
 	await wait(0.3)
 	check("clicking high on the picture attacks", dummy.position.y - top.y > 60.0 and vitals.Health < 60.0 and p.position.distance_to(Vector2(1320, 860)) < 1.0, "%.0f above, health %.0f" % [dummy.position.y - top.y, vitals.Health])
 	await reset(Vector2(1320, 860))
+	dummy.set("Aggressive", true)
+	p.position = dummy.position + Vector2(50, 0)
+	for i in ticks * 3:
+		await tick()
+		if dummy.WindupProgress > 0.0:
+			break
+	var threatened: bool = dummy.Threatens(p.position)
+	left = vitals.Health
+	tap(top)
+	await wait(0.3)
+	check("while standing in a mark the same click walks away", threatened and vitals.Health == left and p.position.distance_to(top) < Vector2(50, dummy.position.y - top.y).length() - 20.0, "health %.0f, %.0f from the click" % [vitals.Health, p.position.distance_to(top)])
+	dummy.set("Aggressive", false)
+	await reset(Vector2(1320, 860))
 	check("empty space beside the picture is ground", not dummy.PictureCovers(dummy.position + Vector2(190, -190)))
 
 	await reset(Vector2(1320, 860))

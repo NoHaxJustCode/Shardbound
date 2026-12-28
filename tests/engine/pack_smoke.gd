@@ -62,39 +62,51 @@ func _run() -> void:
 	await press(KEY_ENTER)
 	calm()
 	check("the third has three, and the fallen are gone", pack().size() == 3 and pack().all(func(e): return not e.get_node("Vitals").IsDead))
-	# One is woken; the camp answers together.
-	p.position = brute.position + Vector2(0, 1)
+	# One notices; the others stand too far off to see anyone, and still come.
+	var far := pack()
+	p.position = brute.position + Vector2(150, 0)
+	for i in far.size():
+		far[i].position = brute.position + Vector2(-400 - 20 * i, 0)
 	for e in get_nodes_in_group("enemies"):
 		e.set("Aggressive", true)
 	await wait(0.3)
 	check("the camp wakes together", get_nodes_in_group("enemies").all(func(e): return e.Phase != 0))
 	check("the top bar counts the shardlings", n.HudText.contains("Guardian + 3"), n.HudText)
+
+	# The shardlings alone, all from one spot.
+	brute.get_node("Vitals").Harm(10000.0)
+	for e in far:
+		e.position = p.position + Vector2(-300, 0)
 	hero.ResetActor()
-	for i in ticks * 4:
+	for i in ticks * 6:
 		await tick()
 		if hero.Health < 100.0:
 			break
 	var lost: float = 100.0 - hero.Health
-	check("shardlings hit lightly", lost > 0.0 and is_zero_approx(fmod(lost, 8.0)) or lost >= 25.0, "lost %.0f" % lost)
-	p.position += Vector2(200, 0)
-	await wait(1.5)
+	check("shardlings hit lightly", lost > 0.0 and lost <= 24.0 and is_zero_approx(fmod(lost, 8.0)), "lost %.1f" % lost)
 	var closest := 1000.0
-	for a in pack():
-		for b in pack():
+	for a in far:
+		for b in far:
 			if a != b:
 				closest = min(closest, a.position.distance_to(b.position))
 	check("they do not stand in one spot", closest > 15.0, "closest %.0f" % closest)
-	if hero.IsDead:
-		await press(KEY_ENTER)
+	check("the top bar says how many are left", n.HudText.contains("Shardlings left: 3"), n.HudText)
+	await win()
+	await press(KEY_ENTER)
 
 	# How one fighter fares when the AI plays, for tuning.
+	calm()
+	check("the lair has its own two", pack().size() == 2)
 	hero.ResetActor()
+	p.position = brute.position + Vector2(-200, 0)
+	for e in get_nodes_in_group("enemies"):
+		e.set("Aggressive", true)
 	p.set("Autopilot", true)
 	var start := Engine.get_physics_frames()
 	for i in ticks * 90:
 		await tick()
 		if outcome.visible:
 			break
-	print("OBSERVE solo against three shardlings and a guardian: ", outcome.text.get_slice("\n", 0), " in %.1f s, health %.0f" % [float(Engine.get_physics_frames() - start) / ticks, hero.Health])
+	print("OBSERVE solo against the lair: ", outcome.text.get_slice("\n", 0), " in %.1f s, health %.0f" % [float(Engine.get_physics_frames() - start) / ticks, hero.Health])
 	check("the fight ends one way or the other", outcome.visible)
 	finish()

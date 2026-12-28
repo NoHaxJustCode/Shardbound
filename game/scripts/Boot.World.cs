@@ -95,7 +95,9 @@ public partial class Boot
     private void AddRock(Vector2 at, Vector2 size, Color color, string picture)
     {
         var body = new StaticBody2D { Position = at };
-        body.AddChild(new CollisionShape2D { Shape = new RectangleShape2D { Size = size } });
+        // Let go of the shape here: the engine complains on exit about shapes still waiting for C# to clean up.
+        using var shape = new RectangleShape2D { Size = size };
+        body.AddChild(new CollisionShape2D { Shape = shape });
         var half = size / 2;
         var plain = new Polygon2D
         {

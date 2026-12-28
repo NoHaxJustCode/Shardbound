@@ -179,6 +179,10 @@ public partial class Brute : Node2D
     /// <summary>Whether a point in the world is on the drawn guardian, for clicks.</summary>
     public bool PictureCovers(Vector2 point) => _figure.Covers(point);
 
+    /// <summary>True for a spot that the blow being wound up will hit: inside the mark, or outside a safe ring.</summary>
+    public bool Threatens(Vector2 point) =>
+        WindupProgress > 0f && point.DistanceTo(SlamCenter) <= SlamRadius != Inverted;
+
     public override void _PhysicsProcess(double delta)
     {
         var target = NearestHero();
@@ -270,13 +274,13 @@ public partial class Brute : Node2D
             GlobalPosition = NavigationServer2D.MapGetClosestPoint(GetWorld2D().NavigationMap, GlobalPosition + push * delta);
     }
 
-    /// <summary>A push away from the others, so that a pack does not stand in one spot.</summary>
+    /// <summary>A push away from the others, so that a pack does not stand in one spot. Shardlings make way for a guardian, never the reverse.</summary>
     private Vector2 Elbow()
     {
         var push = Vector2.Zero;
         foreach (var node in GetTree().GetNodesInGroup("enemies"))
         {
-            if (node is not Brute other || other == this || other._vitals.IsDead)
+            if (node is not Brute other || other == this || other._vitals.IsDead || (other.Lesser && !Lesser))
                 continue;
 
             var apart = GlobalPosition - other.GlobalPosition;

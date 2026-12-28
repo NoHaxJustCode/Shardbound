@@ -58,9 +58,10 @@ func _run() -> void:
 	await wait(0.1)
 	var at := p.position
 	await press(KEY_I)
+	var gear: String = n.GearText
 	await press(KEY_E)
 	await press(KEY_I)
-	check("changing gear in town leaves you where you stand", p.position.distance_to(at) < 2.0 and n.GearText.contains("["), "moved %.0f" % p.position.distance_to(at))
+	check("changing gear in town leaves you where you stand", p.position.distance_to(at) < 2.0 and n.GearText != gear, "moved %.0f" % p.position.distance_to(at))
 
 	await use("wilderness")
 	await win()
@@ -73,8 +74,8 @@ func _run() -> void:
 		await win()
 		await press(KEY_ENTER)
 		brute.set("Aggressive", false)
-	check("then the Warden", n.Objective.contains("Warden"), n.Objective)
 	await use("outpost")
+	check("then, once banked, the Warden", n.Objective.contains("Warden"), n.Objective)
 	await use("gate")
 	check("arriving clears old notices", n.CurrentZone == TOWN and n.Notice == "", n.Notice)
 	# A full bag has no room for the key, which must not hold back the ending.
