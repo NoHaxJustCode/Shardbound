@@ -28,4 +28,4 @@
 10. Keep assets original/licensed and document provenance. Placeholder assets are encouraged for the first slice.
 
 ## Current priority
-Start with B001 (toolchain and playable project). Do not implement final world content, AI dialogue generation, large faction simulation, or elaborate tools before the first combat sandbox is fun.
+Start with S00-01 (B001: toolchain compatibility decision) in [the sprint delivery plan](docs/production/sprint-plan.md). Follow [task dispatch](docs/production/sprints/dispatch-template.md) and [verification loops](docs/production/sprints/verification.md); preserve one designated writer and fresh read-only reviewers. Do not implement final world content, AI dialogue generation, large faction simulation, or elaborate tools before the first combat sandbox is fun.

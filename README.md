@@ -20,6 +20,7 @@ Five factions remember five incompatible versions of a catastrophic event. Choos
 | [Content contracts](docs/technical/content-contracts.md) | Definition/instance schemas, IDs, commands and events |
 | [Testing and quality](docs/technical/testing.md) | Tests, performance, balance and acceptance criteria |
 | [Roadmap](docs/production/roadmap.md) | Ordered milestones, scoped first slice |
+| [Sprint delivery plan](docs/production/sprint-plan.md) | Ordered execution plan, 106 cards / 127 dispatchable units and gate evidence |
 | [Task backlog](docs/production/backlog.md) | Agent-sized tasks with dependencies and acceptance criteria |
 | [Decision register](docs/production/decisions.md) | Confirmed vs provisional vs open design decisions |
 | [Architecture decisions](docs/adr/0001-engine-and-architecture.md) | Proposed engine and architecture tradeoffs |
@@ -28,7 +29,7 @@ Five factions remember five incompatible versions of a catastrophic event. Choos
 ## Initial workflow
 
 1. Read AGENTS.md and the decision register.
-2. Pick the first unblocked backlog item. Scope narrowly.
+2. Pick the first ready sprint task in [the delivery plan](docs/production/sprint-plan.md); B001 starts with S00-01. Scope narrowly.
 3. Create an isolated feature branch and build the smallest working increment.
 4. Validate acceptance criteria and maintain a playable main branch.
 5. Update docs for changed contracts; describe tests, limitations and follow-ups in the PR.

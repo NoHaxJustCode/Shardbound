@@ -1,6 +1,6 @@
 # Shardbound agent and skill usage (proposal)
 
-This is a project-local workflow proposal, not game implementation or an approved design change. Read AGENTS.md, docs/production/decisions.md and docs/production/backlog.md first. B001 remains the first unblocked implementation task.
+This is a project-local workflow proposal, not game implementation or an approved design change. Read AGENTS.md, docs/production/decisions.md and docs/production/backlog.md first. B001 remains the first unblocked implementation epic; use the [sprint delivery plan](sprint-plan.md) and start at S00-01.
 
 ## Invoke from the repository
 
@@ -25,6 +25,10 @@ Keep .agents/skills/ as the canonical editing location. Copy each edited SKILL.m
 Use one designated sole implementer, then stop writes for independent review in a fresh read-only session. The existing shardbound-gameplay role may implement only if designated sole writer; shardbound-narrative, shardbound-qa and shardbound-balance advise read-only. General implementer/reviewer definitions and concurrency configuration are not in this patch. The coordinator supplies scoped criteria, diff and test logs. No parallel writers, nested delegation, new canon, or commit/push/merge without owner authorization.
 
 Claude Code's advisory role tool lists permit Read, Grep and Glob, not Bash or file edits. The coordinator must supply diffs/logs and run authorized tests; gameplay also has ordinary edit/write/Bash tools, limited by session policy. Codex role text alone does not enforce a read-only sandbox; select an appropriate existing read-only parent session for enforced review. Do not override permissions. In either client, if invocation is unavailable, manually read the role/skill in a suitable session without assuming its tool restrictions transfer.
+
+## Sprint dispatch
+
+The [sprint plan](sprint-plan.md) preserves one sole writer and read-only reviewers. Use the [dispatch template](sprints/dispatch-template.md) and [verification loops](sprints/verification.md); only dispatch ready units with dependencies and owner decisions resolved. Large parent cards are rollups and their ordered work packages are the assignable units. Parallel read-only advice is permitted; no parallel implementation or nested delegation. The coordinator executes authorized checks, records evidence and explicitly seeks owner gate acceptance before the next sprint.
 
 ## Validation and limits
 

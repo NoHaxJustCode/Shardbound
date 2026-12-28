@@ -18,3 +18,7 @@ Thumbs.db
 # Local saves and developer-only dumps
 saves/
 *.sav
+
+# Local Python planning-validator output
+__pycache__/
+*.py[cod]

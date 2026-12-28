@@ -1,0 +1,3425 @@
+{
+  "schema_version": 1,
+  "plan_as_of": "2026-12-27",
+  "baseline_commit": "7404d1b8f5480bc6c67ad761bf6dc9b47db84413",
+  "planning_status": "proposed execution plan; all implementation not started",
+  "timebox_days": 14,
+  "roles": {
+    "coordinator": "Project coordinator / sole general writer when designated; owns decisions, integration, evidence and handoff.",
+    "gameplay": "shardbound-gameplay only when designated sole writer; otherwise advisory.",
+    "qa": "shardbound-qa read-only reviewer; coordinator runs authorized checks.",
+    "narrative": "shardbound-narrative read-only continuity reviewer.",
+    "balance": "shardbound-balance read-only tuning reviewer."
+  },
+  "sprints": [
+    {
+      "id": "S00",
+      "milestone": "M0",
+      "title": "Foundation and verification harness",
+      "outcome": "A fresh checkout opens a playable placeholder scene, and the team has reproducible development commands.",
+      "gate": "Owner accepts toolchain/version decision; fresh working tree restores/builds/tests, Godot project opens and launches on supported machine, and workflow discovery/limitations are recorded. Do not mark executable gate pass if engine is missing.",
+      "tasks": [
+        {
+          "id": "S00-01",
+          "epic": "B001",
+          "title": "Toolchain / compatibility decision",
+          "dependencies": [],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "S",
+          "scope": "Inspect actual available Godot .NET editor, SDK and Windows export support; propose pins and ADR evidence; no installation or trust changes without approval.",
+          "acceptance": "Compatible editor/SDK/export versions are verified from actual tools or explicitly blocked; maintainer accepts pinning before project generation.",
+          "verification": "Record version commands and exit codes, OS/runtime, official version-specific docs, missing components and owner decision; QA audits that no assumption is represented as installed.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/adr/0001-engine-and-architecture.md",
+            "docs/technical/architecture.md",
+            "docs/technical/testing.md",
+            ".agents/skills/shardbound-godot-csharp/SKILL.md"
+          ],
+          "write_boundary": "Project scaffolding, setup docs, test harness and ADR; no feature implementation."
+        },
+        {
+          "id": "S00-02",
+          "epic": "B001",
+          "title": "Minimal Godot game and repository layout",
+          "dependencies": [
+            "S00-01"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Create game project, boot scene and placeholder avatar, ignore generated caches; choose proposed project layout in ADR.",
+          "acceptance": "Fresh project opens without missing resources and launches to a visible controllable or idle placeholder; no downloaded game assets.",
+          "verification": "Run verified editor launch and scene boot; close/reopen fresh checkout; capture console stderr and screenshot or record NOT RUN with blocker.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/adr/0001-engine-and-architecture.md",
+            "docs/technical/architecture.md",
+            "docs/technical/testing.md",
+            ".agents/skills/shardbound-godot-csharp/SKILL.md"
+          ],
+          "write_boundary": "Project scaffolding, setup docs, test harness and ADR; no feature implementation."
+        },
+        {
+          "id": "S00-03",
+          "epic": "B001",
+          "title": "Pure domain and test scaffold",
+          "dependencies": [
+            "S00-01",
+            "S00-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Create Core/Application solution, project references, unit-test project and first real invariant/smoke test; keep engine dependencies out of Core.",
+          "acceptance": "Restore/build succeeds; test actually executes; dependency inspection confirms Core independent of Godot.",
+          "verification": "Execute pinned SDK restore/build/test; record command, test count, failures, project reference graph; intentionally failing fixture proves runner detects failure, then revert fixture.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/adr/0001-engine-and-architecture.md",
+            "docs/technical/architecture.md",
+            "docs/technical/testing.md",
+            ".agents/skills/shardbound-godot-csharp/SKILL.md"
+          ],
+          "write_boundary": "Project scaffolding, setup docs, test harness and ADR; no feature implementation."
+        },
+        {
+          "id": "S00-04",
+          "epic": "B001",
+          "title": "Repeatable dev/build commands and CI proposal",
+          "dependencies": [
+            "S00-02",
+            "S00-03"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Document exact commands, setup and export prerequisites; add minimal deterministic build/test automation where supported; no credentials, hidden installs or workflow permission expansion.",
+          "acceptance": "New checkout instructions reproducible; checks fail on test failure; no editor cache/secret tracked. CI workflow may remain local if authorization/runtime unavailable.",
+          "verification": "Run documented commands in clean checkout/temp build directory; examine diff and exit codes. If CI created, observe actual result separately; no claiming CI configured when unrun.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/adr/0001-engine-and-architecture.md",
+            "docs/technical/architecture.md",
+            "docs/technical/testing.md",
+            ".agents/skills/shardbound-godot-csharp/SKILL.md"
+          ],
+          "write_boundary": "Project scaffolding, setup docs, test harness and ADR; no feature implementation."
+        },
+        {
+          "id": "S00-05",
+          "epic": "B001",
+          "title": "Agent handoff and sandbox smoke",
+          "dependencies": [
+            "S00-04"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "S",
+          "scope": "Validate existing repo roles and paired skills in available clients, read-only; prepare one small task dispatch, reviewer packet and completion record.",
+          "acceptance": "Existing role permissions and matching skill copies preserved; at least one available client can read project instructions; missing clients documented.",
+          "verification": "Compare paired skill byte hashes, parse role definitions, inspect discovery; perform read-only QA review of S01 first story, record no edits. Gate on runnable project, not optional unavailable client.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/adr/0001-engine-and-architecture.md",
+            "docs/technical/architecture.md",
+            "docs/technical/testing.md",
+            ".agents/skills/shardbound-godot-csharp/SKILL.md"
+          ],
+          "write_boundary": "Project scaffolding, setup docs, test harness and ADR; no feature implementation."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S01",
+      "milestone": "M1",
+      "title": "Solo combat sandbox",
+      "outcome": "A player moves, aims, attacks and defeats a telegraphed enemy in a replayable arena.",
+      "gate": "Fresh launch; player movement/aim, hit/miss, cooldown/resource denial, dodge, enemy warning, death/reset and victory paths demonstrated. Domain and integration checks green.",
+      "tasks": [
+        {
+          "id": "S01-01",
+          "epic": "B002",
+          "title": "Top-down motion, camera and collision",
+          "dependencies": [
+            "S00-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement normalized WASD, speed configuration, collision in Godot, camera follow and mouse world aim.",
+          "acceptance": "Diagonal speed matches cardinal within tolerance chosen for engine test; walls block; aim follows cursor through camera movement; stable frame-rate-independent motion.",
+          "verification": "Test vector math; compare timed cardinal/diagonal runs; manually collide with walls and aim at four quadrants; record fps/time steps.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/architecture.md",
+            ".agents/skills/shardbound-2d-movement/SKILL.md"
+          ],
+          "write_boundary": "Input/movement and camera adapter, test fixtures."
+        },
+        {
+          "id": "S01-02",
+          "epic": "B003",
+          "title": "Combat command and actor state",
+          "dependencies": [
+            "S01-01"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Create authoritative actor/resource/health state and Cast/Attack validation/result interface, engine hit adapter; domain tests.",
+          "acceptance": "Dead actors/invalid targets/out-of-range reject without mutation; valid hit applies one bounded damage event; death state exactly once.",
+          "verification": "Unit test table for success, invalid, duplicate/dead, health clamps; inspect domain for Godot refs and mutation-on-reject; targeted runtime hit smoke.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Combat rule/actor state and basic attack adapter, tests."
+        },
+        {
+          "id": "S01-03",
+          "epic": "B003",
+          "title": "Basic attack and feedback",
+          "dependencies": [
+            "S01-02"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Add one aimed basic attack, hitboxes, input and visual feedback; damage rule shared by AI later.",
+          "acceptance": "Hit and miss match rendered indicator, attack rate enforced, no double-hit at boundary.",
+          "verification": "Manual near/far/miss trials; test rate and collision event identity, capture trace comparing hitbox/telegraph.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Combat rule/actor state and basic attack adapter, tests."
+        },
+        {
+          "id": "S01-04",
+          "epic": "B004",
+          "title": "Skillshot, cooldown and resource contract",
+          "dependencies": [
+            "S01-03"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "One provisional kit, resource gain/cost and aimed skill; fixed-step time and readable HUD state; proposed tuning only.",
+          "acceptance": "Valid cast consumes resource once and starts cooldown; invalid cast does neither; cooldown works across variable frame rates; projectile range/miss policy stated.",
+          "verification": "Unit tests zero resource, cooldown edge, missed/interrupt policy, paused time; replay at differing frame settings; manual HUD feedback.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/characters.md",
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md"
+          ],
+          "write_boundary": "Ability/resource/cooldown module, one player kit, HUD and tests."
+        },
+        {
+          "id": "S01-05",
+          "epic": "B005",
+          "title": "Dodge and enemy telegraph AI",
+          "dependencies": [
+            "S01-04"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "Implement dodge and one enemy behavior with readable telegraph, attack windup, active/recovery. Avoid per-frame pathfinding.",
+          "acceptance": "Stationary player can be hit; correctly timed dodge avoids attack; enemy cannot cast while invalid/dead; visual cue matches damage geometry.",
+          "verification": "Test AI transitions/attack cadence and dodge constraints; manually demonstrate hit and dodge at boundary, no invisible damage.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/architecture.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Enemy AI, dodge/telegraph arena and tests."
+        },
+        {
+          "id": "S01-06",
+          "epic": "B005",
+          "title": "Arena reset and regression smoke",
+          "dependencies": [
+            "S01-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "S",
+          "scope": "Victory/defeat and restart path, reproducible arena fixture, basic debug combat trace.",
+          "acceptance": "Player can beat enemy, die, reset and fight again without stale state; clean launch and restart preserve controls.",
+          "verification": "Execute full scenario both outcomes, inspect resource/health/AI reset, run all domain tests; reviewer independently reproduces via coordinator logs.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/architecture.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Enemy AI, dodge/telegraph arena and tests."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S02",
+      "milestone": "M2",
+      "title": "Duo, switching and Resonance",
+      "outcome": "Choose a prototype identity, fight solo or with one AI partner, switch control and trigger one combination.",
+      "gate": "Solo and duo demo; no self/third actor, rejected swaps atomic, partner uses same legal commands, effect chain bounded. Baseline solo is harder but viable; tuning remains provisional.",
+      "tasks": [
+        {
+          "id": "S02-01",
+          "epic": "B006",
+          "title": "Identity and party aggregate",
+          "dependencies": [
+            "S01-06"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Separate protagonist identity from controlled actor; optional partner slot, add/reject/depart commands; prototype identity fixtures.",
+          "acceptance": "MC immutable; exactly zero/one distinct partner; self/unknown/second reject; depart resets control atomically to MC.",
+          "verification": "Table tests for valid/invalid party transitions, departure while either controlled, invariant assertions after each command.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/partnerships.md",
+            "docs/technical/content-contracts.md"
+          ],
+          "write_boundary": "Identity/party aggregate and selection fixture, tests."
+        },
+        {
+          "id": "S02-02",
+          "epic": "B007",
+          "title": "Second prototype kit and actor adapter",
+          "dependencies": [
+            "S02-01"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "Implement second distinctly resourced, individually defined kit and both actor scene adapters; no full roster.",
+          "acceptance": "Both prototype characters playable with independent resource and cooldown state; core reused; one partner maximum.",
+          "verification": "Unit tests independence and costs; manually pilot each kit solo in arena, check readability and failures.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/partnerships.md",
+            "docs/design/characters.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Prototype kits, AI/control adapter and party tests."
+        },
+        {
+          "id": "S02-03",
+          "epic": "B007",
+          "title": "Automatic AI partner action selection",
+          "dependencies": [
+            "S02-02"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Partner follows, selects legal attacks and abilities using lightweight state/utility, respects range/collision.",
+          "acceptance": "Non-controlled partner acts automatically; no invalid command loops, path recalculation bounded, no extra playable member.",
+          "verification": "Test action selection for low resource/cooldown, target absence and distance; play arena watching follow and attack; trace rejected action rates.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/partnerships.md",
+            "docs/design/characters.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Prototype kits, AI/control adapter and party tests."
+        },
+        {
+          "id": "S02-04",
+          "epic": "B007",
+          "title": "Control swapping and cooldown UI",
+          "dependencies": [
+            "S02-03"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Swap input, transition authority and camera/UI; short configurable cooldown, reset on departure/solo.",
+          "acceptance": "Only controlled actor receives input; AI not issuing commands for controlled actor; locked swap/solo rejected; identity unchanged.",
+          "verification": "Unit tests swap twice immediately, cooldown expiry, departure while partner controlled; manually swap during fight and check actor traces.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/partnerships.md",
+            "docs/design/characters.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Prototype kits, AI/control adapter and party tests."
+        },
+        {
+          "id": "S02-05",
+          "epic": "B008",
+          "title": "Resonance tags and bounded trigger chain",
+          "dependencies": [
+            "S02-02",
+            "S02-04"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "Implement one compatible tag/construct interaction, incompatible case, chain ID/internal limits; no bespoke combo explosion.",
+          "acceptance": "Compatible hit triggers defined effect exactly once; incompatible doesn't; self/recursive chains terminate; solo fallback explicit.",
+          "verification": "Deterministic tests for tags, repeats, recursion cap, effect ordering; manual duo trigger and non-trigger case; log chain IDs.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md"
+          ],
+          "write_boundary": "Effects/tag/Resonance rules and encounter test fixtures."
+        },
+        {
+          "id": "S02-06",
+          "epic": "B008",
+          "title": "Solo/duo tuning experiment",
+          "dependencies": [
+            "S02-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "S",
+          "scope": "Compare provisional solo and duo in same arena, identify unfair mechanics and minimal tuning; do not finalize values.",
+          "acceptance": "Each available kit wins solo with skill; duo demonstrably helps without mandatory partner or romance bonus; assumptions written.",
+          "verification": "Run repeated seeded encounter/domain sims where meaningful; manual same encounter using each available kit and pair; report elapsed/survival/damage and sample caveats, repair softlocks.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md"
+          ],
+          "write_boundary": "Effects/tag/Resonance rules and encounter test fixtures."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S03",
+      "milestone": "M3",
+      "title": "Buildcraft, loot and enchanting",
+      "outcome": "Fighting yields items and shared progression; the player can equip, inspect and safely attempt enchantments.",
+      "gate": "A miniboss/drop fixture yields a seeded reward; equip/unequip, XP, allocated skills, capacity, fail/protect and five initial effects tested. No item duplication or destruction; provisional tuning.",
+      "tasks": [
+        {
+          "id": "S03-01",
+          "epic": "B009",
+          "title": "Typed content registry and ID validator",
+          "dependencies": [
+            "S02-06"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Define immutable registry and reference validation for characters/abilities/items/enchantments/loot; choose Resource/JSON boundaries.",
+          "acceptance": "Duplicate/missing IDs and invalid values give actionable validation errors; definitions separate from runtime instances.",
+          "verification": "Run fixtures for valid, duplicate, missing ref, illegal ranges/weights; audit one source per ID.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/technical/content-contracts.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Content registry and validation fixtures."
+        },
+        {
+          "id": "S03-02",
+          "epic": "B010",
+          "title": "Shared XP and individual skill allocations",
+          "dependencies": [
+            "S03-01"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "Add shared journey level, per-character tree allocation/refund policy placeholder and derived stats.",
+          "acceptance": "XP earned once, shared level increases at defined threshold; separate allocation preserved; new partner not underleveled; invalid spend rejects.",
+          "verification": "Unit tests threshold crossing, max level, overspend and replacement; manual earn XP/allocate/UI update; record provisional curve.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-rpg-progression/SKILL.md"
+          ],
+          "write_boundary": "Progression/item/equip and relevant inventory UI/tests."
+        },
+        {
+          "id": "S03-03",
+          "epic": "B010",
+          "title": "Unique item instances and five gear slots",
+          "dependencies": [
+            "S03-01",
+            "S03-02"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Inventory aggregate, unique IDs, allowed slots, capacity, equip stat apply/remove, explicit ownership.",
+          "acceptance": "Equip/unequip is atomic; invalid slot/unknown item rejected; existing item remains exactly one owner; no negative capacity.",
+          "verification": "Invariant tests equip swap, duplicate instance, invalid slot, capacity, stat recalculation; inspect inventory state before/after.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-rpg-progression/SKILL.md"
+          ],
+          "write_boundary": "Progression/item/equip and relevant inventory UI/tests."
+        },
+        {
+          "id": "S03-04",
+          "epic": "B010",
+          "title": "Inventory and equipment UI",
+          "dependencies": [
+            "S03-03"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Functional inventory list, five slots, item rarity/attributes/capacity, controlled character build selection.",
+          "acceptance": "User inspects and equips appropriate items; invalid action feedback and changed stats visible without duplicate owner.",
+          "verification": "Manual pickup/equip/unequip/swap between available actors; compare rendered values to domain state; keyboard readability check.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-rpg-progression/SKILL.md"
+          ],
+          "write_boundary": "Progression/item/equip and relevant inventory UI/tests."
+        },
+        {
+          "id": "S03-05",
+          "epic": "B011",
+          "title": "Seeded weighted loot and reward pipeline",
+          "dependencies": [
+            "S03-01",
+            "S03-03"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "Implement weighted eligibility table, isolated RNG stream, loot display and reward idempotency.",
+          "acceptance": "Same seed/state gives same result; invalid weights reject; no duplicate kill reward; item and enchant rarity independent.",
+          "verification": "Seeded unit tests and large sample compared with documented expected weights/tolerance; report sample/seeds, no flaky exact count; manual reward pickup.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-rpg-progression/SKILL.md"
+          ],
+          "write_boundary": "Loot/enchant data, proc/application rules, reward UI and scoped encounter/test."
+        },
+        {
+          "id": "S03-06",
+          "epic": "B011",
+          "title": "Enchant triggers and initial five effects",
+          "dependencies": [
+            "S03-03",
+            "S03-05",
+            "S02-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "Implement data-driven capacity, trigger/condition/effect, proc safeguards; five original provisional inscriptions.",
+          "acceptance": "Five distinct effects demonstrate reusable primitives, bounded chains, correct stacking and no duplicate proc; data validated.",
+          "verification": "Unit tests per effect/negative cases, repeated hit chain cap, equip/unequip cleanup; manual representative effect; balance reviews numbers.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-rpg-progression/SKILL.md"
+          ],
+          "write_boundary": "Loot/enchant data, proc/application rules, reward UI and scoped encounter/test."
+        },
+        {
+          "id": "S03-07",
+          "epic": "B011",
+          "title": "Inscription application, protection and failure UX",
+          "dependencies": [
+            "S03-06"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "Prepare D025 decision packet for failure/protection; implement only approved or explicitly labeled temporary fixture rules and visible odds/costs.",
+          "acceptance": "Chance and protection clearly shown before commit; success/failure/protected outcomes consume intended resources exactly once; permanent gear retained.",
+          "verification": "Inject fixed RNG for pass/fail/protected/boundary and insufficient materials; verify atomic consumption and UI; owner confirms rule before finalization.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-rpg-progression/SKILL.md"
+          ],
+          "write_boundary": "Loot/enchant data, proc/application rules, reward UI and scoped encounter/test."
+        },
+        {
+          "id": "S03-08",
+          "epic": "B011",
+          "title": "Miniboss loot encounter and loop check",
+          "dependencies": [
+            "S03-04",
+            "S03-07"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "Add one original simple miniboss using current combat primitives; seeded reward, inspect and apply one enhancement.",
+          "acceptance": "Defeat yields reward once; player can equip/use effect; XP and progress retained within session; solo/duo complete.",
+          "verification": "Run arena encounter with each available role, test kill/reward idempotency, compare performance/reward data; full S01–S03 regression.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-rpg-progression/SKILL.md"
+          ],
+          "write_boundary": "Loot/enchant data, proc/application rules, reward UI and scoped encounter/test."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S04",
+      "milestone": "M4",
+      "title": "Persistence, travel and Warfront risk",
+      "outcome": "A small town, gateway and reproducible wilderness support expedition banking and death/reload.",
+      "gate": "Round-trip state; corrupt save safe; same seed/version reconstructs reachable POIs; prove secured gear survives, unsecured loss and banking exactly once, including reload edge cases.",
+      "tasks": [
+        {
+          "id": "S04-01",
+          "epic": "B012",
+          "title": "Versioned snapshot DTO and state capture",
+          "dependencies": [
+            "S03-08"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Define schema/content/generation versions and stable IDs; capture current identity/party/progression/inventory/RNG/checkpoint.",
+          "acceptance": "Save DTO contains no live nodes; valid state round-trips, invalid refs/version handled explicitly; future fields/migrations documented.",
+          "verification": "Serialize/deserialize fixture with active/solo and geared actors; compare invariant fields, test unknown/newer version and missing definition.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/technical/architecture.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-save-systems/SKILL.md"
+          ],
+          "write_boundary": "Persistence DTO/adapter, version/migration/backup fixtures."
+        },
+        {
+          "id": "S04-02",
+          "epic": "B012",
+          "title": "Atomic local save I/O and backups",
+          "dependencies": [
+            "S04-01"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Use user data directory; temp/validate/replace and previous backup, recovery UX; no silent reset.",
+          "acceptance": "Interrupted or corrupt write preserves last good save where platform supports it; no double item ownership; explicit reset/migration policy.",
+          "verification": "Temp-dir tests for valid/failing/corrupt and simulated interrupted write boundaries; test actual reload; record platform guarantees/limits.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/technical/architecture.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-save-systems/SKILL.md"
+          ],
+          "write_boundary": "Persistence DTO/adapter, version/migration/backup fixtures."
+        },
+        {
+          "id": "S04-03",
+          "epic": "B013",
+          "title": "Town, checkpoint and gateway travel",
+          "dependencies": [
+            "S04-02"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Build small authored town and zone links; spawn/checkpoint transitions, no duplicated actor state.",
+          "acceptance": "Travel both directions, load correct checkpoint, save/reopen in destination; player/partner state consistent.",
+          "verification": "Manual transitions with solo and duo, repeat travel, check no duplicate actors and correct checkpoint; domain travel validation.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Travel/checkpoint/zone generation and scene fixtures."
+        },
+        {
+          "id": "S04-04",
+          "epic": "B013",
+          "title": "Seeded wilderness and connectivity validation",
+          "dependencies": [
+            "S04-03"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Biome/POI/route generation using seeded/versioned content and deterministic data-level generation, authored landmarks.",
+          "acceptance": "Same seed/version yields identical data-level layout; required POIs reachable; invalid spawn/overlap reported; preserve visited state.",
+          "verification": "Run fixed seed corpus and edge seeds through generator validator; compare normalized layouts/checkpoints; manually traverse sample routes.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Travel/checkpoint/zone generation and scene fixtures."
+        },
+        {
+          "id": "S04-05",
+          "epic": "B014",
+          "title": "Unsecured expedition inventory and banking",
+          "dependencies": [
+            "S04-02",
+            "S04-04"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Explicit secured/unsecured ownership, enter/return-outpost transaction and visible banking.",
+          "acceptance": "Only valid outpost can secure; acquire/bank moves owned instance once; repeat bank/reload cannot duplicate.",
+          "verification": "Unit tests invalid outpost, double bank, ownership invariant, save/load before/after; manual collect and return to outpost.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/architecture.md",
+            ".agents/skills/shardbound-save-systems/SKILL.md"
+          ],
+          "write_boundary": "Expedition inventory and bank/death/respawn logic/UI/tests."
+        },
+        {
+          "id": "S04-06",
+          "epic": "B014",
+          "title": "Death, respawn and loot-loss policy",
+          "dependencies": [
+            "S04-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "Define temporary test loss policy until D024 approved; implement checkpoint respawn and unsecured loss only.",
+          "acceptance": "Permanent/secured gear retained; defined unsecured loss once; repeat death/reload cannot dupe or apply repeated loss incorrectly; player understands loss.",
+          "verification": "Inject RNG/state fixtures for zero/some/all allowed unsecured resources; compare before/after, test reload with death/bank sequence; manual death.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/architecture.md",
+            ".agents/skills/shardbound-save-systems/SKILL.md"
+          ],
+          "write_boundary": "Expedition inventory and bank/death/respawn logic/UI/tests."
+        },
+        {
+          "id": "S04-07",
+          "epic": "B013",
+          "title": "Fixed story / scalable Warfront difficulty",
+          "dependencies": [
+            "S04-04",
+            "S04-06"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Explicit difficulty routing; authored story levels unchanged by XP, Warfront scales within provisional bands.",
+          "acceptance": "Same story enemy stats across different shared levels; Warfront difficulty changes only by defined rule; reward table eligibility consistent.",
+          "verification": "Unit fixtures low/high levels, boundaries and invalid difficulty; compare solo/duo trial/rewards; review provisional numbers.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Travel/checkpoint/zone generation and scene fixtures."
+        },
+        {
+          "id": "S04-08",
+          "epic": "B014",
+          "title": "Full expedition and recovery smoke suite",
+          "dependencies": [
+            "S04-07"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "S",
+          "scope": "Combine travel, spawn, drop, bank, death, checkpoint and save/reload into reusable fixture and evidence log.",
+          "acceptance": "Both safe return and failure loops viable; no loss of secured equipment; all critical invariants and current automated suite pass.",
+          "verification": "Fresh run with documented seed, complete both scenarios, corrupt-copy recovery test, run earlier smoke suite; record failures and fix before gate.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/technical/architecture.md",
+            ".agents/skills/shardbound-save-systems/SKILL.md"
+          ],
+          "write_boundary": "Expedition inventory and bank/death/respawn logic/UI/tests."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S05",
+      "milestone": "M5",
+      "title": "Mystery, dialogue and partner consequences",
+      "outcome": "A small authored investigation can be played alone or with one partner; knowledge disclosure and meaningful departure/reunion persist.",
+      "gate": "Two origin beliefs and evidence-based choices; all eight identities validate as data (not full gameplay); show solo quest solution, partner decision, hostile/amicable outcome and allowed/denied reunion with reload.",
+      "tasks": [
+        {
+          "id": "S05-01",
+          "epic": "B015",
+          "title": "Truth ledger, fact definitions and disclosure",
+          "dependencies": [
+            "S04-08"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Model beliefs/testimony/evidence/corroboration, per-actor knowledge and explicit disclosure commands.",
+          "acceptance": "Contradictions stay distinct; private evidence not global; disclosure affects only intended actors; rejected choice doesn't mutate.",
+          "verification": "Tests of contradictory facts, per-actor knowledge before/after, invalid disclosure and save round-trip; narrative trace checks spoiler boundaries.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/world-bible.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-dialogue-systems/SKILL.md"
+          ],
+          "write_boundary": "Fact/quest/dialogue graph and first investigation/portrait UI, tests."
+        },
+        {
+          "id": "S05-02",
+          "epic": "B015",
+          "title": "Authored quest/dialogue graph and validator",
+          "dependencies": [
+            "S05-01"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Typed node/condition/effect registry, reachable choices/exits and stable IDs; no arbitrary executable content.",
+          "acceptance": "Fixture can branch and resume; dangling refs, missing actors, impossible exits and guarded facts flagged; conditions evaluated before effects.",
+          "verification": "Validate valid/invalid graphs; test choices and persistence, conditions false no mutation; narrative reviewer checks alternate solo route.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/world-bible.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-dialogue-systems/SKILL.md"
+          ],
+          "write_boundary": "Fact/quest/dialogue graph and first investigation/portrait UI, tests."
+        },
+        {
+          "id": "S05-03",
+          "epic": "B015",
+          "title": "Visual-novel dialogue and truth journal",
+          "dependencies": [
+            "S05-02"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Functional dialogue portraits/placeholders, speaker/options, journal distinguishes beliefs/testimony/evidence.",
+          "acceptance": "Only legal options interactive; selection reflects canonical state, readable UI; no hidden fact leaked.",
+          "verification": "Manual branch and reload before/after; compare journal labels and actor knowledge to fixtures; contrast/keyboard checks.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/world-bible.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-dialogue-systems/SKILL.md"
+          ],
+          "write_boundary": "Fact/quest/dialogue graph and first investigation/portrait UI, tests."
+        },
+        {
+          "id": "S05-04",
+          "epic": "B015",
+          "title": "Two origin prologues and first contradiction",
+          "dependencies": [
+            "S05-02",
+            "S05-03"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author two provisional origin beliefs, shared investigation, one reveal/withhold decision and solo alternate path; no new canon without approval.",
+          "acceptance": "Origin changes initial belief, not objective truth; both paths reach same required evidence; no forced romance or partner.",
+          "verification": "Graph reachability tests for both origin fixtures solo and paired; play both prologues and disclosure branches with spoiler review.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/world-bible.md",
+            "docs/technical/content-contracts.md",
+            ".agents/skills/shardbound-dialogue-systems/SKILL.md"
+          ],
+          "write_boundary": "Fact/quest/dialogue graph and first investigation/portrait UI, tests."
+        },
+        {
+          "id": "S05-05",
+          "epic": "B016",
+          "title": "Eight identity definitions and candidate validation",
+          "dependencies": [
+            "S05-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Represent eight proposed roster identities with stable IDs/origin/race references including incomplete placeholders; no extra selectable gameplay claim.",
+          "acceptance": "Exactly 8 unique IDs, each origin has 7 valid candidates; all 56 directed data pairings and 8 solo states validate; incomplete kits clearly flagged.",
+          "verification": "Enumerate 8x7 combinations plus solo in data validator; reject self/unknown/duplicate; separate data-only from implemented gameplay.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/partnerships.md",
+            "docs/design/characters.md",
+            "docs/technical/testing.md",
+            ".agents/skills/shardbound-dialogue-systems/SKILL.md"
+          ],
+          "write_boundary": "Relationship/partner state, authored scene fixtures, related save and tests."
+        },
+        {
+          "id": "S05-06",
+          "epic": "B016",
+          "title": "Relationship and commitment state",
+          "dependencies": [
+            "S05-01",
+            "S05-05"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Define trust/affection/respect/values/resentment, commitment flags, promises, secrets and transition guards; provisional tuning.",
+          "acceptance": "Romance optional and all other identities eligible; affection alone never mandates hostility; separate trust/commitment; save state round-trips.",
+          "verification": "Table tests platonic/romantic, withheld truth, betrayal, mutual split and invalid transitions; narrative reviewer checks conditional logic.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/partnerships.md",
+            "docs/design/characters.md",
+            "docs/technical/testing.md",
+            ".agents/skills/shardbound-dialogue-systems/SKILL.md"
+          ],
+          "write_boundary": "Relationship/partner state, authored scene fixtures, related save and tests."
+        },
+        {
+          "id": "S05-07",
+          "epic": "B016",
+          "title": "Recruit/replace/depart transaction and former partner",
+          "dependencies": [
+            "S05-04",
+            "S05-06",
+            "S02-04"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement meaningful partner interaction, replacement and independent ex objective with explicit D025 gear policy fixture/decision.",
+          "acceptance": "Max one partner, former active state cleared atomically, no equipment deleted/duped, MC control restored; former pursues own state.",
+          "verification": "Test replacement while either controlled, inventory owner/gear policy, failure atomicity, save/reload and solo continuation; manual encounter/switch.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/partnerships.md",
+            "docs/design/characters.md",
+            "docs/technical/testing.md",
+            ".agents/skills/shardbound-dialogue-systems/SKILL.md"
+          ],
+          "write_boundary": "Relationship/partner state, authored scene fixtures, related save and tests."
+        },
+        {
+          "id": "S05-08",
+          "epic": "B016",
+          "title": "Confrontation, romance, conditional reunion demo",
+          "dependencies": [
+            "S05-07"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author one expressive relationship decision with reveal/withhold and prior commitment; allow breakup/ally/rival/hostile and permitted/denied reunion fixtures.",
+          "acceptance": "Choices and history influence outcome; all routes retain required evidence and independent ex; no romance-exclusive mandatory power.",
+          "verification": "Run matrix of contextual fixtures (high affection with different trust/resentment, platonic, secrets), save/load after separation/reunion; manually play representative paths.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/partnerships.md",
+            "docs/design/characters.md",
+            "docs/technical/testing.md",
+            ".agents/skills/shardbound-dialogue-systems/SKILL.md"
+          ],
+          "write_boundary": "Relationship/partner state, authored scene fixtures, related save and tests."
+        },
+        {
+          "id": "S05-09",
+          "epic": "B016",
+          "title": "Narrative/party regression pack",
+          "dependencies": [
+            "S05-08"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "S",
+          "scope": "Produce coverage report for current authored routes and 56 directed data fixtures; add automated graph/relationship tests and repros.",
+          "acceptance": "8/56 data coverage separate from actual play/romance coverage; no impossible required quest or invalid partner state; known missing routes explicit.",
+          "verification": "Run graph validator, automated tests and manual scenes solo/duo; independent QA reviews gap list; fix blocking softlocks before gate.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/partnerships.md",
+            "docs/design/characters.md",
+            "docs/technical/testing.md",
+            ".agents/skills/shardbound-dialogue-systems/SKILL.md"
+          ],
+          "write_boundary": "Relationship/partner state, authored scene fixtures, related save and tests."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S06",
+      "milestone": "M6",
+      "title": "Factions, living events and guild",
+      "outcome": "Two rival factions respond to adventurer choices; a clock and small guild service make the world persistent.",
+      "gate": "Rank achieved, one territory skirmish and one scheduled/weather event resolve; faction outcome and HQ upgrade survive reload; no army management or required waiting softlock.",
+      "tasks": [
+        {
+          "id": "S06-01",
+          "epic": "B017",
+          "title": "Faction definitions and membership/reputation",
+          "dependencies": [
+            "S05-09"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Two faction fixtures, rep/membership, rank state and validation; D023 defection unresolved, no final rule.",
+          "acceptance": "Can join existing faction and earn rank through defined achievements; invalid/duplicate award denied; no race lock or army UI.",
+          "verification": "Unit tests join/rank, threshold boundaries, duplicate contract, explicit unsupported defection; save/reload and narrative consistency.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Faction/territory state, contracts and tests."
+        },
+        {
+          "id": "S06-02",
+          "epic": "B017",
+          "title": "Territory influence and coarse event resolution",
+          "dependencies": [
+            "S06-01"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Aggregate faction strength/resources and deterministic event inputs, territory/controller updates; no full offline simulation.",
+          "acceptance": "One skirmish resolves consistently with state/seed; player can participate as adventurer; ownership persists.",
+          "verification": "Tests fixed seed, competing events, scripted precedence, no negative resources; manual observe contest and outcome.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Faction/territory state, contracts and tests."
+        },
+        {
+          "id": "S06-03",
+          "epic": "B017",
+          "title": "Faction contracts, rank rewards and service access",
+          "dependencies": [
+            "S06-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author two rival faction contracts and rank-based service/reward; clear reputation consequences.",
+          "acceptance": "Player choices update correct faction and unlock service once; neutral/solo required story route unaffected.",
+          "verification": "Graph and state tests one-time reward/unavailable service; play both contract outcomes and reload, narrative review.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Faction/territory state, contracts and tests."
+        },
+        {
+          "id": "S06-04",
+          "epic": "B018",
+          "title": "Game clock, day/night and weather state",
+          "dependencies": [
+            "S06-03"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Game-time clock independent of frame, basic day/night visual and seeded weather schedule; persist transitions.",
+          "acceptance": "Clock progresses/pauses correctly; consistent schedules/reload; no hard dependency on real wall clock.",
+          "verification": "Time boundary/fixed-step/pause tests; manual advance debug time with different frame rates; save/load before transition.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Clock/schedule/event/guild slice and persistence/tests."
+        },
+        {
+          "id": "S06-05",
+          "epic": "B018",
+          "title": "NPC schedule and dynamic event scheduler",
+          "dependencies": [
+            "S06-04",
+            "S06-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "One NPC schedule and one weather/time-conditioned event; coarse offscreen resolution, story-priority rules.",
+          "acceptance": "NPC appears at intended reachable location; event triggers once within window, recoverability and clue/alternate route documented.",
+          "verification": "Test schedule overlap, boundary, reload, missed window and scripted overrides; manual observe day/night/event; verify required quest remains possible.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Clock/schedule/event/guild slice and persistence/tests."
+        },
+        {
+          "id": "S06-06",
+          "epic": "B018",
+          "title": "Guild HQ, recruitable service and upgrade",
+          "dependencies": [
+            "S06-03",
+            "S06-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Small base with service NPC, unlock upgrade and storage/forge hook; service NPC not playable partner.",
+          "acceptance": "Service unlocked once, upgrade resource cost atomic, state retained; no third party actor.",
+          "verification": "Tests recruit/upgrade cost, duplicate action, save load; manually visit guild and service, verify party count.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Clock/schedule/event/guild slice and persistence/tests."
+        },
+        {
+          "id": "S06-07",
+          "epic": "B018",
+          "title": "World-state regression and event evidence",
+          "dependencies": [
+            "S06-06"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa",
+            "narrative"
+          ],
+          "size": "S",
+          "scope": "Regression for membership/territory/time/schedules/HQ and branching investigation.",
+          "acceptance": "State changes reflected in settlement and quest UI; no required quest blocked by rivalry or missed event; current gates pass.",
+          "verification": "Run fixture and two contrasting playthroughs with reloads, capture state diffs and logs; QA signoff or list blockers.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/technical/architecture.md"
+          ],
+          "write_boundary": "Clock/schedule/event/guild slice and persistence/tests."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S07",
+      "milestone": "M7",
+      "title": "Polished vertical slice and go/no-go",
+      "outcome": "A cohesive playable opening with boss, loot, relationship choice, Warfront and original placeholder/polished assets.",
+      "gate": "Owner playtests export on Windows; all S00–S07 gates pass or explicitly scoped exceptions that do not hide critical failures. Performance measured, no critical softlocks or unsafe save bugs, real art/audio provenance.",
+      "tasks": [
+        {
+          "id": "S07-01",
+          "epic": "B019",
+          "title": "Major phased boss specification and implementation",
+          "dependencies": [
+            "S06-07",
+            "S03-08"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "One original major boss with readable phases, unique mechanics and meaningful solo/duo windows; boss scene and reward hooks.",
+          "acceptance": "Boss phases transition once, telegraphs align, solo/duo can clear, reward once and checkpoint recovery works.",
+          "verification": "Phase boundary/invalid hit/reward tests, manual full boss each available archetype/party pattern; log failures/timing and repair unavoidable damage.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/design/world-bible.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Boss/side quest and original reward content/tests."
+        },
+        {
+          "id": "S07-02",
+          "epic": "B019",
+          "title": "Optional secret side quest and unique reward",
+          "dependencies": [
+            "S07-01",
+            "S05-09"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Authored optional clue trail/secret encounter with unique item/inscription, lore guarded by evidence.",
+          "acceptance": "Completable without mandatory romance/partner, discoverable clue, unique reward exactly once through revisit/reload.",
+          "verification": "Graph reachability including solo; manual clue path and repeated claim, verify item uniqueness and disclosure state.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/combat-and-loot.md",
+            "docs/design/world-bible.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Boss/side quest and original reward content/tests."
+        },
+        {
+          "id": "S07-03",
+          "epic": "B020",
+          "title": "Simple crafting and pet utility slice",
+          "dependencies": [
+            "S07-02",
+            "S06-06"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "One upgrade recipe and one useful pet for exploration or combat; helper never adds controllable actor.",
+          "acceptance": "Recipe consumes materials/updates item atomically; pet utility visible with cap, party max two; save persists.",
+          "verification": "Unit tests insufficiency/duplicate upgrade, pet proc cap/count, save/load; manual use in exploration/combat.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/art-audio.md",
+            "docs/technical/testing.md",
+            "docs/production/roadmap.md"
+          ],
+          "write_boundary": "Slice polish, scoped pet/crafting/audio/UI/QA/export and evidence only as assigned."
+        },
+        {
+          "id": "S07-04",
+          "epic": "B020",
+          "title": "Expand original enchantment content to 20",
+          "dependencies": [
+            "S07-03",
+            "S03-06"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Add data variants and original effects with existing primitives; split if more than a focused change, no arbitrary scripting.",
+          "acceptance": "20 validated unique inscription defs with documented behavior and meaningful rarity/capacity tradeoffs; every effect has positive/negative/chain tests; no unapproved tuning canon.",
+          "verification": "Content validation, effect test tables and seeded balance histogram; review proc loops, representative manual builds. Report count implemented—not planned.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S07-04.1",
+              "title": "Define and validate the next batch of inscriptions",
+              "scope": "Add 5 original defs (target total >=10) and tests; retain approved IDs.",
+              "verification": "Registry count and behavior, fail and proc tests pass; report actual count.",
+              "dependencies": [
+                "S07-03",
+                "S03-06"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S07-04.2",
+              "title": "Expand second batch and interaction coverage",
+              "scope": "Add 5 distinct defs using vetted primitives (target >=15); document tradeoffs.",
+              "verification": "Run per-effect and chain tests, item/effect capacity validation; sample manual builds.",
+              "dependencies": [
+                "S07-04.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S07-04.3",
+              "title": "Complete 20 and balance report",
+              "scope": "Add remaining defs to reach 20; ensure no duplicates and document expected distributions.",
+              "verification": "Registry count 20+, all effects have test fixtures, seeded balance sample and regression.",
+              "dependencies": [
+                "S07-04.2"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/art-audio.md",
+            "docs/technical/testing.md",
+            "docs/production/roadmap.md"
+          ],
+          "write_boundary": "Slice polish, scoped pet/crafting/audio/UI/QA/export and evidence only as assigned."
+        },
+        {
+          "id": "S07-05",
+          "epic": "B020",
+          "title": "HUD, settings, accessibility and feedback",
+          "dependencies": [
+            "S07-04"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Polish combat/resource/cooldown/party and loot/death feedback, remap/pause/settings, contrast and readability.",
+          "acceptance": "No obstructed indicators, clear locked choices and loss risk, controls persist and can be restored; critical cues not color-only.",
+          "verification": "Manual settings/remap/reset/pause, resolution and readability checks, color-agnostic cues and negative UX cases; document unresolved accessibility.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/art-audio.md",
+            "docs/technical/testing.md",
+            "docs/production/roadmap.md"
+          ],
+          "write_boundary": "Slice polish, scoped pet/crafting/audio/UI/QA/export and evidence only as assigned."
+        },
+        {
+          "id": "S07-06",
+          "epic": "B020",
+          "title": "Original assets, SFX and adaptive audio slice",
+          "dependencies": [
+            "S07-05"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Original/authorized visual/audio asset set and buses, exploration/combat/boss transitions; asset provenance manifest.",
+          "acceptance": "Audio layers transition appropriately, volumes independently adjustable, all assets provenance recorded; no copied music/assets.",
+          "verification": "Manual transition at phase changes and repeated starts, mute/volume tests, visual sprite/telegraph alignment, inspect rights manifest.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/art-audio.md",
+            "docs/technical/testing.md",
+            "docs/production/roadmap.md"
+          ],
+          "write_boundary": "Slice polish, scoped pet/crafting/audio/UI/QA/export and evidence only as assigned."
+        },
+        {
+          "id": "S07-07",
+          "epic": "B020",
+          "title": "Windows export, performance and full E2E regression",
+          "dependencies": [
+            "S07-06"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Reproducible Windows build, documented benchmark scene and playthrough matrix, full tests and defect triage.",
+          "acceptance": "Build launches on supported Windows; logs contain measured frame-time/fps/hardware and 60 FPS target comparison; critical regressions fixed or gate fails.",
+          "verification": "Run build/tests, content validation, two origin/solo/duo paths and outcomes incl. bank/death/reload, boss and unique reward; profile representative scene and report actual metrics.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S07-07.1",
+              "title": "Reproducible Windows export",
+              "scope": "Export candidate; clean Windows launch and documented commands.",
+              "verification": "Build hash/version, actual Windows smoke and export logs; missing runtime blocks.",
+              "dependencies": [
+                "S07-06"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S07-07.2",
+              "title": "Benchmark and end-to-end scenarios",
+              "scope": "Profile representative scene; play both available origins, solo/duo, bank/death/reload and boss.",
+              "verification": "Record hardware, frame-time, outcomes and repros; compare against 60 FPS target; rerun earlier gates.",
+              "dependencies": [
+                "S07-07.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/art-audio.md",
+            "docs/technical/testing.md",
+            "docs/production/roadmap.md"
+          ],
+          "write_boundary": "Slice polish, scoped pet/crafting/audio/UI/QA/export and evidence only as assigned."
+        },
+        {
+          "id": "S07-08",
+          "epic": "B020",
+          "title": "Vertical slice owner acceptance and retrospective",
+          "dependencies": [
+            "S07-07"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa",
+            "balance",
+            "narrative"
+          ],
+          "size": "S",
+          "scope": "Prepare playable build evidence, risks, scope review, velocity and future sprint forecast. Stop before full campaign without approval.",
+          "acceptance": "Owner can decide go/no-go; no claim of commercial polish; unresolved P0/P1, unrun Windows tests or content gaps clearly block relevant gates.",
+          "verification": "Review evidence and defect log; owner playtest, signoff and revised estimates; save next-sprint scope, no feature work if not green.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/art-audio.md",
+            "docs/technical/testing.md",
+            "docs/production/roadmap.md"
+          ],
+          "write_boundary": "Slice polish, scoped pet/crafting/audio/UI/QA/export and evidence only as assigned."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S08",
+      "milestone": "M8",
+      "title": "Campaign preproduction and scalable content",
+      "outcome": "Lock owner-approved content boundaries and create a reusable authoring/testing pipeline before expanding eight origins and five leaders.",
+      "gate": "Owner approves necessary canon/design decisions or branches stay explicitly blocked. A repeatable content import, validation and coverage report workflow works on existing sample; no fictional claims of full story.",
+      "tasks": [
+        {
+          "id": "S08-01",
+          "epic": "B021",
+          "title": "Owner decision packet and go/no-go scope",
+          "dependencies": [
+            "S07-08"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Collect D017–D028 open/proposed concerns: roster identities, leader truth/evidence, final mechanism, faction defection, tuning, gear policy, romance outcomes, asset/release scope. Prepare options, dependencies and costs.",
+          "acceptance": "Owner decisions recorded in decision register with affected specs; unapproved decisions remain OPEN and block dependent final content; commercial scope/version forecast separate.",
+          "verification": "Audit latest signed-off decisions against specs, verify no canon silently changed; owner reviews packet and explicitly selects blocked items.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S08-02",
+          "epic": "B021",
+          "title": "Campaign graph, evidence and route coverage blueprint",
+          "dependencies": [
+            "S08-01"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Outline five faction accounts, corroborating evidence, quest order/gating, alternate solo solutions, Unwritten access and ending conditions, per-origin start links.",
+          "acceptance": "Every required fact has observable acquisition paths; no mandatory romance, specific partner or faction race; leader narratives and evidence match approved truth.",
+          "verification": "Build graph reachability fixture and contradiction/knowledge matrix, review all 8 origin entry paths and alternative outcomes; owner approves authored outline.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S08-03",
+          "epic": "B021",
+          "title": "Content authoring/validation and stable ID tools",
+          "dependencies": [
+            "S08-01",
+            "S08-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Extend data validator, quest graph report, ability/enchant and zone previews only as needed; organize content packs/versioning and provenance.",
+          "acceptance": "Fresh content pack validates consistently; broken references, impossible required routes and incompatible generation/save versions fail actionable checks.",
+          "verification": "Test representative valid/invalid packs and saved ID alias migration; generate coverage report reproducibly; measure authoring friction.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S08-04",
+          "epic": "B021",
+          "title": "Pairing and narrative QA matrix",
+          "dependencies": [
+            "S08-02",
+            "S08-03"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Create executable or machine-readable matrix for 8 origins, 56 directed pairings, 28 mechanical duos, 8 solo paths and conditional transitions. Distinguish data/domain/engine/manual authored coverage.",
+          "acceptance": "Every identity/pair represented with status and fixture IDs; unknown/unfinished explicit; no claim all routes playable yet.",
+          "verification": "Enumerate independently and check uniqueness/counts; tests prove self/unknown/third rejected; review sample actual play vs data-only categories.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S08-05",
+          "epic": "B021",
+          "title": "World chapter template and asset production budget",
+          "dependencies": [
+            "S08-03",
+            "S08-04"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Specify reusable chapter definition of done: town/zone/gateway, POI, faction leader scene, required evidence alternate, dynamic event, miniboss/side quest, assets/SFX, saves; asset list and budget.",
+          "acceptance": "Owner approves chapter-sized scope and original asset pipeline before expansion; locked gameplay contract, no placeholder represented as final.",
+          "verification": "Run template on existing slice, compare expected content manifest, identify gaps and actual measured effort; reforecast remaining sprints.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S09",
+      "milestone": "M8",
+      "title": "Eight complete playable character kits",
+      "outcome": "Complete and balance eight distinct selectable actors, upgrading existing slice kits and implementing missing ones individually.",
+      "gate": "All eight kits validated and usable solo; all 28 mechanical duos exercised by domain harness, plus representative runtime tests. Record actual coverage, not just data count. Split into more timeboxes if necessary.",
+      "tasks": [
+        {
+          "id": "S09-01",
+          "epic": "B021",
+          "title": "Cael full kit and skill tree",
+          "dependencies": [
+            "S08-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement/refine approved Cael fixture: resource, passive, aimed abilities, ultimate, movement, individual tree and exploration interaction.",
+          "acceptance": "All accepted ability definitions/resource rules reachable, readable feedback, legal costs/targets, solo combat viable; authored origin separate.",
+          "verification": "Unit tests each effect/cost/invalid cast/chain, manual solo arena and one duo synergy, balance trace; preserve earlier kit save IDs.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S09-02",
+          "epic": "B021",
+          "title": "Mira full kit and skill tree",
+          "dependencies": [
+            "S09-01"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement/refine approved Mira kit with growth/control/support, resource and solo fallback; tree and exploration utility.",
+          "acceptance": "Healing/control legal without partner; no mandatory support role, resource feedback, unique playstyle and stable IDs.",
+          "verification": "Test resource/effects/solo targeting and duo support; arena solo + representative pair, compare attrition and clear time.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S09-03",
+          "epic": "B021",
+          "title": "Seris full kit and skill tree",
+          "dependencies": [
+            "S09-02"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement/refine approved Seris crystal/projectile/control kit, resource and tree, resonance constructs.",
+          "acceptance": "Projectiles/constructs resolve with correct geometry, tags and bounded chains; clear solo and paired play.",
+          "verification": "Tests for crystal mark, projectile collision, construct lifecycle, invalid/recursive effects; manual geometry and duo interaction.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S09-04",
+          "epic": "B021",
+          "title": "Rovan full kit and skill tree",
+          "dependencies": [
+            "S09-03"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement approved heavy vanguard kit, guard/impact/stagger, solo capability and tree.",
+          "acceptance": "Guard not dependent on ally; telegraphs and collision fair, mitigation bounded, resource and tree legal.",
+          "verification": "Test guard alone/ally, displacement and damage resolution; manual solo/duo and boss telegraphs; review survivability vs output.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S09-05",
+          "epic": "B021",
+          "title": "Liora full kit and skill tree",
+          "dependencies": [
+            "S09-04"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement approved ranged creature-helper kit, charges and summons without extra controllable party slot.",
+          "acceptance": "Summons bounded and automatically expire, no third controllable actor, charges/targeting legal, solo route works.",
+          "verification": "Tests spawn/expiry/cap and owner on departure/save, manual ranged solo and duo; inspect party count/proc loops.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S09-06",
+          "epic": "B021",
+          "title": "Nyx full kit and skill tree",
+          "dependencies": [
+            "S09-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement approved mobility/illusion kit, phase constraints and resource; exploration shortcut optional.",
+          "acceptance": "Dash/phase respects map boundaries and allowed paths, no collision/quest skip exploit, resource and afterimage bounded.",
+          "verification": "Tests range/path and target validity, recursion/expiry, manual boundary cases and solo/duo fights.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S09-07",
+          "epic": "B021",
+          "title": "Eren full kit and skill tree",
+          "dependencies": [
+            "S09-06"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement approved engineer ranged kit with heat mechanism, cooldowns, constructs and tree.",
+          "acceptance": "Heat/vent/overheat policy consistent; no cast while invalid, construct lifecycles and solo clear.",
+          "verification": "Test threshold edges, vent and pause, repeat cast/procs; manually demonstrate heat cycle and duo field reaction.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S09-08",
+          "epic": "B021",
+          "title": "Vesper full kit and skill tree",
+          "dependencies": [
+            "S09-07"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement approved gravity/position kit, displacement/anchor effects, resource and tree.",
+          "acceptance": "Displacement collision safe, targets/resistance rules clear, no unbounded loops or immobilized softlock, solo viable.",
+          "verification": "Tests push/pull boundary and resistance, chain cap, manual crowd/control + boss tests.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S09-09",
+          "epic": "B021",
+          "title": "Roster and 28-duo mechanical coverage",
+          "dependencies": [
+            "S09-08"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Run all eight solo kit fixtures and 28 unordered pair combinations; add interactions missing from approved minimal rule set, compare role power.",
+          "acceptance": "All eight selectable mechanically and 28 pair cases pass invariants; no pair lock or romance requirement, solo significantly harder but complete; authored romance not implied.",
+          "verification": "Run deterministic domain harness with all 36 configurations, runtime representative tests and full roster manual smoke; record time-to-kill/survival metrics, uncovered cases and balancing follow-up.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S09-09.1",
+              "title": "Automated kit and duo matrix",
+              "scope": "Run 8 solo and 28 unordered mechanical fixtures; add missing invariant coverage.",
+              "verification": "All 36 cases recorded, distinct status by domain/engine; no required pair.",
+              "dependencies": [
+                "S09-08"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S09-09.2",
+              "title": "Runtime and balance review",
+              "scope": "Manually smoke all kits, representative duos; compare survival and clear times.",
+              "verification": "Document measured data, sample limits and blockers; rerun impacted cases after tuning.",
+              "dependencies": [
+                "S09-09.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S10",
+      "milestone": "M8",
+      "title": "Prologues, opening Realm and first two faction accounts",
+      "outcome": "All eight origins have playable opening transitions; develop opening Realm and first faction investigation content.",
+      "gate": "Each origin starts with only its correct inherited beliefs; all 8 can reach first shared quest and continue solo. Two leader accounts have distinct corroboration; no early global disclosure.",
+      "tasks": [
+        {
+          "id": "S10-01",
+          "epic": "B021",
+          "title": "Eight-origin opening and character select UI",
+          "dependencies": [
+            "S09-09",
+            "S08-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Author approved origin-specific introduction/initial belief and identity selection using shared opening template; ensure all eight selectable.",
+          "acceptance": "Exactly eight choices; selected MC immutable; unique belief and starting context with consistent shared campaign convergence.",
+          "verification": "Data/graph tests all 8 starts with correct facts and no self candidate; manually launch each origin and reach common checkpoint, save/reload.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S10-01.1",
+              "title": "Character selection and origin fixtures",
+              "scope": "Implement eight selectable identities and immutable MC; create origin-specific initial state.",
+              "verification": "Tests 8 starts, 7 candidates each, no self, correct beliefs, reload.",
+              "dependencies": [
+                "S09-09",
+                "S08-02"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S10-01.2",
+              "title": "Shared prologue graph with eight origin entry scenes",
+              "scope": "Author approved opening variation and convergence, no new canon.",
+              "verification": "Graph routes 8/8 reach common checkpoint; manually start all eight and track what was run.",
+              "dependencies": [
+                "S10-01.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S10-02",
+          "epic": "B021",
+          "title": "Verdantis authored chapter expansion",
+          "dependencies": [
+            "S10-01",
+            "S08-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Build approved opening Realm maps/POIs, town, gateway, fixed progression, readable exploration, Warfront variation and quest hooks.",
+          "acceptance": "Connected reachable authored/procedural map, optional racial shortcuts not required, boss/miniboss and accessible alternate story route.",
+          "verification": "Connectivity across seeds, travel/save/level tests and manual solo traverse; inspect content/provenance and guard required evidence.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S10-02.1",
+              "title": "Verdantis map blockout and travel",
+              "scope": "Authored town/zone, checkpoints, gateways and POIs; alternative route.",
+              "verification": "Connectivity/travel/save checks; manual solo path.",
+              "dependencies": [
+                "S10-01",
+                "S08-05"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S10-02.2",
+              "title": "Verdantis encounters and local content",
+              "scope": "Add approved enemies, miniboss, Warfront variation, clues and reward hooks.",
+              "verification": "Combat/seed/quest tests and sample traversal, assets provenance.",
+              "dependencies": [
+                "S10-02.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S10-03",
+          "epic": "B021",
+          "title": "Auric Dominion leader and evidence route",
+          "dependencies": [
+            "S10-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author approved leader encounter, propaganda, evidence chain, choice and faction outcome distinct from other accounts.",
+          "acceptance": "Own account specific, corroboration reachable across origins and solo; knowledge recorded per actor; faction choice effects persist.",
+          "verification": "Graph validation from all origin prerequisites, manual ally/opposition and disclosure variants, reload; narrative reviews canon.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S10-04",
+          "epic": "B021",
+          "title": "Verdant Covenant leader and evidence route",
+          "dependencies": [
+            "S10-03"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author second faction leader contradiction and corroboration, character/social reactions and alternate quest route.",
+          "acceptance": "Reveals complementary evidence without premature full solution; no partner/romance requirement; consequences correctly separated.",
+          "verification": "Graph and per-actor knowledge tests, manual guarded dialogue and alternate solo route, compare chronology/evidence ledger.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S10-05",
+          "epic": "B021",
+          "title": "Opening chapter content gate",
+          "dependencies": [
+            "S10-04"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa",
+            "balance"
+          ],
+          "size": "S",
+          "scope": "Integrate first two accounts, chapter side rewards, dynamic events and current relationships; reconcile IDs and gates.",
+          "acceptance": "All 8 origin transitions work; first two accounts reachable without specific party; rewards once; no contradictory state or map softlock.",
+          "verification": "Regression of opening paths, each evidence route, faction outcomes and save/reload; owner sees playable chapter, scope next chapter only when gate passes.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S11",
+      "milestone": "M8",
+      "title": "Veyr and Ossara: contested chapters",
+      "outcome": "Expand distinct zones, factions and adversarial encounters while maintaining core mystery pacing.",
+      "gate": "New chapters reachable via approved gateways; two more faction leaders/evidence acquired independently; fixed story difficulty and Warfront scale rules preserved.",
+      "tasks": [
+        {
+          "id": "S11-01",
+          "epic": "B021",
+          "title": "Veyr authored region, hub and industrial encounters",
+          "dependencies": [
+            "S10-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Build approved Veyr zone package, settlement/merchant/quests, region geometry/visual cues, scalable Warfront and local enemy/miniboss.",
+          "acceptance": "Distinct authored map/POIs, travel/save, fixed story region and alternate exploration route available solo; original assets.",
+          "verification": "Connectivity/scene/reload tests, sample generation seeds and manual solo/duo traversal, inspect art provenance.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S11-01.1",
+              "title": "Veyr map, hub and travel",
+              "scope": "Author zone geometry, paths, service locations and gateways.",
+              "verification": "Connectivity and save tests; solo traversal, no class-lock.",
+              "dependencies": [
+                "S10-05"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S11-01.2",
+              "title": "Veyr encounter/Warfront content",
+              "scope": "Add approved local enemies, miniboss and reward table/quest hooks.",
+              "verification": "Telegraph/loot/seed tests; manual solo/duo encounters and content review.",
+              "dependencies": [
+                "S11-01.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S11-02",
+          "epic": "B021",
+          "title": "Ossara authored region and ancient-remnant encounters",
+          "dependencies": [
+            "S11-01"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Build approved Ossara zone package, environmental lore, POIs, town/dungeon and local original boss encounter.",
+          "acceptance": "Exploration clues readable, enemy/boss telegraphs fair, region/faction objectives consistent, required evidence routes not class-locked.",
+          "verification": "Run route checks, combat phase tests, traversal and save/reload; manual racial shortcut and alternate route; content review.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S11-02.1",
+              "title": "Ossara map, town and lore POIs",
+              "scope": "Create approved geography, routes, lore points and gateways.",
+              "verification": "Graph connectivity, racial shortcut alternative, travel and reload.",
+              "dependencies": [
+                "S11-01"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S11-02.2",
+              "title": "Ossara dungeon and remnant boss",
+              "scope": "Build authored dungeon/encounter using current mechanics, reward/quest links.",
+              "verification": "Phase/telegraph/reward tests, manual clear, asset audit.",
+              "dependencies": [
+                "S11-02.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S11-03",
+          "epic": "B021",
+          "title": "Ashen Legion leader account and evidence",
+          "dependencies": [
+            "S11-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement approved leader/motive, evidence and political consequence, controlled disclosure, no unapproved geography assumption.",
+          "acceptance": "Third account distinct, fact graph consistent, alternative path if hostile faction or no companion; outcomes persist.",
+          "verification": "Graph reachability from valid faction relations, per-actor fact tests and manual confrontation/alternate route; compare canon.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S11-04",
+          "epic": "B021",
+          "title": "Veiled Court leader account and evidence",
+          "dependencies": [
+            "S11-03"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement approved fourth leader and evidence chain, forbidden-history reveals and choices; secrecy hooks.",
+          "acceptance": "Fourth corroboration extends known truth without omniscient NPCs; no forced relationship; state/refusal branches remain solvable.",
+          "verification": "Graph/knowledge tests with withheld and disclosed facts, solo and partner paths, reload; narrative contradiction review.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S11-05",
+          "epic": "B021",
+          "title": "Chapter-level rewards and faction consequence integration",
+          "dependencies": [
+            "S11-04"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa",
+            "narrative"
+          ],
+          "size": "M",
+          "scope": "Integrate approved region reward pools, local side quests/minibosses, faction territory/service consequences and revisit behavior.",
+          "acceptance": "Distinct rewards and useful optional content; no repeated one-time loot or required quest loss after political changes.",
+          "verification": "Seeded loot checks, replay contracts and region transitions for contrasting faction choices; benchmark reward/encounter pace.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S12",
+      "milestone": "M8",
+      "title": "Nerathis, Freebound and the last account",
+      "outcome": "Complete the known Realm network, all five evidence routes and dynamic faction/guild progression.",
+      "gate": "Five distinct leader accounts and corroborations acquired using at least one solo path each. All known regions reachable with correct save state; no unresolved required progress if factions turn hostile.",
+      "tasks": [
+        {
+          "id": "S12-01",
+          "epic": "B021",
+          "title": "Nerathis authored region and traversal",
+          "dependencies": [
+            "S11-05"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Build approved drowned civilization map, town, traversal and quests, authored POIs and Warfront variation; include alternate routes.",
+          "acceptance": "Region connects to known network, required points reachable across origin/partner choices, enemy and weather cues readable.",
+          "verification": "Seed/version and travel/save checks, sample traversal solo/duo, validate environmental hazards and provenance.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S12-01.1",
+              "title": "Nerathis maps and optional traversal",
+              "scope": "Create town, gateway, fixed zone, optional traversal with accessible alternatives.",
+              "verification": "Connectivity/hazard/checkpoint tests and solo sample traversal.",
+              "dependencies": [
+                "S11-05"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S12-01.2",
+              "title": "Nerathis Warfront and encounters",
+              "scope": "Add approved local content, seed variation, enemy, unique side reward hooks.",
+              "verification": "Seed corpus, loot/scaling tests, manual duo/solo and save.",
+              "dependencies": [
+                "S12-01.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S12-02",
+          "epic": "B021",
+          "title": "Freebound hub and fifth leader evidence route",
+          "dependencies": [
+            "S12-01"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Complete Freebound guild/trade story and last leader account/evidence, approved gateway hub location and motivations.",
+          "acceptance": "All five factions represented; evidence is obtainable even after opposition/separation; corroborated truth derivation not single arbitrary flag.",
+          "verification": "Complete graph reachability for five evidence chains; test withheld/disclosed and hostile faction routes; manual last-account sequence.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S12-03",
+          "epic": "B021",
+          "title": "Five-faction politics and territorial simulation expansion",
+          "dependencies": [
+            "S12-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "balance",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Extend membership/ranks/contracts, alliances/territory events, approved defection rules and coarse offscreen state across all five factions.",
+          "acceptance": "Distinct faction ranks and relationships; no army management; scripted events override safely; world changes reflected and saveable.",
+          "verification": "Seeded simulation fixtures for conflict/defection if approved, repeated updates, state persistence; play contrasting political routes and verify quest access.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S12-03.1",
+              "title": "Expand faction data, ranks and contracts",
+              "scope": "Add all approved factions, rank rewards and membership/defection conditions.",
+              "verification": "Join/rank/defect guards, reward uniqueness and solo route checks; D023 blocked until accepted.",
+              "dependencies": [
+                "S12-02"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S12-03.2",
+              "title": "Five-faction territory and offscreen simulation",
+              "scope": "Extend aggregate political state and scheduled events; settlement consequences.",
+              "verification": "Seeded competing-event/override tests, save/reload and contrast choices.",
+              "dependencies": [
+                "S12-03.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S12-04",
+          "epic": "B021",
+          "title": "Guild services, crafting and companion-independent pets",
+          "dependencies": [
+            "S12-03"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Expand approved guild upgrade/service tree, storage/travel, simple crafting and useful pet options; recruit NPCs via side quests.",
+          "acceptance": "Services upgrade and recruit once, no additional playable companions, costs/ownership correct, pets optional not gating story.",
+          "verification": "Test cost/ownership/save transitions, manual service upgrades and pet exploration/combat utility; balance compare optional benefits.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S12-05",
+          "epic": "B021",
+          "title": "Global region and five-evidence campaign regression",
+          "dependencies": [
+            "S12-04"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Run travel, story, faction, evidence and save migrations across all known regions, including backtracking and disconnected services.",
+          "acceptance": "All five evidence routes and shared progression reachable without forced partner/romance; no generation/save invalidation or duplicated loot.",
+          "verification": "Execute graph matrix across 8 origins and representative faction choices, actual solo traversal of full currently available path, region seed corpus and migration tests.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S12-05.1",
+              "title": "Region travel and migration regression",
+              "scope": "Run all known regions/gateways, backtracking, seeded layouts and old saves.",
+              "verification": "Actual route and generation coverage, no unreachable required POI or invalid save.",
+              "dependencies": [
+                "S12-04"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S12-05.2",
+              "title": "Five-evidence and faction-route regression",
+              "scope": "Graph all eight origins and representative faction choices; manually run solo evidence routes.",
+              "verification": "No required evidence unavailable; per-actor truth checked, reload outcomes and gap list.",
+              "dependencies": [
+                "S12-05.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S13",
+      "milestone": "M8",
+      "title": "Character relationships and independent arcs",
+      "outcome": "Deliver all seven potential candidates for every chosen MC; deepen individual arcs, optional romances and consequence paths.",
+      "gate": "All 56 directed pairings supported in data and guarded relationship logic; actual authored coverage reported separately. Every character has independent, platonic/romantic and departure outcomes; no mandatory romance or loss of essential story evidence.",
+      "tasks": [
+        {
+          "id": "S13-01",
+          "epic": "B021",
+          "title": "Shared social content, player-facing cues and pairing matrix",
+          "dependencies": [
+            "S12-05",
+            "S08-04"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Extend shared relationship scenes/conditions for 56 directed routes; optional romance, consent, independent objectives, readable trust cues, branch fixtures; D027 accepted thresholds only.",
+          "acceptance": "No self-candidate; all seven romance eligible for each origin; active partner invariant; authored scene guards and context output do not reveal private facts.",
+          "verification": "Enumerate 56 directed + 8 solo data/domain cases; test role reversal, high affection vs low trust, denied/allowed outcomes; report coverage by layer.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S13-02",
+          "epic": "B021",
+          "title": "Cael independent and partner arc",
+          "dependencies": [
+            "S13-01"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author approved Cael encounter, independent objective, friendship/romance and conflict/departure/reunion paths; protagonist variant stays distinct.",
+          "acceptance": "When not MC, Cael can continue independently, be recruited or leave; outcomes grounded in choices; solo evidence route preserved.",
+          "verification": "Validate graph and every non-self origin eligibility, manual representative romance/platonic and departure/reload; canon review.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S13-03",
+          "epic": "B021",
+          "title": "Mira independent and partner arc",
+          "dependencies": [
+            "S13-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author approved Mira encounter, independent objective, friendship/romance and conflict/departure/reunion paths.",
+          "acceptance": "Mira's options and reactions match approved values; high affection isn't automatic hostility; no required romance.",
+          "verification": "Graph/knowledge tests for alternate decisions, non-self eligibility, sample manual relationship and independent outcome/reload.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S13-04",
+          "epic": "B021",
+          "title": "Seris independent and partner arc",
+          "dependencies": [
+            "S13-03"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author approved Seris research arc, optional romance, secrecy/confrontation, independent rival/ally and reconciliation.",
+          "acceptance": "Discovery uses proper evidence/knowledge, former partner state persists; refusal/hostility cannot strand campaign.",
+          "verification": "Test secret withheld/disclosed and trust/commitment contexts; manual confrontation, departure/reunion and reload; narrative review.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S13-05",
+          "epic": "B021",
+          "title": "Rovan independent and partner arc",
+          "dependencies": [
+            "S13-04"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author approved duty/justice arc, optional romance and promises, independent faction goal, decision-linked rivalry.",
+          "acceptance": "Choices preserve character agency and political consistency; no self/third partner or mandatory battle outcome.",
+          "verification": "Graph fixtures across faction alignments and separation, manual sample route and rejoin/deny; save state checks.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S13-06",
+          "epic": "B021",
+          "title": "Liora independent and partner arc",
+          "dependencies": [
+            "S13-05"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author approved creature/exploration arc, optional friendship/romance, independence and conflict outcomes.",
+          "acceptance": "Independent objective resolves even if never recruited; no pet/partner lock on required evidence, romance eligibility all non-self origins.",
+          "verification": "Graph/eligibility and conditional independent event tests; manual friendship/romance branch and departure with reload.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S13-07",
+          "epic": "B021",
+          "title": "Nyx independent and partner arc",
+          "dependencies": [
+            "S13-06"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author approved identity/memory arc, optional romance, autonomy and rivalry/reunion paths.",
+          "acceptance": "No unauthorized knowledge leak, romance never mandatory, departure/reunion guards clear, identity narrative consistent.",
+          "verification": "Test per-actor knowledge, origin-variant guards, hostile/ally outcomes; manually play sample paths and reload.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S13-08",
+          "epic": "B021",
+          "title": "Eren independent and partner arc",
+          "dependencies": [
+            "S13-07"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author approved invention arc, optional romance and trust/promise choices, independent faction outcome.",
+          "acceptance": "Independent agenda persists, rewards/knowledge changes atomic and conditional; all non-self origins supported.",
+          "verification": "Graph/eligibility tests and sample manual trust/conflict/rejoin paths; inspect state and item ownership after reload.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S13-09",
+          "epic": "B021",
+          "title": "Vesper independent and partner arc",
+          "dependencies": [
+            "S13-08"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Author approved justice/loyalty arc, optional romance, rival/hostile outcome and conditional rejoin.",
+          "acceptance": "Faction and personal values determine reaction; intense prior romance alone insufficient for revenge; required evidence not locked.",
+          "verification": "Test differing trust/commitment/values and faction cases, non-self eligibility, manually play representative departure/reload.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S13-10",
+          "epic": "B021",
+          "title": "Former-partner antagonist encounter adapter and coverage",
+          "dependencies": [
+            "S13-09"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "narrative",
+            "qa",
+            "balance"
+          ],
+          "size": "L",
+          "scope": "Reuse approved playable kits in selected authored rival/hostile encounters, preserving loot and character independence; implement only approved encounters.",
+          "acceptance": "Former partners can be enemies but not simultaneously active; telegraphs fair, no duplicated equipment, resolution supports approved reconciliation/hostility.",
+          "verification": "Domain matrix of exit/hostility, manual at least one authored rival boss and ally path; save/load and unique reward, 56 data/domain vs authored coverage report.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S13-10.1",
+              "title": "Antagonist encounter state adapter",
+              "scope": "Former partner NPC can be hostile/rival without active-party conflict; reuse kit, resolve gear ownership.",
+              "verification": "Tests separation/control/hostility/ownership/reward once and allowed resolution.",
+              "dependencies": [
+                "S13-09"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S13-10.2",
+              "title": "Approved authored rival encounter and branch coverage",
+              "scope": "One or more approved rival encounters; clear cues, alternate ally/rejoin paths; report content coverage.",
+              "verification": "Manual boss and ally route, save/reload; compare 56 data/domain vs actually authored cases.",
+              "dependencies": [
+                "S13-10.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S14",
+      "milestone": "M8",
+      "title": "Final mystery, Unwritten and postgame",
+      "outcome": "Conclude the five-account investigative campaign and expose consequential endings with optional endgame content.",
+      "gate": "Every origin has a viable solo main story and approved ending path; each approved ending reachable with distinct conditions, consequences persist, no required romance/sacrifice. Optional content after endings consistent with surviving characters/regions.",
+      "tasks": [
+        {
+          "id": "S14-01",
+          "epic": "B021",
+          "title": "Final-act truth synthesis and access guards",
+          "dependencies": [
+            "S13-10",
+            "S12-05"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "M",
+          "scope": "Implement approved full-truth derivation from corroborated five-account evidence, disclosure choices and final gateway prerequisites.",
+          "acceptance": "Correct prerequisites unlock final act; missing/contradictory evidence cannot silently resolve truth; alternate solo access and clear feedback.",
+          "verification": "Graph tests for every missing evidence subset/guard, valid full evidence, actor-specific disclosure; manual complete truth ledger from different origins.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S14-02",
+          "epic": "B021",
+          "title": "The Unwritten realm and final boss",
+          "dependencies": [
+            "S14-01"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "narrative",
+            "balance",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Build approved final zone and original multidimensional boss/encounter, player-readable mechanics and checkpoint/save behavior.",
+          "acceptance": "Final boss beatable solo and duo, phases telegraphed/correct, required story state set once, no dependence on specific romance/hero.",
+          "verification": "Phase/damage/reward/checkpoint tests; representative solo/duo clears, accessible traversal and recovery smoke; verify owner-approved canon.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S14-02.1",
+              "title": "Unwritten zone and checkpoint route",
+              "scope": "Build approved final area, gateway, required POIs and safe recovery.",
+              "verification": "Connectivity/guard/checkpoint tests, manual solo and duo route.",
+              "dependencies": [
+                "S14-01"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S14-02.2",
+              "title": "Final boss phases and resolution hook",
+              "scope": "Implement original boss mechanics and completion event once, accessible alternatives.",
+              "verification": "Phase/hit/reward tests, manual representative solo/duo clears, canon review.",
+              "dependencies": [
+                "S14-02.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S14-03",
+          "epic": "B021",
+          "title": "Branching finale and personal cost resolution",
+          "dependencies": [
+            "S14-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "narrative",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Implement every owner-approved ending condition and choice (including voluntary sacrifices/alternatives where approved), distinct surviving-character/faction outcomes.",
+          "acceptance": "Each approved ending has reachable prerequisite path and consequence; no universal required sacrifice, forced romance or best-ending secret button.",
+          "verification": "Graph reachability and guard tests per approved ending across origin/partner conditions, manual ending scenarios incl. solo and prior breakup; compare epilogue state.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S14-03.1",
+              "title": "Ending prerequisites and consequence model",
+              "scope": "Define owner-approved ending conditions, personal costs, survival/faction outcomes and guards.",
+              "verification": "Every approved ending reachable in graph fixtures, rejected conditions explainable, no romance requirement.",
+              "dependencies": [
+                "S14-02"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S14-03.2",
+              "title": "Authored finale and epilogue presentation",
+              "scope": "Implement approved choice scenes and post-ending state updates with expressive portraits.",
+              "verification": "Play each approved ending including solo and breakup context; save/load epilogue, independent narrative review.",
+              "dependencies": [
+                "S14-03.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S14-04",
+          "epic": "B021",
+          "title": "Persistent postgame and optional endgame bosses/dungeons",
+          "dependencies": [
+            "S14-03"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa",
+            "narrative"
+          ],
+          "size": "L",
+          "scope": "Postgame state mapping, optional high-level dungeons/secret bosses and scalable Warfront tiers, unique rewards and return routes.",
+          "acceptance": "Postgame world reflects chosen ending; unavailable regions/characters handled explicitly; optional bosses/dungeons not mandatory; fixed story retained.",
+          "verification": "Tests every ending world-state mapping, reward idempotency and scaling; manual revisit, high-level encounter, save/reload for representative endings.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S14-04.1",
+              "title": "Postgame state and travel mapping",
+              "scope": "Map each approved ending to available characters/locations/services and proper route.",
+              "verification": "Tests each ending state, unavailable locations handled, travel/reload manual examples.",
+              "dependencies": [
+                "S14-03"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S14-04.2",
+              "title": "Optional high-level dungeon and secret boss",
+              "scope": "Implement approved optional endgame encounter/reward, no campaign gate; scaling tiers.",
+              "verification": "Scaling/reward-once tests and manual clear/revisit; fixed story levels persistent.",
+              "dependencies": [
+                "S14-04.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S14-04.3",
+              "title": "Scalable Warfront and reward extensions",
+              "scope": "Extend approved endgame difficulty bands, loot and events, no army management.",
+              "verification": "Seeded reward/scaling distributions, bank/death/reload regression, manual postgame Warfront.",
+              "dependencies": [
+                "S14-04.2"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S14-05",
+          "epic": "B021",
+          "title": "Campaign completion and endings coverage audit",
+          "dependencies": [
+            "S14-04"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa",
+            "narrative",
+            "balance"
+          ],
+          "size": "L",
+          "scope": "Audit approved ending/faction/solo/origin matrix, unresolved story contradictions, missing optional content and postgame continuity.",
+          "acceptance": "Every required fact, finale and ending route has evidence coverage; actual authored/playtested coverage explicit; no blockers hidden.",
+          "verification": "Run graph/model checks across 8 origins and 56 directed route data/domain cases; manually run each approved ending and representative solo/duo campaign, document gaps.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S14-05.1",
+              "title": "Graph and origin-ending audit",
+              "scope": "Validate all 8 origin/required fact/faction permutations as modeled; tabulate approved ending eligibility.",
+              "verification": "Reachability and disclosure check; evidence for every approved ending, no romance lock.",
+              "dependencies": [
+                "S14-04"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S14-05.2",
+              "title": "Manual finale/postgame coverage report",
+              "scope": "Run each approved ending and representative solo/duo approaches; note unplayed branches.",
+              "verification": "Actual logs, saves and gaps reviewed by QA/narrative; fix blocking regressions.",
+              "dependencies": [
+                "S14-05.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    },
+    {
+      "id": "S15",
+      "milestone": "M8",
+      "title": "Release candidate stabilization",
+      "outcome": "A verifiable Windows release candidate with coherent narrative, tested systems, licensed assets and actionable launch handoff.",
+      "gate": "Owner approves release scope and build; no unresolved P0/P1 or data-loss bugs; documented coverage and actual Windows smoke, benchmark and recovery results; release publication is separate authorization.",
+      "tasks": [
+        {
+          "id": "S15-01",
+          "epic": "B021",
+          "title": "Cross-system full regression and defect triage",
+          "dependencies": [
+            "S14-05"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Run complete automated suite, content/graph/seed checks, save migrations, pairing matrix, actual manual paths across origins/factions/ending scenarios; prioritize blockers.",
+          "acceptance": "Every claimed test has result/environment/seed; 8 solo, 56 directed and 28 mech coverage reported by layer; critical defects fixed before RC.",
+          "verification": "Repeat regression after fixes and integration; report not-run cases separately, replay bug repro and test; QA independently reviews evidence; no self-certification.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S15-01.1",
+              "title": "Automated full suite and data integrity",
+              "scope": "Run all domain, integration available, seed, graph, migration, pairing fixtures; collect failures.",
+              "verification": "Named commands/counts/logs, 8/56/28 coverage by layer; P0/P1 tagged.",
+              "dependencies": [
+                "S14-05"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S15-01.2",
+              "title": "Manual campaign regression and defect repair",
+              "scope": "Run representative origin/partner/faction/ending and loss/recovery paths; triage and retest defects.",
+              "verification": "Record expected/actual per case, repro seeds, fix/retest critical defects and re-run affected suite.",
+              "dependencies": [
+                "S15-01.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S15-02",
+          "epic": "B021",
+          "title": "Balance, economy and difficulty pass",
+          "dependencies": [
+            "S15-01"
+          ],
+          "writer": "gameplay",
+          "reviewers": [
+            "balance",
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Evaluate all kits/duos, resource loops, fixed vs scalable tiers, loot frequency/capacity, solo viability and Warfront reward risk; tune approved values only.",
+          "acceptance": "Balance targets and sample sizes established before tests; no one required build or romance, no runaway proc/economy, all practical encounters have counterplay.",
+          "verification": "Run seeded simulations and manual representative fights; report expected vs observed with tolerances/confidence where appropriate; retest changes and compare baseline.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S15-02.1",
+              "title": "Combat roster/duo solo balance study",
+              "scope": "Compare all current kits and pairs with agreed sample conditions, fairness checks and target thresholds.",
+              "verification": "Report actual metrics, obvious dominant builds and solo blockers; approve changes before applying.",
+              "dependencies": [
+                "S15-01"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S15-02.2",
+              "title": "Loot/Warfront economy tuning and regression",
+              "scope": "Compare reward/time, XP, rarity and risk/capacity/enchant interactions; adjust approved tuning.",
+              "verification": "Seeded sample with counts/tolerances; rerun guardrails, boss and expedition loops.",
+              "dependencies": [
+                "S15-02.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S15-03",
+          "epic": "B021",
+          "title": "Accessibility, visual/audio, content/provenance and localization readiness",
+          "dependencies": [
+            "S15-02"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa",
+            "narrative"
+          ],
+          "size": "L",
+          "scope": "Review UI scale, readability, remap, reduced shake, captions/critical cues, audio transitions, text keys, placeholders and rights manifest.",
+          "acceptance": "No unlicensed sources or undocumented assets, no shipping placeholders unless explicitly accepted, critical cues accessible, text/content consistency.",
+          "verification": "Manual supported display/input/audio checks and asset registry audit; string key validator; independent review of dialogue/visual/readability gaps.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S15-03.1",
+              "title": "UI, input and accessibility validation",
+              "scope": "Audit UI scale, legibility, remapping, reduced effects and critical cues; resolve blockers.",
+              "verification": "Manual display/input settings checks on candidate and readable non-color-only cues.",
+              "dependencies": [
+                "S15-02"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S15-03.2",
+              "title": "Asset, audio and text audit",
+              "scope": "Verify rights/provenance, remaining placeholders, original transitions and localized string keys.",
+              "verification": "Asset inventory, strings check, audio cue/volume transitions, narrative continuity; owner accepts remaining placeholders.",
+              "dependencies": [
+                "S15-03.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S15-04",
+          "epic": "B021",
+          "title": "Windows build, performance, migration and recovery gate",
+          "dependencies": [
+            "S15-03"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa"
+          ],
+          "size": "L",
+          "scope": "Reproducible release export, supported clean Windows run, upgrade old supported saves and corrupt backup recovery; profile representative scenes.",
+          "acceptance": "Build version/hash, supported inputs/platform and actual hardware benchmarks documented; target 60 FPS evaluated, data-loss and crash blockers cleared.",
+          "verification": "Fresh export and smoke on Windows, real old fixture migration and corrupt save test, sustained frame-time/memory profiling; rerun all tests on candidate commit.",
+          "status": "not_started",
+          "work_packages": [
+            {
+              "id": "S15-04.1",
+              "title": "Release export and clean Windows smoke",
+              "scope": "Produce exact candidate export, record hash/version, supported target and runtime smoke.",
+              "verification": "Actual fresh Windows launch and play checkpoint; build logs and hash.",
+              "dependencies": [
+                "S15-03"
+              ],
+              "status": "not_started",
+              "evidence": null
+            },
+            {
+              "id": "S15-04.2",
+              "title": "Performance and migration/recovery",
+              "scope": "Profile representative scenes and old supported save migration/corrupt backup.",
+              "verification": "Hardware/frame-time/memory evidence, old fixture migration and recoverable failure; no data loss or crash blocker.",
+              "dependencies": [
+                "S15-04.1"
+              ],
+              "status": "not_started",
+              "evidence": null
+            }
+          ],
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        },
+        {
+          "id": "S15-05",
+          "epic": "B021",
+          "title": "Release readiness, owner signoff and maintenance backlog",
+          "dependencies": [
+            "S15-04"
+          ],
+          "writer": "coordinator",
+          "reviewers": [
+            "qa",
+            "narrative",
+            "balance"
+          ],
+          "size": "M",
+          "scope": "Prepare RC notes, player limitations, known issues severity, reproducible build/test report, support/maintenance plan and owner go/no-go; no store publish or visibility change.",
+          "acceptance": "Owner can review tested artifact and approve release separately; critical gates and open exceptions explicit; no invented publish/build success.",
+          "verification": "Review commit-level evidence, compare scope to accepted decisions, owner playtest and signed-off gate; maintain post-release defect/feature backlog.",
+          "status": "not_started",
+          "evidence": null,
+          "references": [
+            "docs/design/game-design.md",
+            "docs/design/world-bible.md",
+            "docs/design/characters.md",
+            "docs/design/partnerships.md",
+            "docs/technical/testing.md"
+          ],
+          "write_boundary": "Only the named approved content pack/system/release check, affected tests and necessary documentation; no unrelated cross-campaign edits."
+        }
+      ],
+      "gate_status": "not_started",
+      "gate_evidence": null
+    }
+  ]
+}

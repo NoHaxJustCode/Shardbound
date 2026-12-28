@@ -3,6 +3,9 @@
 ## Scope discipline
 Build individual systems alongside a running prototype. A successful prototype is not a polished commercial release. Several months is the target for a strong technical prototype; polished art, eight protagonists, fully authored romance, five realms, dynamic faction states and adaptive score may require substantially more time. Timeline estimates are planning assumptions, not commitments.
 
+## Execution plan
+The [sprint delivery plan](sprint-plan.md) maps M0–M7 to S00–S07 and M8 expansion to S08–S15 planning slots. Use it for dispatch, status, review and verification; this document remains the milestone/scope summary. Gate acceptance and measured capacity govern the actual calendar.
+
 ## Milestones
 | Milestone | Goal | Exit gate |
 |---|---|---|

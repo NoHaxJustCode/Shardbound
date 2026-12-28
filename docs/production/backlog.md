@@ -1,6 +1,6 @@
 # Development backlog
 
-Status: all tasks NOT STARTED. These are issue-ready task descriptions; not GitHub issues yet. Start with B001. Scope changes require updated acceptance criteria. Development agents may split tasks, but do not begin blocked work unless planning/interface-only.
+Status: all implementation NOT STARTED. B001–B021 are the original epic-level descriptions; not GitHub issues yet. The [sprint delivery plan](sprint-plan.md) decomposes every epic into agent-sized cards/work packages with explicit dependencies, acceptance and verification. Start at S00-01 (B001). Scope changes require updated acceptance criteria. Development agents may split tasks, but do not begin blocked work unless planning/interface-only.
 
 | ID | Milestone | Task | Dependencies | Acceptance criteria |
 |---|---|---|---|---|
