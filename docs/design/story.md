@@ -1,6 +1,8 @@
 # Story (spoilers)
 
-Status: confirmed by the owner on 2026-12-28 (D033, D034). The opening and chapters 1 and 2 are in the game. Chapters 3 to 6 are the outline to write from.
+Status: confirmed by the owner on 2026-12-28 (D033, D034). All six chapters and the three endings are in the game in a short form. [voices.md](voices.md) is the guide for writing more.
+
+The opening described below is being rebuilt: see [../story/README.md](../story/README.md) for drafts, status and open questions.
 
 ## What really happened
 

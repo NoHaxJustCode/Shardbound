@@ -202,6 +202,9 @@ public class PersistenceTests : IDisposable
             var one = Wilderness.Generate(seed);
             var two = Wilderness.Generate(seed);
             Assert.Empty(one.Problems());
+            Assert.True(one.Satchel().Apart(Wilderness.Gate) is 3);
+            Assert.DoesNotContain(one.Satchel(), one.Rocks);
+            Assert.All(one.Camps.Append(one.Lair), camp => Assert.True(camp.Apart(one.Satchel()) >= 2));
             Assert.Equal(one.Camps, two.Camps);
             Assert.Equal(one.Lair, two.Lair);
             Assert.Equal(one.Rocks, two.Rocks);

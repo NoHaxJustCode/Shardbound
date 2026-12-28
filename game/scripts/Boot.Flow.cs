@@ -20,12 +20,14 @@ public partial class Boot
     /// <summary>True in town, once, after the first victory over the Warden. <see cref="EndingShown"/> settles it.</summary>
     public bool EndingDue => _zone == Zone.Town && MainRoad.EndingDue(Story);
 
+    public (string Title, string Text) EndingWords => MainRoad.EndingWords(Story);
+
     public void EndingShown()
     {
         if (!EndingDue)
             return;
 
-        Reached(MainRoad.EndingSeen);
+        MainRoad.EndingShown(Story);
         Save();
     }
 
@@ -68,8 +70,15 @@ public partial class Boot
             return;
         }
 
-        _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
-        _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
+        Outfit(_player, _hero);
+        Outfit(_partner, Companion);
+    }
+
+    /// <summary>Gives a fighter what their gear and skills add up to, at full health.</summary>
+    private void Outfit(Player fighter, Kit kit)
+    {
+        fighter.Configure(Loadout.Build(kit), Loadout.Inscriptions(kit));
+        fighter.Wear(Loadout.Inventory.WornBy(kit.Id));
     }
 
     private void Reached(string step) => Story.Flags.Add(step);

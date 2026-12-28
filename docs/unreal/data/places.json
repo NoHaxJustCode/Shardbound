@@ -1,0 +1,737 @@
+{
+  "Arrival": [
+    960,
+    1000
+  ],
+  "Guard": [
+    960,
+    360
+  ],
+  "WayOut": [
+    120,
+    1080
+  ],
+  "Spots": [
+    [
+      420,
+      680
+    ],
+    [
+      1500,
+      680
+    ]
+  ],
+  "Sight": 500,
+  "Places": [
+    {
+      "Id": "dominion",
+      "Name": "Dominion street",
+      "Foe": {
+        "Name": "Lamplit Sentry",
+        "Health": 550,
+        "Reach": 140,
+        "Recovery": 0.8,
+        "Pack": [],
+        "Phases": [
+          [
+            {
+              "Attack": "Circle",
+              "Radius": 70,
+              "Damage": 18,
+              "Windup": 0.6,
+              "Slow": 0,
+              "SlowSeconds": 0
+            },
+            {
+              "Attack": "Circle",
+              "Radius": 70,
+              "Damage": 18,
+              "Windup": 0.6,
+              "Slow": 0,
+              "SlowSeconds": 0
+            },
+            {
+              "Attack": "Circle",
+              "Radius": 160,
+              "Damage": 32,
+              "Windup": 1.3,
+              "Slow": 0,
+              "SlowSeconds": 0
+            }
+          ]
+        ],
+        "IsBoss": false
+      },
+      "Blocks": [
+        {
+          "X": 400,
+          "Y": 300,
+          "Width": 240,
+          "Height": 160,
+          "Look": "house"
+        },
+        {
+          "X": 1520,
+          "Y": 300,
+          "Width": 240,
+          "Height": 160,
+          "Look": "house"
+        },
+        {
+          "X": 960,
+          "Y": 120,
+          "Width": 360,
+          "Height": 120,
+          "Look": "hall"
+        },
+        {
+          "X": 620,
+          "Y": 880,
+          "Width": 120,
+          "Height": 120,
+          "Look": "pillar"
+        },
+        {
+          "X": 260,
+          "Y": 880,
+          "Width": 120,
+          "Height": 120,
+          "Look": "pillar"
+        },
+        {
+          "X": 1720,
+          "Y": 900,
+          "Width": 240,
+          "Height": 160,
+          "Look": "house"
+        }
+      ],
+      "Named": {
+        "dominion.bakery": [
+          320,
+          450
+        ],
+        "dominion.lamp": [
+          520,
+          490
+        ],
+        "dominion.nine": [
+          1520,
+          450
+        ],
+        "dominion.claims": [
+          1720,
+          1060
+        ],
+        "dominion.bench_right": [
+          1520,
+          1060
+        ],
+        "dominion.bench_left": [
+          1260,
+          1060
+        ],
+        "dominion.clock": [
+          260,
+          1010
+        ],
+        "dominion.clockwork": [
+          260,
+          750
+        ]
+      },
+      "Won": "place.dominion.won"
+    },
+    {
+      "Id": "covenant",
+      "Name": "Covenant forest",
+      "Foe": {
+        "Name": "Forgetful Heartwood",
+        "Health": 500,
+        "Reach": 180,
+        "Recovery": 1.3,
+        "Pack": [
+          {
+            "Id": "spitter",
+            "Name": "Spitter",
+            "Health": 45,
+            "Damage": 10,
+            "Speed": 150,
+            "Reach": 380,
+            "Radius": 60,
+            "Windup": 1.1,
+            "Recovery": 1.6,
+            "KeepsAway": 240,
+            "Bursts": false,
+            "Mends": 0
+          },
+          {
+            "Id": "mender",
+            "Name": "Mender",
+            "Health": 70,
+            "Damage": 0,
+            "Speed": 150,
+            "Reach": 420,
+            "Radius": 300,
+            "Windup": 2,
+            "Recovery": 3,
+            "KeepsAway": 200,
+            "Bursts": false,
+            "Mends": 0.08
+          }
+        ],
+        "Phases": [
+          [
+            {
+              "Attack": "Circle",
+              "Radius": 180,
+              "Damage": 30,
+              "Windup": 1.5,
+              "Slow": 0,
+              "SlowSeconds": 0
+            },
+            {
+              "Attack": "Circle",
+              "Radius": 120,
+              "Damage": 24,
+              "Windup": 1.1,
+              "Slow": 0,
+              "SlowSeconds": 0
+            }
+          ]
+        ],
+        "IsBoss": false
+      },
+      "Blocks": [
+        {
+          "X": 280,
+          "Y": 300,
+          "Width": 120,
+          "Height": 120,
+          "Look": "rock"
+        },
+        {
+          "X": 580,
+          "Y": 400,
+          "Width": 120,
+          "Height": 120,
+          "Look": "rock"
+        },
+        {
+          "X": 1380,
+          "Y": 360,
+          "Width": 120,
+          "Height": 120,
+          "Look": "rock"
+        },
+        {
+          "X": 1660,
+          "Y": 480,
+          "Width": 120,
+          "Height": 120,
+          "Look": "rock"
+        },
+        {
+          "X": 600,
+          "Y": 920,
+          "Width": 120,
+          "Height": 120,
+          "Look": "rock"
+        },
+        {
+          "X": 1340,
+          "Y": 940,
+          "Width": 120,
+          "Height": 120,
+          "Look": "rock"
+        },
+        {
+          "X": 1700,
+          "Y": 900,
+          "Width": 120,
+          "Height": 120,
+          "Look": "rock"
+        }
+      ],
+      "Named": {},
+      "Won": "place.covenant.won"
+    },
+    {
+      "Id": "legion",
+      "Name": "Legion camp",
+      "Foe": {
+        "Name": "Banner Sergeant",
+        "Health": 400,
+        "Reach": 100,
+        "Recovery": 0.9,
+        "Pack": [
+          {
+            "Id": "shardling",
+            "Name": "Shardling",
+            "Health": 60,
+            "Damage": 8,
+            "Speed": 180,
+            "Reach": 60,
+            "Radius": 50,
+            "Windup": 0.7,
+            "Recovery": 1.1,
+            "KeepsAway": 0,
+            "Bursts": false,
+            "Mends": 0
+          },
+          {
+            "Id": "shardling",
+            "Name": "Shardling",
+            "Health": 60,
+            "Damage": 8,
+            "Speed": 180,
+            "Reach": 60,
+            "Radius": 50,
+            "Windup": 0.7,
+            "Recovery": 1.1,
+            "KeepsAway": 0,
+            "Bursts": false,
+            "Mends": 0
+          },
+          {
+            "Id": "spitter",
+            "Name": "Spitter",
+            "Health": 45,
+            "Damage": 10,
+            "Speed": 150,
+            "Reach": 380,
+            "Radius": 60,
+            "Windup": 1.1,
+            "Recovery": 1.6,
+            "KeepsAway": 240,
+            "Bursts": false,
+            "Mends": 0
+          },
+          {
+            "Id": "burster",
+            "Name": "Burster",
+            "Health": 40,
+            "Damage": 22,
+            "Speed": 200,
+            "Reach": 60,
+            "Radius": 110,
+            "Windup": 1.1,
+            "Recovery": 1,
+            "KeepsAway": 0,
+            "Bursts": true,
+            "Mends": 0
+          }
+        ],
+        "Phases": [
+          [
+            {
+              "Attack": "Circle",
+              "Radius": 90,
+              "Damage": 22,
+              "Windup": 0.9,
+              "Slow": 0,
+              "SlowSeconds": 0
+            }
+          ]
+        ],
+        "IsBoss": false
+      },
+      "Blocks": [
+        {
+          "X": 480,
+          "Y": 440,
+          "Width": 320,
+          "Height": 40,
+          "Look": "ledge"
+        },
+        {
+          "X": 1440,
+          "Y": 440,
+          "Width": 320,
+          "Height": 40,
+          "Look": "ledge"
+        },
+        {
+          "X": 260,
+          "Y": 220,
+          "Width": 120,
+          "Height": 120,
+          "Look": "rock"
+        },
+        {
+          "X": 1660,
+          "Y": 220,
+          "Width": 120,
+          "Height": 120,
+          "Look": "rock"
+        },
+        {
+          "X": 1500,
+          "Y": 960,
+          "Width": 320,
+          "Height": 40,
+          "Look": "ledge"
+        }
+      ],
+      "Named": {},
+      "Won": "place.legion.won"
+    },
+    {
+      "Id": "court",
+      "Name": "Sealed library",
+      "Foe": {
+        "Name": "Silent Archivist",
+        "Health": 550,
+        "Reach": 240,
+        "Recovery": 1.1,
+        "Pack": [],
+        "Phases": [
+          [
+            {
+              "Attack": "Ring",
+              "Radius": 150,
+              "Damage": 28,
+              "Windup": 1.8,
+              "Slow": 0,
+              "SlowSeconds": 0
+            },
+            {
+              "Attack": "Circle",
+              "Radius": 110,
+              "Damage": 24,
+              "Windup": 1,
+              "Slow": 0,
+              "SlowSeconds": 0
+            },
+            {
+              "Attack": "Ring",
+              "Radius": 130,
+              "Damage": 28,
+              "Windup": 1.7,
+              "Slow": 0,
+              "SlowSeconds": 0
+            }
+          ]
+        ],
+        "IsBoss": false
+      },
+      "Blocks": [
+        {
+          "X": 420,
+          "Y": 340,
+          "Width": 360,
+          "Height": 120,
+          "Look": "hall"
+        },
+        {
+          "X": 1500,
+          "Y": 340,
+          "Width": 360,
+          "Height": 120,
+          "Look": "hall"
+        },
+        {
+          "X": 620,
+          "Y": 860,
+          "Width": 120,
+          "Height": 120,
+          "Look": "pillar"
+        },
+        {
+          "X": 1300,
+          "Y": 860,
+          "Width": 120,
+          "Height": 120,
+          "Look": "pillar"
+        }
+      ],
+      "Named": {},
+      "Won": "place.court.won"
+    },
+    {
+      "Id": "freebound",
+      "Name": "Bridge town",
+      "Foe": {
+        "Name": "Toll Breaker",
+        "Health": 550,
+        "Reach": 160,
+        "Recovery": 0.9,
+        "Pack": [
+          {
+            "Id": "burster",
+            "Name": "Burster",
+            "Health": 40,
+            "Damage": 22,
+            "Speed": 200,
+            "Reach": 60,
+            "Radius": 110,
+            "Windup": 1.1,
+            "Recovery": 1,
+            "KeepsAway": 0,
+            "Bursts": true,
+            "Mends": 0
+          }
+        ],
+        "Phases": [
+          [
+            {
+              "Attack": "Circle",
+              "Radius": 120,
+              "Damage": 24,
+              "Windup": 1,
+              "Slow": 0,
+              "SlowSeconds": 0
+            },
+            {
+              "Attack": "Ring",
+              "Radius": 150,
+              "Damage": 26,
+              "Windup": 1.8,
+              "Slow": 0,
+              "SlowSeconds": 0
+            }
+          ]
+        ],
+        "IsBoss": false
+      },
+      "Blocks": [
+        {
+          "X": 300,
+          "Y": 240,
+          "Width": 240,
+          "Height": 160,
+          "Look": "house"
+        },
+        {
+          "X": 660,
+          "Y": 200,
+          "Width": 240,
+          "Height": 160,
+          "Look": "house"
+        },
+        {
+          "X": 1260,
+          "Y": 200,
+          "Width": 240,
+          "Height": 160,
+          "Look": "house"
+        },
+        {
+          "X": 1620,
+          "Y": 240,
+          "Width": 240,
+          "Height": 160,
+          "Look": "house"
+        },
+        {
+          "X": 560,
+          "Y": 940,
+          "Width": 320,
+          "Height": 40,
+          "Look": "ledge"
+        },
+        {
+          "X": 1400,
+          "Y": 940,
+          "Width": 320,
+          "Height": 40,
+          "Look": "ledge"
+        }
+      ],
+      "Named": {},
+      "Won": "place.freebound.won"
+    },
+    {
+      "Id": "unwritten",
+      "Name": "Evening street",
+      "Foe": {
+        "Name": "Doorkeeper",
+        "Health": 1300,
+        "Reach": 250,
+        "Recovery": 1.1,
+        "Pack": [],
+        "Phases": [
+          [
+            {
+              "Attack": "Circle",
+              "Radius": 120,
+              "Damage": 8,
+              "Windup": 1.1,
+              "Slow": 0.6,
+              "SlowSeconds": 2.5
+            },
+            {
+              "Attack": "Circle",
+              "Radius": 130,
+              "Damage": 30,
+              "Windup": 1,
+              "Slow": 0,
+              "SlowSeconds": 0
+            }
+          ],
+          [
+            {
+              "Attack": "Circle",
+              "Radius": 140,
+              "Damage": 8,
+              "Windup": 1,
+              "Slow": 0.6,
+              "SlowSeconds": 2.5
+            },
+            {
+              "Attack": "Ring",
+              "Radius": 140,
+              "Damage": 35,
+              "Windup": 1.7,
+              "Slow": 0,
+              "SlowSeconds": 0
+            },
+            {
+              "Attack": "Circle",
+              "Radius": 140,
+              "Damage": 30,
+              "Windup": 0.9,
+              "Slow": 0,
+              "SlowSeconds": 0
+            }
+          ],
+          [
+            {
+              "Attack": "Circle",
+              "Radius": 150,
+              "Damage": 8,
+              "Windup": 0.95,
+              "Slow": 0.6,
+              "SlowSeconds": 2.5
+            },
+            {
+              "Attack": "Circle",
+              "Radius": 150,
+              "Damage": 34,
+              "Windup": 0.85,
+              "Slow": 0,
+              "SlowSeconds": 0
+            },
+            {
+              "Attack": "Circle",
+              "Radius": 150,
+              "Damage": 34,
+              "Windup": 0.85,
+              "Slow": 0,
+              "SlowSeconds": 0
+            },
+            {
+              "Attack": "Ring",
+              "Radius": 130,
+              "Damage": 40,
+              "Windup": 1.6,
+              "Slow": 0,
+              "SlowSeconds": 0
+            }
+          ]
+        ],
+        "IsBoss": true
+      },
+      "Blocks": [
+        {
+          "X": 960,
+          "Y": 100,
+          "Width": 360,
+          "Height": 120,
+          "Look": "hall"
+        },
+        {
+          "X": 340,
+          "Y": 240,
+          "Width": 240,
+          "Height": 160,
+          "Look": "house"
+        },
+        {
+          "X": 1580,
+          "Y": 240,
+          "Width": 240,
+          "Height": 160,
+          "Look": "house"
+        },
+        {
+          "X": 520,
+          "Y": 900,
+          "Width": 320,
+          "Height": 40,
+          "Look": "ledge"
+        },
+        {
+          "X": 1400,
+          "Y": 900,
+          "Width": 320,
+          "Height": 40,
+          "Look": "ledge"
+        }
+      ],
+      "Named": {},
+      "Won": "place.unwritten.won"
+    }
+  ],
+  "StoryFights": [
+    {
+      "Id": "clockwork",
+      "Place": "dominion",
+      "Foe": {
+        "Name": "Runaway Clockwork",
+        "Health": 300,
+        "Reach": 100,
+        "Recovery": 0.6,
+        "Pack": [
+          {
+            "Id": "shardling",
+            "Name": "Shardling",
+            "Health": 60,
+            "Damage": 8,
+            "Speed": 180,
+            "Reach": 60,
+            "Radius": 50,
+            "Windup": 0.7,
+            "Recovery": 1.1,
+            "KeepsAway": 0,
+            "Bursts": false,
+            "Mends": 0
+          }
+        ],
+        "Phases": [
+          [
+            {
+              "Attack": "Circle",
+              "Radius": 80,
+              "Damage": 14,
+              "Windup": 0.7,
+              "Slow": 0,
+              "SlowSeconds": 0
+            },
+            {
+              "Attack": "Circle",
+              "Radius": 80,
+              "Damage": 14,
+              "Windup": 0.7,
+              "Slow": 0,
+              "SlowSeconds": 0
+            }
+          ]
+        ],
+        "IsBoss": false
+      },
+      "Won": "fight.clockwork.won"
+    }
+  ],
+  "Walks": [
+    {
+      "Id": "lost_child",
+      "Who": "Lost child",
+      "From": "dominion.clock",
+      "To": "dominion.nine",
+      "Asked": "walk.lost_child.asked",
+      "Done": "walk.lost_child.done",
+      "Place": "dominion"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ using Shardbound.Core.World;
 
 namespace Shardbound.Game;
 
-/// <summary>The shardlings that stand with a guardian in the wild or in a story place. A fight is won when all of them are down.</summary>
+/// <summary>The lesser enemies that stand with a guardian in the wild or in a story place. A fight is won when all of them are down.</summary>
 public partial class Boot
 {
     private readonly List<Brute> _pack = new();
@@ -29,20 +29,20 @@ public partial class Boot
         }
 
         _pack.Clear();
-        var size = _zone == Zone.Wilderness && _camp >= 0 ? Wilderness.PackSize(_camp)
-            : _zone == Zone.Place && !Quiet ? _place.Foe.Shardlings : 0;
+        var kinds = _zone == Zone.Wilderness && _camp >= 0 ? Wilderness.Pack(_camp)
+            : _zone == Zone.Place && !Quiet ? PlaceFoe.Pack : System.Array.Empty<EnemyKind>();
 
-        for (var i = 0; i < size; i++)
+        for (var i = 0; i < kinds.Count; i++)
         {
-            var add = Brute.NewShardling();
+            var add = Brute.NewLesser(kinds[i]);
             // Beside the guardian's node, so whatever is drawn over it is drawn over them too.
             AddChild(add);
             MoveChild(add, _brute.GetIndex() + 1);
             add.AddToGroup("enemies");
-            add.Position = _brute.Position + Vector2.FromAngle(Mathf.Tau * i / size + 0.5f) * 80f;
+            add.Position = _brute.Position + Vector2.FromAngle(Mathf.Tau * i / kinds.Count + 0.5f) * 80f;
             add.StrongWarnings = Settings.StrongTelegraphs;
             add.Aggressive = _brute.Aggressive;
-            add.BecomeShardling(power);
+            add.BecomeLesser(power);
             add.Visible = true;
             add.ResetPhysicsInterpolation();
             _pack.Add(add);

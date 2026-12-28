@@ -72,7 +72,9 @@ public class BuildcraftTests
         Assert.Equal(GearResult.WrongSlot, bag.Equip(first.Id, A, GearSlot.Armor));
         Assert.Equal(GearResult.UnknownItem, bag.Equip(99, A, GearSlot.Weapon));
         Assert.Equal(GearResult.Ok, bag.Equip(first.Id, A, GearSlot.Weapon));
+        Assert.Equal(first.Def.Id, bag.WornBy(A)[GearSlot.Weapon]);
         Assert.Equal(GearResult.Ok, bag.Equip(second.Id, A, GearSlot.Weapon));
+        Assert.Equal(second.Def.Id, Assert.Single(bag.WornBy(A)).Value);
         Assert.Null(bag.Owner(first.Id));
         Assert.Equal(1, bag.BagCount);
 

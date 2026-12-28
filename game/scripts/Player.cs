@@ -276,6 +276,24 @@ public partial class Player : CharacterBody2D
         _moving = true;
     }
 
+    /// <summary>The item worn in each filled slot, for drawing. Rules use the kit instead.</summary>
+    public IReadOnlyDictionary<GearSlot, StableId> Worn { get; private set; } = new Dictionary<GearSlot, StableId>();
+
+    /// <summary>Raised when <see cref="Worn"/> has changed.</summary>
+    public event System.Action? WornChanged;
+
+    public void Wear(IReadOnlyDictionary<GearSlot, StableId> worn)
+    {
+        if (worn.Count == Worn.Count && worn.All(piece => Worn.TryGetValue(piece.Key, out var id) && id == piece.Value))
+            return;
+
+        Worn = worn;
+        WornChanged?.Invoke();
+    }
+
+    // Read by the engine smoke tests.
+    public string WornIn(int slot) => Worn.TryGetValue((GearSlot)slot, out var id) ? id.Value : "";
+
     /// <summary>Takes a kit and restores the fighter to full. Starting a new fight only.</summary>
     public void Configure(Kit kit, Procs? procs = null)
     {
@@ -495,10 +513,12 @@ public partial class Player : CharacterBody2D
         var leader = OtherHero() ?? this;
         var brutes = GetTree().GetNodesInGroup("enemies").OfType<Brute>().ToList();
         // The one whose mark this fighter stands in, else the nearest.
-        var threat = brutes.FirstOrDefault(b => !b.Inverted && b.WindupProgress >= PartnerReaction
+        var threat = brutes.FirstOrDefault(b => !b.Inverted && !b.Harmless && b.WindupProgress >= PartnerReaction
             && GlobalPosition.DistanceTo(b.SlamCenter) <= b.SlamRadius);
-        var inDanger = threat is not null;
-        var brute = threat ?? enemy?.GetParent() as Brute;
+        // A safe ring outranks every circle, whoever draws it: stepping out of one costs far more.
+        var ring = brutes.FirstOrDefault(b => b.Inverted && b.WindupProgress >= 0.15f);
+        var inDanger = ring is null && threat is not null;
+        var brute = ring ?? threat ?? enemy?.GetParent() as Brute;
 
         var view = new PartnerView(
             ToLeader: GlobalPosition.DistanceTo(leader.GlobalPosition),
@@ -507,7 +527,7 @@ public partial class Player : CharacterBody2D
             EnemyAlive: enemy is not null,
             InDanger: inDanger,
             DodgeReady: CombatRules.CanUse(_vitals.Actor, Dodge) == ActionResult.Ok,
-            RushSafe: brutes.All(b => b.WindupProgress <= 0f));
+            RushSafe: brutes.All(b => b.WindupProgress <= 0f || b.Harmless));
 
         _repathIn -= delta;
 
