@@ -28,6 +28,20 @@ public partial class Player : CharacterBody2D
     private static readonly ActionDef BasicAttack =
         new(StableId.Parse("ability.placeholder.basic"), Damage: 10f, Range: 150f, Cooldown: 0.7f);
 
+    /// <summary>Q: a piercing lance fired toward the cursor. Provisional; no character kit is implied.</summary>
+    private static readonly ActionDef Lance =
+        new(StableId.Parse("ability.placeholder.lance"), Damage: 20f, Range: 450f, Cooldown: 3f, Cost: 30f);
+
+    /// <summary>Space: a short dash toward the cursor.</summary>
+    private static readonly ActionDef Dodge =
+        new(StableId.Parse("ability.placeholder.dodge"), Damage: 0f, Range: 140f, Cooldown: 2f);
+
+    private const float LanceSpeed = 800f;
+    private const float DodgeSeconds = 0.15f;
+
+    private float _dodgeLeft;
+    private Vector2 _dodgeDirection;
+
     private readonly HeldSteering _steering = new();
     private Vitals _vitals = null!;
     private Vitals? _attackTarget;
@@ -47,6 +61,8 @@ public partial class Player : CharacterBody2D
         _tracer = GetNode<Line2D>("../Tracer");
         BindMouse("move_to", MouseButton.Right);
         BindKey("stop", Key.S);
+        BindKey("ability_q", Key.Q);
+        BindKey("dodge", Key.Space);
     }
 
     // Orders are handled as events, in the order they happen, so a tap shorter than a physics tick still
@@ -56,7 +72,15 @@ public partial class Player : CharacterBody2D
         if (_vitals.IsDead)
             return;
 
-        if (@event.IsActionPressed("stop"))
+        if (@event.IsActionPressed("ability_q"))
+        {
+            CastLance();
+        }
+        else if (@event.IsActionPressed("dodge"))
+        {
+            StartDodge();
+        }
+        else if (@event.IsActionPressed("stop"))
         {
             _attackTarget = null;
             _steering.Cancel();
@@ -92,6 +116,16 @@ public partial class Player : CharacterBody2D
         if (_vitals.IsDead)
         {
             Stop();
+            return;
+        }
+
+        if (_dodgeLeft > 0f)
+        {
+            // Only the part of this step that is still inside the dodge, so the distance is exact.
+            var step = Mathf.Min(_dodgeLeft, (float)delta);
+            _dodgeLeft -= (float)delta;
+            Velocity = _dodgeDirection * (Dodge.Range / DodgeSeconds) * (step / (float)delta);
+            MoveAndSlide();
             return;
         }
 
@@ -151,6 +185,57 @@ public partial class Player : CharacterBody2D
         _marker.GlobalPosition = target;
         _marker.Visible = true;
         _moving = true;
+    }
+
+    /// <summary>Text for the HUD: whether Q and Space are ready.</summary>
+    public string AbilityStatus => $"Q lance: {Describe(Lance)}    Space dodge: {Describe(Dodge)}";
+
+    private string Describe(ActionDef action) => CombatRules.CanUse(_vitals.Actor, action) switch
+    {
+        ActionResult.Ok => "ready",
+        ActionResult.OnCooldown => $"{_vitals.Actor.CooldownRemaining(action.Id):0.0} s",
+        ActionResult.NotEnoughResource => "no mana",
+        _ => "-",
+    };
+
+    /// <summary>Drops every order, for a restart.</summary>
+    public void ResetOrders()
+    {
+        _attackTarget = null;
+        _dodgeLeft = 0f;
+        _steering.Cancel();
+        Stop();
+        _tracer.Visible = false;
+    }
+
+    private Vector2 AimDirection() => Vector2.Right.Rotated(_aim.Rotation);
+
+    private void CastLance()
+    {
+        var toCursor = GetGlobalMousePosition() - GlobalPosition;
+        var direction = toCursor.LengthSquared() > 1f ? toCursor.Normalized() : AimDirection();
+        if (CombatRules.Use(_vitals.Actor, Lance) != ActionResult.Ok)
+            return;
+
+        // A miss still costs mana and cooldown.
+        var projectile = new Projectile();
+        projectile.Launch(GlobalPosition, direction, LanceSpeed, Lance.Range, Lance.Damage, GetRid());
+        GetParent().AddChild(projectile);
+        projectile.ResetPhysicsInterpolation();
+    }
+
+    private void StartDodge()
+    {
+        var toCursor = GetGlobalMousePosition() - GlobalPosition;
+        var direction = toCursor.LengthSquared() > 1f ? toCursor.Normalized() : AimDirection();
+        if (CombatRules.Use(_vitals.Actor, Dodge) != ActionResult.Ok)
+            return;
+
+        _attackTarget = null;
+        _steering.Cancel();
+        Stop();
+        _dodgeDirection = direction;
+        _dodgeLeft = DodgeSeconds;
     }
 
     private void PursueAttackTarget()

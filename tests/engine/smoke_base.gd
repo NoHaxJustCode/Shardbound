@@ -100,6 +100,8 @@ func load_arena() -> void:
 	for body in n.get_node("Arena").get_children():
 		var size: Vector2 = body.get_node("Shape").shape.size
 		walls.append(Rect2(body.position - size / 2, size))
+	# The movement and attack suites need a passive enemy.
+	n.get_node("Brute").set("Aggressive", false)
 	await wait(0.2)
 
 func finish() -> void:

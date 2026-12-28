@@ -3,8 +3,10 @@ extends "res://../tests/engine/smoke_base.gd"
 
 func _run() -> void:
 	await load_arena()
-	var dummy: Node2D = n.get_node("Dummy")
+	var dummy: Node2D = n.get_node("Brute")
 	var vitals = dummy.get_node("Vitals")
+	vitals.set("MaxHealth", 60.0)
+	vitals.ResetActor()
 
 	await reset(Vector2(1000, 860))
 	tap(dummy.position)
