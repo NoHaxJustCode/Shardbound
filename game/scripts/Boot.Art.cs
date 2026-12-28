@@ -7,10 +7,13 @@ namespace Shardbound.Game;
 public partial class Boot
 {
     private Sprite2D? _floorArt;
+    private Sprite2D? _surround;
 
     private void SetUpArt()
     {
-        _floorArt = Art.Add(GetNode<Node2D>("Floor"), "floor", new Vector2(1920, 1200));
+        var floor = GetNode<Node2D>("Floor");
+        _surround = Art.Add(floor, "surround", new Vector2(2400, 1680));
+        _floorArt = Art.Add(floor, "floor", new Vector2(1920, 1200));
         foreach (var (body, picture, size) in new[]
                  {
                      ("WallTop", "wall_long", new Vector2(1920, 40)), ("WallBottom", "wall_long", new Vector2(1920, 40)),
@@ -40,5 +43,8 @@ public partial class Boot
                 Zone.Boss => new Color(1.08f, 0.88f, 1.1f),
                 _ => Colors.White,
             };
+        // The trial ground's ruins; elsewhere the same growth, tinted with the floor.
+        if (_surround is not null && _floorArt is not null)
+            _surround.SelfModulate = _floorArt.SelfModulate;
     }
 }

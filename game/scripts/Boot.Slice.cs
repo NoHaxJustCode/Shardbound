@@ -41,6 +41,7 @@ public partial class Boot
             Polygon = new Vector2[] { new(-9, -4), new(0, 0), new(9, -4), new(3, 6), new(-3, 6) },
             Visible = false,
         };
+        _petBody.ZIndex = 4000;
         AddChild(_petBody);
         _petPointer = new Line2D { Width = 3f, DefaultColor = new Color(0.95f, 0.9f, 0.6f, 0.7f) };
         _petBody.AddChild(_petPointer);

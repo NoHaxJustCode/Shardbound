@@ -19,6 +19,9 @@ public partial class Vitals : Node2D
     /// <summary>Body radius used for clicks and attack reach.</summary>
     [Export] public float Radius { get; set; } = 22f;
 
+    /// <summary>How far above the body the bars sit, for figures drawn taller than their body.</summary>
+    public float Lift { get; set; }
+
     private float _flash;
 
     public Actor Actor { get; private set; } = null!;
@@ -91,7 +94,7 @@ public partial class Vitals : Node2D
     public override void _Draw()
     {
         const float width = 48f;
-        var top = new Vector2(-width / 2, -Radius - 16);
+        var top = new Vector2(-width / 2, -Mathf.Max(Radius + 16, Lift));
 
         DrawRect(new Rect2(top, new Vector2(width, 6)), new Color(0.1f, 0.1f, 0.1f));
         var fill = IsEnemy ? new Color(0.9f, 0.3f, 0.3f) : new Color(0.35f, 0.85f, 0.4f);
