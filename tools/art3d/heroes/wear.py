@@ -5,12 +5,13 @@ def retone(rgb_, k=(1.0, .985, .97)): return np.clip(rgb_ * k, 0, 1)
 for k, m in B.m.items():
     tex = m["img"]; low = k.lower(); v = m["v"].copy(); sub = 2
     if "iris" in low:   # repaint the iris: deep teal rim, bright lower light
-        a = pix(tex); l = a[..., :3].max(-1); warm = np.clip((a[..., 0] - a[..., 2]) * 1.6, 0, 1); new = np.stack([.05 + .10 * l, .20 + .42 * l, .26 + .42 * l], -1); new = new * (1 - warm[..., None]) + np.array([.42, .96, .86]) * warm[..., None]; a[..., :3] = np.clip(new, 0, 1); tex = image("iris", a)
+        a = pix(tex); l = a[..., :3].max(-1); warm = np.clip((a[..., 0] - a[..., 2]) * 1.6, 0, 1); new = np.stack([.07 + .12 * l, .17 + .32 * l, .20 + .32 * l], -1); new = new * (1 - warm[..., None]) + np.array([.50, .78, .70]) * warm[..., None]; a[..., :3] = np.clip(new, 0, 1); tex = image("iris", a)
     elif "highlight" in low: a = pix(tex); a[..., :3] = 1; tex = image("hl", a)
-    elif "brow" in low: a = pix(tex); a[..., :3] = np.array([.16, .36, .38]); a[..., 3] = np.clip(a[..., 3] * 1.9, 0, 1); tex = image("brow", a)
+    elif "brow" in low: a = pix(tex); a[..., :3] = np.array([.27, .33, .31]); a[..., 3] = np.clip(a[..., 3] * 1.9, 0, 1); tex = image("brow", a)
     elif "eyeline" in low or "lash" in low: a = pix(tex); a[..., :3] = a[..., :3] * .3 + np.array([.09, .06, .09]) * .7; tex = image(k, a)
     elif "extra" in low: continue
     if "brow" in low: v[:, 2] -= .003 + .06 * (.030 - np.abs(v[:, 1])) * 1.2
+    if "skin" in low: a = pix(tex); l = a[..., :3].mean(-1, keepdims=True); a[..., :3] = np.clip((l + (a[..., :3] - l) * .92) * [.955, .925, .895], 0, 1); tex = image(k, a)
     skin = "skin" in low or "mouth" in low
     mt = material(k, "#ffffff", .6 if skin else .35, img=tex, alpha=not skin, vary=0, dirt=.35 if skin else 0, spec=.18 if skin else .5)
     if "highlight" in low or "iris" in low:
@@ -90,7 +91,7 @@ for i, (off, rad) in enumerate(((.050, .058), (.026, .066), (.0, .074))):
     worn(f"pauld{i}", lambda p, d: SM(SM(dome(p), -(dome(p) + .007), .002), cut(p), .003), sc_ - .12, sc_ + .13, STEEL, .003, .1, bone="arm"); worn(f"pauldrim{i}", lambda p, d: SM(SM(dome(p, .003), -(dome(p) + .008), .002), np.abs(cut(p) + .006) - .0055, .002), sc_ - .12, sc_ + .13, GOLD, .003, .1, bone="arm")
 print("worn", round(time.time() - t0)); 
 # ---- free cloth: tunic tails, side panels, cape, hood
-I_IV = cloth_image("tails", 900, 1300, C_IV, C_TE, "#d9ab55", (.5, .60, .17, C_TE), hem=.13, wear=.5); I_TE = cloth_image("sides", 1100, 800, C_TE, C_IV, "#d9ab55", None, hem=.17); I_CA = cloth_image("cape", 2400, 2000, C_TE, C_IV, "#d9ab55", (.5, .56, .13, "#e8dcc0"), hem=.12, wear=.35)
+I_IV = cloth_image("tails", 900, 1300, C_IV, C_TE, C_TH, (.5, .60, .17, C_TE), hem=.13, wear=.5); I_TE = cloth_image("sides", 1100, 800, C_TE, C_IV, C_TH, None, hem=.17); I_CA = cloth_image("cape", 2400, 2000, C_TE, C_IV, C_TH, (.5, .56, .13, C_IV), hem=.12, wear=.35)
 def panel(name, a0, a1, L, flare, img, out, nu=44, nv=36, rise=0, wide=.128):
     an = np.radians(np.linspace(a0, a1, 7)); G = [[(.004 + (.100 + out + flare * t) * math.cos(q), (wide + (.022 * t if wide > .13 else 0) + out + flare * t) * math.sin(q), .968 + rise * abs(math.sin(q)) - L * t) for q in an] for t in np.linspace(0, 1, 7)]
     o = cloth(name, G, img, nu, nv, lambda v: {}); pin = np.zeros(nu * nv); pin[:nv] = 1; pin[nv:2 * nv] = .8; pin[2 * nv:5 * nv] = .3; return (o, pin, 4., (name, "hips", nu, nv, 2, 3))

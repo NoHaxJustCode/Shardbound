@@ -22,7 +22,7 @@ def bake(o, tex, kind, size, socket=None, margin=12):
             a = t.nodes.new("ShaderNodeAmbientOcclusion"); a.inputs["Distance"].default_value = .06; a.samples = 8; c = t.nodes.new("ShaderNodeCombineColor"); t.links.new(a.outputs["AO"], c.inputs[0]); c.inputs[1].default_value = b.inputs["Roughness"].default_value; c.inputs[2].default_value = b.inputs["Metallic"].default_value; t.links.new(c.outputs[0], e.inputs[0])
         if kind != "N": t.links.new(e.outputs[0], out.inputs["Surface"])
         undo.append((t, b, out))
-    sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = 6 if kind != "N" else 2; sc.render.bake.margin = margin; sel([o])
+    sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = 8 if kind != "N" else 2; sc.render.bake.margin = margin; sel([o])
     if kind == "N": sc.render.bake.normal_g = "NEG_Y"   # Unreal reads green downwards
     bpy.ops.object.bake(type="NORMAL" if kind == "N" else "EMIT")
     for t, b, out in undo: t.links.new(b.outputs[0], out.inputs["Surface"])
@@ -36,7 +36,7 @@ def texture_of(o): return next(n.image for n in o.data.materials[0].node_tree.no
 def write(im, path, size=None):
     a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); a = (np.clip(a.reshape(im.size[1], im.size[0], 4)[::-1], 0, 1) * 255).astype(np.uint8); a = cv2.resize(a, size, interpolation=cv2.INTER_AREA) if size else a; cv2.imwrite(path, cv2.cvtColor(a, cv2.COLOR_RGBA2BGRA)) if path else None; return a
 CLOTHY = ("ivory", "teal", "dteal", "charcoal", "tails", "front", "back", "side", "cape")
-def model():
+def model():   # ONLY=Cloth bakes just that one and keeps the others already in DST
     bpy.ops.wm.open_mainfile(filepath=OUT + "mira.blend"); sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); O = [o for o in bpy.data.objects if o.type == "MESH"]
     skin = [o for o in O if o.name.startswith("skin_")]; hair = [o for o in O if o.name.split(".")[0] in ("hair", "scalp")]; spear = [o for o in O if o.name.startswith("spear_")]; wear = [o for o in O if o not in skin + hair + spear]
     # lighter meshes: merge away what the 3-4 mm working grid does not need
@@ -58,7 +58,7 @@ def model():
         a = write(texture_of(o), None, (cell, cell)); r, c = divmod(i, 4); 
         if "Mouth" in o.data.materials[0].name or "White" in o.data.materials[0].name: a[..., 3] = 255
         at[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] = a; l = o.data.uv_layers[0].data; uv = np.empty(len(l) * 2, np.float32); l.foreach_get("uv", uv); uv = np.clip(uv.reshape(-1, 2), .002, .998); uv = np.c_[(uv[:, 0] + c) / 4, (uv[:, 1] + 1 - r) / 2]; l.foreach_set("uv", uv.astype(np.float32).ravel())
-    cv2.imwrite(DST + "T_Mira_Eyes_D.png", cv2.cvtColor(cv2.resize(at, (2048, 1024), interpolation=cv2.INTER_AREA), cv2.COLOR_RGBA2BGRA)); write(texture_of(skinface), DST + "T_Mira_Face_D.png"); write(texture_of(body), DST + "T_Mira_Body_D.png", (1024, 1024)); write(next(n.image for n in hair[0].data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE") if hair[0].name.startswith("hair") else texture_of(hair[1]), DST + "T_Mira_Hair_D.png")
+    cv2.imwrite(DST + "T_Mira_Eyes_D.png", cv2.cvtColor(cv2.resize(at, (2048, 1024), interpolation=cv2.INTER_AREA), cv2.COLOR_RGBA2BGRA)); write(texture_of(skinface), DST + "T_Mira_Face_D.png"); write(texture_of(body), DST + "T_Mira_Body_D.png", (1024, 1024)); write(next(texture_of(o) for o in hair if o.name.startswith("hair")), DST + "T_Mira_Hair_D.png")
     for o in hair:
         if o.name.startswith("scalp"): l = o.data.uv_layers.new(name="UV"); l.data.foreach_set("uv", np.tile([.5, .97], len(o.data.loops)).astype(np.float32))
     # painted materials into pictures
@@ -76,7 +76,7 @@ def model():
         done[k] = o
     for k, o in done.items():
         for x in done.values(): x.hide_render = False
-        size = {"Cloth": 2048, "Gear": 2048, "Spear": 1024}[k]; bake(o, k, "D", size); bake(o, k, "N", size); bake(o, k, "ORM", size); print("baked", k, len(o.data.polygons), flush=True)
+        size = {"Cloth": 2048, "Gear": 2048, "Spear": 1024}[k]; [bake(o, k, q, size) for q in ("D", "N", "ORM") if k in os.environ.get("ONLY", k)]; print("baked", k, len(o.data.polygons), flush=True)
     for k, o in done.items():
         o.data.uv_layers.remove(o.data.uv_layers["UV"]); o.data.materials.clear(); o.data.materials.append(simple("M_Mira_" + k, DST + f"T_Mira_{k}_D.png", normal=DST + f"T_Mira_{k}_N.png")); o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
     def dress(L, name, mat): 

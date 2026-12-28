@@ -2,10 +2,17 @@
 r_ = np.random.default_rng(7); HC, HR = A(-.010, 0, 1.512), A(.103, .101, .108)
 def hair_image():
     h, w = 1024, 512; g = np.linspace(0, 1, h)[:, None, None]; c = lambda x: np.array([int(x[i:i + 2], 16) / 255 for i in (1, 3, 5)])
-    s = cv2.GaussianBlur(r_.random((h, w)), (0, 0), sigmaX=1.2, sigmaY=90); s = (s - s.min()) / np.ptp(s); b = cv2.GaussianBlur(r_.random((h, w)), (0, 0), sigmaX=9, sigmaY=120); b = (b - b.min()) / np.ptp(b); s = (.55 * s + .45 * b)[..., None]
-    im = c("#1d5a68") * (1 - g) + c("#3fa79f") * g; im = im * (.62 + .75 * s); tip = np.clip((g - .72) / .28, 0, 1); im = im * (1 - tip * .5) + c("#9be6cf") * tip * .5
-    j = np.exp(-((g - .30 - .05 * (s - .5) * 4) / .055) ** 2) * np.clip(s * 2.2 - .75, 0, 1); im = im * (1 - .55 * j) + c("#c9fff0") * .55 * j; return image("hair", np.clip(im, 0, 1))
-HAIR = material("hair", "#ffffff", .42, img=hair_image(), vary=.12, dirt=.75, spec=.5); HV, HF, HU, HT = [], [], [], []
+    r_.random((2 * h, w)); rl = np.random.default_rng(5); S_ = 2; x = np.arange(w * S_) / S_; im = np.zeros((h, w, 3)); w_ = 0
+    # locks of flat tone side by side, an ink line between some of them, a broken band of light near the crown
+    ed = np.r_[0, np.cumsum(rl.uniform(16, 52, 40))]; ed = ed[ed < w - 12]; k = np.searchsorted(ed, np.arange(w), side="right") - 1; yy = np.linspace(0, 1, h)[:, None]; way = 5 * np.sin(yy * 9) + 3 * np.sin(yy * 21 + 1); col = np.clip((np.arange(w)[None] + way).astype(int), 0, w - 1); K = k[col]; tone = rl.choice([.80, .92, 1., 1.07], len(ed))[K][..., None]
+    im = (c("#6b928c") * (1 - g ** .8) + c("#c2d6c7") * g ** .8) * tone; top = rl.uniform(.20, .27, len(ed))[K]; half = rl.uniform(.03, .07, len(ed))[K]; wd = np.diff(np.r_[ed, w])[K]; fr = np.abs((col - ed[K]) / wd - .5); lit = (fr < .40 * np.sqrt(np.clip(1 - ((yy - top) / half) ** 2, 0, 1))) & (rl.random(len(ed))[K] > .35); im = np.where(lit[..., None], c("#e6efdd"), im)
+    im = np.where(((yy < .10) | ((yy > rl.uniform(.45, .6, len(ed))[K]) & (rl.random(len(ed))[K] > .72) & (yy < .85)))[..., None], im * .80, im); ln = np.zeros((h, w), np.uint8)
+    for i, e in enumerate(ed[1:]):
+        y0, y1 = (0, 1) if i % 3 == 0 else sorted(rl.random(2)); n_ = 60
+        for q in range(n_):
+            u, v_ = y0 + (y1 - y0) * q / n_, y0 + (y1 - y0) * (q + 1) / n_; X_ = lambda t: e - 5 * math.sin(t * 9) - 3 * math.sin(t * 21 + 1); cv2.line(ln, (int(X_(u) * 16), int(u * h * 16)), (int(X_(v_) * 16), int(v_ * h * 16)), 255, max(1, int(round((4 if i % 3 == 0 else 3) * math.sin(math.pi * (q + .5) / n_)))), cv2.LINE_AA, 4)
+    ln = ln[..., None] / 255. * .85; im = im * (1 - ln) + c("#2f3a37") * ln; return image("hair", np.clip(im, 0, 1))
+HAIR = material("hair", "#ffffff", .42, img=hair_image(), vary=.05, dirt=.45, spec=.5); HV, HF, HU, HT = [], [], [], []
 def lock(P, w, d, N, m=13, n=8, power=.75, tail=None):
     P = catmull(P, m); t = np.linspace(0, 1, m); W = w * (np.sin(np.pi * np.clip(t * .93 + .07, 0, 1) ** power) ** .8) + .0003; tg = unit(np.gradient(P, axis=0)); N = np.broadcast_to(N(P) if callable(N) else N, P.shape); X_ = unit(np.cross(tg, N)); Y_ = np.cross(X_, tg)
     a = np.linspace(0, 2 * np.pi, n, endpoint=False); rg = 1 + .14 * np.cos(3 * a + r_.random() * 6); k = sum(len(x) for x in HV); D = d * W / w
@@ -15,7 +22,7 @@ def on(az, el, k=1.): a, e = math.radians(az), math.radians(el); return HC + HR 
 def arc(p, q, lift=1.03, k=6):   # path over the skull
     a, b = (p - HC) / HR, (q - HC) / HR; return [HC + HR * unit(a * (1 - t) + b * t) * (np.linalg.norm(a) * (1 - t) + np.linalg.norm(b) * t) * (1 + (lift - 1) * math.sin(math.pi * t)) for t in np.linspace(0, 1, k)]
 TAIL = on(180, 48, 1.06)
-v, f = sphere(1, n=48, m=36); v = HC + v * HR * 1.0; keep = lambda q: (HC[2] + .40 * HR[2] < v[list(q)][:, 2].mean()) or (v[list(q)][:, 0].mean() < -.030 and v[list(q)][:, 2].mean() > HC[2] - .62 * HR[2]); put("scalp", v, [q for q in f if keep(q)], material("scalp", "#1c4f5b", .6, vary=0), bone="head")
+v, f = sphere(1, n=48, m=36); v = HC + v * HR * 1.0; keep = lambda q: (HC[2] + .40 * HR[2] < v[list(q)][:, 2].mean()) or (v[list(q)][:, 0].mean() < -.030 and v[list(q)][:, 2].mean() > HC[2] - .62 * HR[2]); put("scalp", v, [q for q in f if keep(q)], material("scalp", "#4d6560", .6, vary=0), bone="head")
 for i in range(52):   # swept back from the hairline all round
     s = -1 if i % 2 else 1; u = (i // 2 + r_.random() * .6) / 26; az = 14 + 166 * u; el = np.interp(az, [0, 40, 75, 100, 140, 180], [52, 40, 10, -22, -46, -52]); p = on(s * az, el + r_.uniform(-3, 3), 1.02)
     lock(arc(p, TAIL + r_.normal(0, .006, 3), 1.07), .0165, .0065, nrm, power=.6)
