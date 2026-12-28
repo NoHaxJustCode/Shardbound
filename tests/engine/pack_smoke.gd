@@ -47,7 +47,7 @@ func _run() -> void:
 	await win()
 	check("a win says to bank before the next camp", outcome.text.contains("Bank at the outpost now"), outcome.text)
 	await use("outpost")
-	check("and once banked it no longer does", not outcome.text.contains("Bank at"), outcome.text)
+	check("and once banked it no longer does", not outcome.text.contains("Bank at") and outcome.text.contains("(banked)"), outcome.text)
 	await press(KEY_ENTER)
 	calm()
 	check("the second has two shardlings beside it", pack().size() == 2 and pack().all(func(e): return e.position.distance_to(brute.position) < 100.0))

@@ -477,6 +477,8 @@ public partial class Boot
         var moved = _pouch.Bank(Loadout, atOutpost: true);
         if (moved > 0)
             Reached(MainRoad.Banked);
+        if (_pouch.IsEmpty)
+            _spoils = _spoils.Replace("(unbanked)", "(banked)");
         _checkpoint = Checkpoint.Outpost;
         _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
         _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
