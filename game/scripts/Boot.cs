@@ -36,6 +36,7 @@ public partial class Boot : Node2D
     private int _encounter;
     private bool _miniboss;
     private string _spoils = "";
+    private bool _bossPaid;
 
     public Loadout Loadout { get; private set; } = new();
 
@@ -100,7 +101,10 @@ public partial class Boot : Node2D
         NewRun(Kit.Lancer, withPartner: false);
         // Only the real game saves; test scripts add this scene by hand and turn saving on if they mean to.
         if (GetTree().CurrentScene == this)
+        {
+            EnableSettings(ProjectSettings.GlobalizePath("user://settings.json"));
             EnableSaves(ProjectSettings.GlobalizePath("user://save.json"));
+        }
         GD.Print($"Shardbound booted with {_party.Protagonist}");
     }
 
@@ -205,6 +209,7 @@ public partial class Boot : Node2D
     {
         _party.Advance((float)delta);
         TickRealm((float)delta);
+        TickSlice((float)delta);
 
         // If the controlled fighter falls, control passes to the survivor without waiting.
         var active = ControllingPartner ? _partner : _player;
@@ -234,13 +239,22 @@ public partial class Boot : Node2D
         }
 
         if (won && !lost)
-            Reward();
+        {
+            if (_zone != Zone.Boss)
+                Reward();
+            else if (!_bossPaid)
+            {
+                _bossPaid = true;
+                BossReward();
+            }
+        }
 
         _outcome.Visible = lost || won;
         _outcome.Text = (lost, _zone) switch
         {
             (true, Zone.Wilderness) => $"Defeated. {_notice}\nPress Enter to return to your checkpoint.",
             (true, _) => "Defeated. Press Enter to try again.",
+            (false, Zone.Boss) => $"Victory. {_spoils}\nPress Enter to return to town.",
             (false, Zone.Wilderness) => $"Victory. {_spoils}\nPress Enter to carry on.",
             _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
         };
@@ -308,6 +322,10 @@ public partial class Boot : Node2D
             case Key.F:
                 Interact();
                 break;
+            case Key.Escape:
+                _settingsPanel.Open();
+                GetViewport().SetInputAsHandled();
+                break;
             case Key.T:
                 TalkToPartner();
                 break;
@@ -338,6 +356,7 @@ public partial class Boot : Node2D
         _partner.Position = _spawn + new Vector2(-70, 0);
         _encounter++;
         _deathHandled = false;
+        _bossPaid = false;
         _player.Configure(Loadout.Build(_hero), Loadout.Inscriptions(_hero));
         _partner.Configure(Loadout.Build(Companion), Loadout.Inscriptions(Companion));
         PlaceEnemy();

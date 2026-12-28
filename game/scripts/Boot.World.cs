@@ -78,6 +78,7 @@ public partial class Boot
         AddChild(_sky);
         _dialogue = new DialoguePanel(this);
         AddChild(_dialogue);
+        SetUpSlice();
         AddPad("town", new Vector2(120, 1080), "To town (F)");
     }
 
@@ -171,6 +172,8 @@ public partial class Boot
                 AddPad("outpost", Center(Wilderness.Outpost), "Outpost: bank and rest (F)");
                 break;
         }
+
+        AddSlicePads();
     }
 
     private void EnterZone(Zone zone, Vector2? at = null)
@@ -188,6 +191,7 @@ public partial class Boot
         {
             Zone.Story => _playerStart,
             Zone.Town => TownSpawn,
+            Zone.Boss => BossSpawn,
             _ => Center(Wilderness.Gate),
         };
         Restart();
@@ -199,7 +203,7 @@ public partial class Boot
     {
         var lair = Wilderness.CampCount;
         _camp = Enumerable.Range(0, lair + 1).FirstOrDefault(i => !_cleared.Contains(i), -1);
-        var present = _zone == Zone.Story || (_zone == Zone.Wilderness && _camp >= 0);
+        var present = _zone is Zone.Story or Zone.Boss || (_zone == Zone.Wilderness && _camp >= 0);
 
         _brute.Visible = present;
         _brute.ProcessMode = present ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
@@ -210,9 +214,13 @@ public partial class Boot
 
         _brute.Position = _zone == Zone.Wilderness && present
             ? Center(_camp == lair ? _wild.Lair : _wild.Camps[_camp])
-            : _bruteStart;
+            : _zone == Zone.Boss ? BossStart : _bruteStart;
         var miniboss = _zone == Zone.Wilderness ? _camp == lair : _miniboss;
-        _brute.Become(miniboss, Difficulty.Scale(_zone, Loadout.Journey.Level));
+        if (_zone == Zone.Boss)
+            _brute.BecomeBoss();
+        else
+            _brute.Become(miniboss, Difficulty.Scale(_zone, Loadout.Journey.Level));
+        _pet.NewFight();
         _brute.ResetPhysicsInterpolation();
     }
 
@@ -228,7 +236,9 @@ public partial class Boot
     /// <summary>What Enter does once a fight is over.</summary>
     private void Continue(bool lost)
     {
-        if (_zone != Zone.Wilderness)
+        if (_zone == Zone.Boss && !lost)
+            EnterZone(Zone.Town);
+        else if (_zone != Zone.Wilderness)
             Restart();
         else if (!lost)
             NextCamp();
@@ -245,10 +255,18 @@ public partial class Boot
         if (hero.Vitals.IsDead)
             return;
 
-        var pad = _pads.FirstOrDefault(p => p.Value.DistanceTo(hero.GlobalPosition) <= PadReach).Key;
+        var pad = _pads.Where(p => p.Value.DistanceTo(hero.GlobalPosition) <= PadReach)
+            .OrderBy(p => p.Value.DistanceTo(hero.GlobalPosition)).FirstOrDefault().Key;
         switch (pad)
         {
-            case "town" or "gate":
+            case "door":
+                _notice = "The Warden waits. Read the ground: move out of circles, and into rings.";
+                EnterZone(Zone.Boss);
+                break;
+            case "stone0" or "stone1" or "stone2":
+                TouchStone(pad[^1] - '0');
+                break;
+            case "town" or "gate" or "leave":
                 _notice = "";
                 // Counted on arrival by gateway only, so that reloading does not move anyone on.
                 Story.TimePasses();
@@ -363,6 +381,9 @@ public partial class Boot
                 () => _boardNews = _realm.BuildStorage(Loadout.Inventory) == RealmResult.Ok
                     ? "The storeroom is ready."
                     : "Not enough shards."));
+        if (_realm.Storage && !_realm.HasPet)
+            actions.Add(($"Adopt a lantern moth ({Realm.PetCost} shards): it mends you a little in fights",
+                () => _boardNews = _realm.Adopt() == RealmResult.Ok ? "The moth settles by your shoulder." : "Not enough shards."));
         return (text, actions);
     }
 
@@ -375,7 +396,8 @@ public partial class Boot
         var hint = _realm.SkirmishOpen
             ? "Both sides meet at the crossing today. The board takes pledges."
             : "The crossing is quiet until tomorrow.";
-        return ($"COURIER   (placeholder)\n{hint}\nWhen it rains, find me: things wash loose.\n{_boardNews}",
+        const string trail = "Three weathered stones, in order: the town corner, the trial floor, then by the wild gate.";
+        return ($"COURIER   (placeholder)\n{hint}\nWhen it rains, find me: things wash loose.\n{trail}\n{_boardNews}",
             new List<(string, System.Action)>());
     }
 

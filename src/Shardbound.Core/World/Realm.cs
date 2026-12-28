@@ -33,6 +33,7 @@ public sealed class Realm
     public const int SmithCost = 10;
     public const int StorageCost = 20;
     public const int StorageBonus = 10;
+    public const int PetCost = 10;
     private const int Support = 30;
     // A narrow band, so that neither side can run away with the crossing and a pledge can always turn it.
     private const int MinStrength = 95;
@@ -65,6 +66,24 @@ public sealed class Realm
     public int Shards { get; internal set; }
     public bool Smith { get; internal set; }
     public bool Storage { get; internal set; }
+    public bool HasPet { get; internal set; }
+
+    internal void Spend(int shards) => Shards -= shards;
+
+    /// <summary>A pet from the guild, once the storeroom gives it somewhere to sleep.</summary>
+    public RealmResult Adopt()
+    {
+        if (HasPet)
+            return RealmResult.AlreadyDone;
+        if (!Storage)
+            return RealmResult.RankTooLow;
+        if (Shards < PetCost)
+            return RealmResult.NotEnoughShards;
+
+        Shards -= PetCost;
+        HasPet = true;
+        return RealmResult.Ok;
+    }
 
     public int Day => Minutes / MinutesPerDay;
     public int Hour => Minutes % MinutesPerDay / 60;

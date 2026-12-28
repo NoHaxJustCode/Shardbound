@@ -13,9 +13,9 @@ public sealed record SavedBond(int Trust, int Affection, int Respect, int Resent
 public sealed record SavedRealm(
     int Minutes, string? Member, Dictionary<string, int> Reputation, Dictionary<string, int> Strength,
     List<string> Awarded, string? Holder, string? Contract, string? Pledge, int DecidedDay, int Shards,
-    bool Smith, bool Storage);
+    bool Smith, bool Storage, bool HasPet = false);
 
-public sealed record SavedItem(string Def, List<string> Inscriptions, string? Owner, string? Slot);
+public sealed record SavedItem(string Def, List<string> Inscriptions, string? Owner, string? Slot, bool Upgraded = false);
 
 /// <summary>
 /// A snapshot of one game, holding stable IDs and plain numbers only. A change to its meaning raises
@@ -23,8 +23,8 @@ public sealed record SavedItem(string Def, List<string> Inscriptions, string? Ow
 /// </summary>
 public sealed class SaveData
 {
-    /// <summary>2 added the story, 3 the factions and clock. Older saves load with none of what they lack.</summary>
-    public const int CurrentSchema = 3;
+    /// <summary>2 added the story, 3 factions and clock, 4 reforging and the pet. Older saves load without them.</summary>
+    public const int CurrentSchema = 4;
 
     public int Schema { get; set; } = CurrentSchema;
     public int Generation { get; set; } = Wilderness.Version;
@@ -97,7 +97,8 @@ public sealed class SaveData
 
     public void CaptureRealm(Realm realm) => Realm = new SavedRealm(
         realm.Minutes, realm.Member, new(realm.Reputation), new(realm.Strength), realm.Awarded.ToList(),
-        realm.Holder, realm.Contract, realm.Pledge, realm.DecidedDay, realm.Shards, realm.Smith, realm.Storage);
+        realm.Holder, realm.Contract, realm.Pledge, realm.DecidedDay, realm.Shards, realm.Smith, realm.Storage,
+        realm.HasPet);
 
     public Realm RestoreRealm()
     {
@@ -136,6 +137,7 @@ public sealed class SaveData
         realm.Shards = saved.Shards;
         realm.Smith = saved.Smith;
         realm.Storage = saved.Storage;
+        realm.HasPet = saved.HasPet;
         return realm;
     }
 
@@ -150,7 +152,7 @@ public sealed class SaveData
         {
             var place = loadout.Inventory.Owner(item.Id);
             save.Items.Add(new SavedItem(item.Def.Id.Value, item.Inscriptions.Select(i => i.Value).ToList(),
-                place?.Character.Value, place?.Slot.ToString()));
+                place?.Character.Value, place?.Slot.ToString(), item.Upgraded));
         }
 
         foreach (var rune in loadout.Materials.Held)
@@ -234,6 +236,7 @@ public sealed class SaveData
         {
             var item = loadout.Inventory.Add(Item(saved.Def));
             Require(item is not null, "The bag holds too much.");
+            item!.Upgraded = saved.Upgraded;
             foreach (var mark in saved.Inscriptions ?? new())
                 Require(loadout.Inventory.Inscribe(item!.Id, Enchant(mark)), "An inscription does not fit.");
             if (saved.Owner is null)

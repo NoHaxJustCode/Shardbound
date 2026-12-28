@@ -15,9 +15,9 @@ public sealed class Loadout
     public Kit Build(Kit kit)
     {
         var gear = Inventory.EquippedBy(kit.Id).ToList();
-        var health = gear.Sum(item => item.Def.Health)
+        var health = gear.Sum(item => item.Health)
             + Journey.Rank(kit.Id, SkillNode.Vigor) * Journey.VigorHealth;
-        var damage = gear.Sum(item => item.Def.Damage)
+        var damage = gear.Sum(item => item.Damage)
             + Journey.Rank(kit.Id, SkillNode.Edge) * Journey.EdgeDamage;
 
         return kit with

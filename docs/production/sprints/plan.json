@@ -1327,8 +1327,8 @@
           "scope": "One original major boss with readable phases, unique mechanics and meaningful solo/duo windows; boss scene and reward hooks.",
           "acceptance": "Boss phases transition once, telegraphs align, solo/duo can clear, reward once and checkpoint recovery works.",
           "verification": "Phase boundary/invalid hit/reward tests, manual full boss each available archetype/party pattern; log failures/timing and repair unavoidable damage.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Three-phase placeholder boss with circle and ring warnings, reward once, retry on defeat; unit and engine checks. AI solo pilot lost in phase 3; manual fights NOT_RUN. Implemented; Linux only. Blocked until the S06 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/design/world-bible.md",
@@ -1353,8 +1353,8 @@
           "scope": "Authored optional clue trail/secret encounter with unique item/inscription, lore guarded by evidence.",
           "acceptance": "Completable without mandatory romance/partner, discoverable clue, unique reward exactly once through revisit/reload.",
           "verification": "Graph reachability including solo; manual clue path and repeated claim, verify item uniqueness and disclosure state.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Three-stone trail open to solo, unique item once, saved; engine and unit checks. Manual clue path NOT_RUN. Implemented; Linux only. Blocked until the S06 gate is done.",
           "references": [
             "docs/design/combat-and-loot.md",
             "docs/design/world-bible.md",
@@ -1379,8 +1379,8 @@
           "scope": "One upgrade recipe and one useful pet for exploration or combat; helper never adds controllable actor.",
           "acceptance": "Recipe consumes materials/updates item atomically; pet utility visible with cap, party max two; save persists.",
           "verification": "Unit tests insufficiency/duplicate upgrade, pet proc cap/count, save/load; manual use in exploration/combat.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "One reforge recipe and a lantern moth that mends a capped amount and points to the trail; party still max two. Implemented; Linux only. Blocked until the S06 gate is done.",
           "references": [
             "docs/design/art-audio.md",
             "docs/technical/testing.md",
@@ -1405,7 +1405,7 @@
           "scope": "Add data variants and original effects with existing primitives; split if more than a focused change, no arbitrary scripting.",
           "acceptance": "20 validated unique inscription defs with documented behavior and meaningful rarity/capacity tradeoffs; every effect has positive/negative/chain tests; no unapproved tuning canon.",
           "verification": "Content validation, effect test tables and seeded balance histogram; review proc loops, representative manual builds. Report count implemented—not planned.",
-          "status": "not_started",
+          "status": "blocked",
           "work_packages": [
             {
               "id": "S07-04.1",
@@ -1442,7 +1442,7 @@
               "evidence": null
             }
           ],
-          "evidence": null,
+          "evidence": "20 inscriptions implemented using existing primitives; per-effect trigger and no-chain tests. Balance histogram and manual builds NOT_RUN. Implemented; Linux only. Blocked until the S06 gate is done.",
           "references": [
             "docs/design/art-audio.md",
             "docs/technical/testing.md",
@@ -1465,8 +1465,8 @@
           "scope": "Polish combat/resource/cooldown/party and loot/death feedback, remap/pause/settings, contrast and readability.",
           "acceptance": "No obstructed indicators, clear locked choices and loss risk, controls persist and can be restored; critical cues not color-only.",
           "verification": "Manual settings/remap/reset/pause, resolution and readability checks, color-agnostic cues and negative UX cases; document unresolved accessibility.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Pause/settings with three remappable keys, large HUD text, stronger warnings with words, restore defaults; persisted. Panels other than the HUD keep their size; readability review NOT_RUN. Implemented; Linux only. Blocked until the S06 gate is done.",
           "references": [
             "docs/design/art-audio.md",
             "docs/technical/testing.md",

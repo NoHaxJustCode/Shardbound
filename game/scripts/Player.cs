@@ -254,7 +254,11 @@ public partial class Player : CharacterBody2D
 
     /// <summary>Text for the HUD: whether Q and Space are ready.</summary>
     public string AbilityStatus =>
-        $"Q {(Kit.Shape == SkillShape.Line ? "lance" : "cleave")}: {Describe(Kit.Skill)}    Space dodge: {Describe(Dodge)}";
+        $"{KeyName("ability_q")} {(Kit.Shape == SkillShape.Line ? "lance" : "cleave")}: {Describe(Kit.Skill)}    " +
+        $"{KeyName("dodge")} dodge: {Describe(Dodge)}";
+
+    private static string KeyName(string action) =>
+        InputMap.ActionGetEvents(action)[0] is InputEventKey key ? OS.GetKeycodeString(key.PhysicalKeycode) : "?";
 
     private string Describe(ActionDef action) => CombatRules.CanUse(_vitals.Actor, action) switch
     {
@@ -392,7 +396,7 @@ public partial class Player : CharacterBody2D
         var enemy = NearestEnemy();
         var leader = OtherHero() ?? this;
         var brute = enemy?.GetParent() as Brute;
-        var inDanger = brute is not null && brute.WindupProgress >= PartnerReaction
+        var inDanger = brute is not null && !brute.Inverted && brute.WindupProgress >= PartnerReaction
             && GlobalPosition.DistanceTo(brute.SlamCenter) <= brute.SlamRadius;
 
         var view = new PartnerView(
@@ -404,6 +408,22 @@ public partial class Player : CharacterBody2D
             DodgeReady: CombatRules.CanUse(_vitals.Actor, Dodge) == ActionResult.Ok);
 
         _repathIn -= delta;
+
+        // While a ring is on the ground, get well inside and stay there: nothing may lead back out.
+        if (brute is not null && brute.Inverted && brute.WindupProgress >= 0.15f)
+        {
+            if (GlobalPosition.DistanceTo(brute.SlamCenter) > brute.SlamRadius * 0.5f)
+            {
+                Head(brute.SlamCenter);
+                return;
+            }
+
+            Stop();
+            if (enemy is not null && view.ToEnemy <= Kit.Basic.Range)
+                BasicHit(enemy, view.ToEnemy);
+            return;
+        }
+
         switch (PartnerBrain.Choose(_vitals.Actor, Kit, view))
         {
             case PartnerOrder.Dodge:
