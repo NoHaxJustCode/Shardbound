@@ -163,6 +163,30 @@ public class SliceTests
     }
 
     [Fact]
+    public void Volumes_survive_saving_and_stay_in_range()
+    {
+        var settings = new Settings { MusicVolume = 0.25f, SfxVolume = 0f };
+        var back = Settings.Read(settings.Write());
+        Assert.Equal(0.25f, back.MusicVolume);
+        Assert.Equal(0f, back.SfxVolume);
+
+        back.MusicVolume = 7f;
+        back.SfxVolume = -1f;
+        Assert.Equal(1f, back.MusicVolume);
+        Assert.Equal(0f, back.SfxVolume);
+        back.MusicVolume = float.NaN;
+        Assert.Equal(Settings.DefaultMusicVolume, back.MusicVolume);
+
+        back.Restore();
+        Assert.Equal(Settings.DefaultSfxVolume, back.SfxVolume);
+
+        // A settings file from before there was sound.
+        var old = Settings.Read("{\"Keys\":{\"ability_q\":\"E\"},\"LargeText\":true}");
+        Assert.True(old.LargeText);
+        Assert.Equal(Settings.DefaultMusicVolume, old.MusicVolume);
+    }
+
+    [Fact]
     public void Settings_refuse_clashes_and_survive_damage()
     {
         var settings = new Settings();
