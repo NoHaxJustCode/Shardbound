@@ -154,6 +154,7 @@ public partial class Boot : Node2D
             _party.Recruit(Companion.Id);
 
         Restart();
+        BuildPads();
         Save();
     }
 
@@ -264,6 +265,7 @@ public partial class Boot : Node2D
             (true, _) => "Defeated. Press Enter to try again.",
             (false, Zone.Boss) => $"Victory. {_spoils}\nPress Enter to return to town.",
             (false, Zone.Wilderness) => $"Victory. {_spoils}\nPress Enter to carry on.",
+            _ when MeetingDue => $"Victory. {_spoils}\nPress Enter to go on.",
             _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
         };
     }

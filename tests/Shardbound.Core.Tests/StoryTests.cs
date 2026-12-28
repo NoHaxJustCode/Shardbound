@@ -33,6 +33,7 @@ public class StoryTests
     public void Every_conversation_is_sound()
     {
         var facts = PrototypeStory.Facts.Keys.ToHashSet();
+        Assert.Empty(PrototypeStory.Choose.Validate(facts, PrototypeStory.Speakers));
         foreach (var told in PrototypeStory.Tellings)
         {
             Assert.All(told.All, talk => Assert.Empty(talk.Validate(facts, PrototypeStory.Speakers)));
@@ -188,12 +189,21 @@ public class StoryTests
             next = only.Next is { } id ? told.Opening.Find(id) : null;
         }
 
-        Assert.Contains(PrototypeStory.Begun, story.Flags);
         Assert.True(story.Knowledge.Knows(StoryState.Player, belief));
         Assert.True(story.Knowledge.Knows(StoryState.Player, PrototypeStory.Voice));
         Assert.Contains(told.Meeting.Lines, l => l.Speaker == other);
         Assert.Equal(PartyChange.Recruit, Say(story, told.Meeting, "offer", "Travel", solo));
         Assert.Contains(PrototypeStory.Met, story.Flags);
+    }
+
+    [Theory]
+    [InlineData("Mira", PartyChange.PlayMira)]
+    [InlineData("Cael", PartyChange.PlayCael)]
+    public void The_player_says_who_they_are(string name, PartyChange expected)
+    {
+        var story = new StoryState();
+        Assert.Equal(expected, Say(story, PrototypeStory.Choose, "start", name, Ctx(partner: false)));
+        Assert.Contains(PrototypeStory.Chosen, story.Flags);
     }
 
     [Fact]

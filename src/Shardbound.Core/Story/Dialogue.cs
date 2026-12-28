@@ -2,7 +2,7 @@ namespace Shardbound.Core.Story;
 
 public enum ConditionKind { Knows, NotKnows, Flag, NotFlag, HasPartner, Solo, CanRecruit, CanCommit, Committed, NotCommitted, CanReunite, CannotReunite }
 
-public enum EffectKind { Learn, TellPartner, SetFlag, Trust, Affection, Respect, Resentment, Commit, Depart, Reunite, Recruit }
+public enum EffectKind { Learn, TellPartner, SetFlag, Trust, Affection, Respect, Resentment, Commit, Depart, Reunite, Recruit, PlayAs }
 
 public sealed record Condition(ConditionKind Kind, string Arg = "");
 

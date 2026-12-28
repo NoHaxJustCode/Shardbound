@@ -14,7 +14,10 @@ public static class PrototypeStory
     public const string TornPage = "fact.evidence.torn_page";
     public const string Visitor = "fact.testimony.visitor";
 
-    /// <summary>The opening has been heard to its end.</summary>
+    /// <summary>The player has said who they are.</summary>
+    public const string Chosen = "opening.chosen";
+
+    /// <summary>The opening has been heard, or left early. Set by the game, not by a reply.</summary>
     public const string Begun = "opening.begun";
 
     /// <summary>The player has answered the other traveller, one way or the other.</summary>
@@ -68,7 +71,7 @@ public static class PrototypeStory
         Angry: "Then you are keeping people's memories from them. I know what that is called.",
         Vow: "I have kept other people's promises all my life. I would like one of my own. If you mean it, yes.",
         Leave: "Then I will take the grove road. There are people out there missing pieces of themselves.",
-        FormerStart: "I found a family who dream of the bell. All four of them, the same dream. Did you come to help, or to ask?",
+        FormerStart: "I have been asking people what they dream about. More of them hear a bell than you would think. Did you come to help, or to ask?",
         FormerBack: "I missed having someone to be wrong with. Yes.",
         FormerRefused: "No. I am not ready to be easy with you again.");
 
@@ -89,21 +92,32 @@ public static class PrototypeStory
         Forgiven: "All right. I would have been tempted too. Do not do it twice.",
         Angry: "That is what they said as well, I expect. For our own good.",
         Vow: "I am better with old things than with people. But yes. If you mean it, yes.",
-        Leave: "Then I will follow the dispatch routes on my own. Somebody carried that warning. I want to know who.",
-        FormerStart: "Three dispatch stations, and every ledger is missing the same page. What do you want?",
+        Leave: "Then I will follow this on my own. Somebody rang that bell. I want to know who.",
+        FormerStart: "I have been knocking on doors about that bell. Most of them shut again. What do you want?",
         FormerBack: "Once more, then. I kept your place in my notes.",
         FormerRefused: "No. I check my sources now, and I have checked you.");
 
     /// <summary>Everything one protagonist can hear, with the other as the traveller they meet.</summary>
     public sealed record Telling(
-        Conversation Opening, Conversation Meeting, Conversation Stranger, Conversation Witness,
+        Conversation Opening, Conversation Meeting, Conversation MeetingInTown, Conversation Stranger, Conversation Witness,
         Conversation Archive, Conversation Partner, Conversation Former)
     {
-        public IReadOnlyList<Conversation> All => new[] { Opening, Meeting, Stranger, Witness, Archive, Partner, Former };
+        public IReadOnlyList<Conversation> All => new[] { Opening, Meeting, MeetingInTown, Stranger, Witness, Archive, Partner, Former };
     }
 
     private static Telling Tell(Voicing hero, Voicing other) => new(
-        OpeningFor(hero), MeetingWith(other), StrangerIs(other), WitnessFor(hero), Ledger, PartnerIs(other), FormerIs(other));
+        OpeningFor(hero), MeetingWith(other), MeetingInTownWith(other), StrangerIs(other), WitnessFor(hero), Ledger, PartnerIs(other), FormerIs(other));
+
+    public static readonly Conversation Choose = new("talk.choose", new Line[]
+    {
+        new("start", "The market", "Two people will stop walking today when everyone else goes on. Which of them are you?", new Choice[]
+        {
+            new("Mira Saren, who looks after memories. She fights with a lance, from a distance.", null,
+                Then: Then(Do(EffectKind.SetFlag, Chosen), Do(EffectKind.PlayAs, "a"))),
+            new("Cael Varyn, who recovers relics. He fights with a blade, up close.", null,
+                Then: Then(Do(EffectKind.SetFlag, Chosen), Do(EffectKind.PlayAs, "b"))),
+        }),
+    });
 
     private static Conversation OpeningFor(Voicing hero) => new("talk.opening", new Line[]
     {
@@ -122,14 +136,20 @@ public static class PrototypeStory
         new("alone", "The market", "Nobody else has looked up. A man goes on weighing apples. Only one other person in the whole crowd has stopped walking, and they are staring at the gate too.",
             new Choice[] { new("Call out to them.", "wake") }),
         new("wake", "The gateway", "Stone grinds. The guardian beside the arch, still for three hundred years, lifts its fists towards the light. You are standing between them.",
-            new Choice[] { new("Hold your ground.", null, Then: Then(Do(EffectKind.SetFlag, Begun))) }),
+            new Choice[] { new("Hold your ground.", null) }),
     });
 
-    private static Conversation MeetingWith(Voicing other) => new("talk.meeting", new Line[]
-    {
+    private static Conversation MeetingWith(Voicing other) => new("talk.meeting", FirstMeeting(other, "It won't answer. I tried asking the gate already. You heard her too, didn't you?").Prepend(
         new("start", "The guardian", "It lies in pieces. When it speaks, it uses the teacher's voice. \"Please. Remember it the way you were told.\"",
-            new Choice[] { new("Who told you to say that?", "heard") }),
-        new("heard", other.Name, "It won't answer. I tried asking the gate already. You heard her too, didn't you?", new Choice[]
+            new Choice[] { new("Who told you to say that?", "heard") })).ToArray());
+
+    /// <summary>For a player who left the gate without answering.</summary>
+    private static Conversation MeetingInTownWith(Voicing other) =>
+        new("talk.meeting_in_town", FirstMeeting(other, "You were at the gate. You heard her too, didn't you?"));
+
+    private static Line[] FirstMeeting(Voicing other, string greeting) => new Line[]
+    {
+        new("heard", other.Name, greeting, new Choice[]
         {
             new("The bell, and the woman.", "compare"),
             new("Heard who?", "compare"),
@@ -140,11 +160,11 @@ public static class PrototypeStory
             new("Travel with me.", "joined", If(Is(ConditionKind.CanRecruit)),
                 Then(Do(EffectKind.SetFlag, Met), Do(EffectKind.Recruit))),
             new("I will look into it alone.", "alone", If(Is(ConditionKind.CanRecruit)), Then(Do(EffectKind.SetFlag, Met))),
-            new("Let's talk about it in town.", null, Then: Then(Do(EffectKind.SetFlag, Met))),
+            new("Let me think about it.", null, Then: Then(Do(EffectKind.SetFlag, Met))),
         }),
         new("joined", other.Name, other.Joined, new Choice[] { new("Then we start there.", null) }),
         new("alone", other.Name, other.Alone, new Choice[] { new("Thank you.", null) }),
-    });
+    };
 
     private static Conversation StrangerIs(Voicing other) => new("talk.stranger", new Line[]
     {

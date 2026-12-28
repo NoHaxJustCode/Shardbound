@@ -1,7 +1,7 @@
 namespace Shardbound.Core.Story;
 
 /// <summary>What the game needs to do to the party after a reply.</summary>
-public enum PartyChange { None, Depart, Reunite, Recruit }
+public enum PartyChange { None, Depart, Reunite, Recruit, PlayMira, PlayCael }
 
 /// <summary>Everything the story remembers. One companion is "the partner" at a time, named by its ID.</summary>
 public sealed class StoryState
@@ -98,6 +98,9 @@ public sealed class StoryState
                     break;
                 case EffectKind.Recruit when !context.HasPartner && bond.Former is null:
                     change = PartyChange.Recruit;
+                    break;
+                case EffectKind.PlayAs:
+                    change = effect.Arg == "a" ? PartyChange.PlayMira : PartyChange.PlayCael;
                     break;
             }
         }

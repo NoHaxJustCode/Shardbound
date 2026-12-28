@@ -166,7 +166,7 @@ public partial class Boot
                 AddPad("courier", _courierShownInSquare ? new Vector2(960, 420) : new Vector2(320, 860), "Courier (F)");
                 if (Story.With(Companion.Id).Former is not null)
                     AddPad("former", new Vector2(1600, 1000), $"{CompanionName} (F)");
-                else if (!HasPartner && Story.Flags.Contains(PrototypeStory.Met))
+                else if (!HasPartner && Story.Flags.Contains(PrototypeStory.Begun))
                     AddPad("stranger", new Vector2(1600, 1000), $"{CompanionName} (F)");
                 break;
             case Zone.Wilderness:
@@ -315,7 +315,7 @@ public partial class Boot
                 _dialogue.Open(Telling.Former);
                 break;
             case "stranger":
-                _dialogue.Open(Telling.Stranger);
+                _dialogue.Open(Story.Flags.Contains(PrototypeStory.Met) ? Telling.Stranger : Telling.MeetingInTown);
                 break;
             case "former":
                 _notice = "Not while someone else travels with you.";
@@ -421,6 +421,12 @@ public partial class Boot
     /// <summary>Carries out what a reply did to the party. Nobody is moved or healed by it.</summary>
     public void Apply(PartyChange change)
     {
+        if (change is PartyChange.PlayMira or PartyChange.PlayCael)
+        {
+            ChooseHero(change == PartyChange.PlayCael);
+            return;
+        }
+
         var companion = Companion.Id;
         if (change == PartyChange.Depart && HasPartner)
         {

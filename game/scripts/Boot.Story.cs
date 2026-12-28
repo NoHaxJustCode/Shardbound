@@ -13,52 +13,84 @@ public partial class Boot
     private const string FindTamsin = "Take the gateway to town and find Tamsin, the records keeper.";
 
     private bool _telling;
+    private bool _openingShown;
     private float _sinceVictory;
 
     private PrototypeStory.Telling Telling => PrototypeStory.For(StoryContext.Origin);
 
     private string CompanionName => Companion == Kit.Lancer ? "Mira" : "Cael";
 
-    /// <summary>
-    /// Plays the opening unless it has been heard. Only the real game calls this by itself; tests ask for it. An
-    /// expedition is never interrupted: the opening then waits for a start in town.
-    /// </summary>
-    public void BeginStory()
-    {
-        _telling = true;
-        if (Story.Flags.Contains(PrototypeStory.Begun) || _zone == Zone.Wilderness)
-            return;
-
-        if (_zone != Zone.Story)
-            EnterZone(Zone.Story);
-        _notice = "The guardian is awake. Stop it.";
-        _dialogue.Open(Telling.Opening);
-    }
+    /// <summary>Only the real game calls this by itself; tests ask for it.</summary>
+    public void BeginStory() => _telling = true;
 
     /// <summary>
-    /// The guardian has fallen and the traveller has not been answered. Someone who already left is not met anew.
+    /// The guardian has fallen and the traveller has not been answered. A partner, or someone who already left,
+    /// is not met anew.
     /// </summary>
     private bool MeetingDue => _telling && _zone == Zone.Story && BruteVitals.IsDead && !_player.Vitals.IsDead
-        && !Story.Flags.Contains(PrototypeStory.Met) && Story.With(Companion.Id).Former is null;
+        && !HasPartner && Story.Flags.Contains(PrototypeStory.Begun) && !Story.Flags.Contains(PrototypeStory.Met)
+        && Story.With(Companion.Id).Former is null;
 
     private void OpenMeeting()
     {
+        _sinceVictory = MeetingDelay;
         _notice = FindTamsin;
         _dialogue.Open(Telling.Meeting);
     }
 
+    /// <summary>Runs only while no screen is open, as those pause the game.</summary>
     private void TickStory(float delta)
     {
+        if (!_telling)
+            return;
+
+        if (!Story.Flags.Contains(PrototypeStory.Begun))
+        {
+            TellOpening();
+            return;
+        }
+
         if (!MeetingDue)
         {
             _sinceVictory = 0f;
             return;
         }
 
-        // Once per victory. Leaving the conversation early keeps it for Enter or the next victory.
+        // Once per victory. Leaving the conversation early keeps it for Enter, or for town.
         var before = _sinceVictory;
         _sinceVictory += delta;
-        if (before < MeetingDelay && _sinceVictory >= MeetingDelay && !GetTree().Paused)
+        if (before < MeetingDelay && _sinceVictory >= MeetingDelay)
             OpenMeeting();
+    }
+
+    /// <summary>
+    /// Asks a new player who they are, then plays the opening once. An expedition or the boss is never
+    /// interrupted: the opening waits for town.
+    /// </summary>
+    private void TellOpening()
+    {
+        if (_openingShown)
+        {
+            // It has just been closed. Quitting halfway through plays it again next time.
+            Story.Flags.Add(PrototypeStory.Begun);
+            Save();
+            return;
+        }
+
+        if (_zone == Zone.Town)
+            EnterZone(Zone.Story);
+        if (_zone != Zone.Story)
+            return;
+
+        if (Xp == 0 && !Story.Flags.Contains(PrototypeStory.Chosen))
+        {
+            _dialogue.Open(PrototypeStory.Choose);
+            return;
+        }
+
+        const string task = "The guardian is awake. Stop it.";
+        _notice = _notice.Length == 0 ? task : $"{_notice}\n{task}";
+        _openingShown = true;
+        _dialogue.Open(Telling.Opening);
     }
 }
