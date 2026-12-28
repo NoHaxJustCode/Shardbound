@@ -1,0 +1,36 @@
+# Shardbound
+
+Working title for an original, single-player, 2D top-down action RPG for Windows.
+
+Five factions remember five incompatible versions of a catastrophic event. Choose one of eight established protagonists, investigate the Sundering, and journey alone or with one other character. Your partner can become a friend, lover, rival, or enemy. Combat combines skillshots, character-specific resources, build-defining enchantments, and cross-character Resonance. Contested Warfronts connect exploration, dynamic faction events, and high-risk loot.
+
+**Status:** Design foundation; no playable game or engine project exists yet. The first implementation target is a small continuously playable combat sandbox. The full narrative and systems are long-term goals, not the scope of the first release.
+
+## Start here
+
+| Document | Purpose |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Mandatory working agreement for coding agents |
+| [Design baseline](docs/design/game-design.md) | Confirmed game direction and gameplay systems |
+| [World and story bible](docs/design/world-bible.md) | Factions, races, Realms, mystery, evidence, ending branches |
+| [Eight characters](docs/design/characters.md) | Roster, origins, kits, motivations, relationship behavior |
+| [Partnership system](docs/design/partnerships.md) | Recruitment, solo play, romance, departures, consequences |
+| [Combat and progression](docs/design/combat-and-loot.md) | Combat loop, abilities, Resonance, item and loot rules |
+| [Architecture](docs/technical/architecture.md) | Modules, ownership, state, runtime and persistence |
+| [Content contracts](docs/technical/content-contracts.md) | Definition/instance schemas, IDs, commands and events |
+| [Testing and quality](docs/technical/testing.md) | Tests, performance, balance and acceptance criteria |
+| [Roadmap](docs/production/roadmap.md) | Ordered milestones, scoped first slice |
+| [Task backlog](docs/production/backlog.md) | Agent-sized tasks with dependencies and acceptance criteria |
+| [Decision register](docs/production/decisions.md) | Confirmed vs provisional vs open design decisions |
+| [Architecture decisions](docs/adr/0001-engine-and-architecture.md) | Proposed engine and architecture tradeoffs |
+| [Asset and audio direction](docs/design/art-audio.md) | Original visuals, sound, music, rights and placeholder policy |
+
+## Initial workflow
+
+1. Read AGENTS.md and the decision register.
+2. Pick the first unblocked backlog item. Scope narrowly.
+3. Create an isolated feature branch and build the smallest working increment.
+4. Validate acceptance criteria and maintain a playable main branch.
+5. Update docs for changed contracts; describe tests, limitations and follow-ups in the PR.
+
+Engine recommendation: Godot 4 .NET and C#, pending initial setup verification. No engine version has been pinned or installed in this repo yet.
