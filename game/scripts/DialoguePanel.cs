@@ -236,10 +236,12 @@ public partial class DialoguePanel : CanvasLayer
         var options = actions.Select((a, i) => $"{i + 1}. {a.Label}");
         var optionText = string.Join('\n', options);
         _text = $"{text}\n\n{optionText}\n\n(Esc closes)";
-        // A page's first line is its heading.
+        // A page's first line is its heading. Capitals are for plain text only; real names keep theirs.
         var lines = text.Split('\n', 2);
-        var heading = lines[0].Trim();
-        Render(heading[..1] + heading[1..].ToLowerInvariant(), lines.Length > 1 ? lines[1].Trim('\n') : "",
+        var heading = string.Join(' ', lines[0].Split(' ', System.StringSplitOptions.RemoveEmptyEntries)
+            .Select((word, i) => word != word.ToUpperInvariant() ? word
+                : i == 0 ? word[..1] + word[1..].ToLowerInvariant() : word.ToLowerInvariant()));
+        Render(heading, lines.Length > 1 ? lines[1].Trim('\n') : "",
             (actions.Count > 0 ? "Click or press a number to choose. " : "") + "Up and Down scroll. Esc closes.",
             options: actions.Select(a => a.Label));
     }
