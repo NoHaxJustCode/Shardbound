@@ -1,6 +1,6 @@
 # Validation and testing strategy
 
-> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D036). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
+> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D037). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
 
 Only a project skeleton exists, so most tests below are planned. Build and test commands are in the README.
 

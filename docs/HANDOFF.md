@@ -4,13 +4,13 @@ Snapshot: 2026-12-28, about 17:25 UTC. This page wins over older documents where
 
 ## The short version
 
-The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. No Unreal build exists yet. The next goal is one great first 15 minutes.
+The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` but **has never been compiled or run**. The next goal is one great first 15 minutes.
 
 ## Decisions (details in the [decision register](production/decisions.md))
 
 CONFIRMED:
-- 3D, in Unreal Engine (D036, [ADR 0003](adr/0003-unreal-3d.md)).
-- WASD moves, mouse points and interacts, abilities on remappable keys (D037).
+- 3D, in Unreal Engine (D037, [ADR 0003](adr/0003-unreal-and-3d.md)).
+- WASD moves, mouse points and interacts, abilities on remappable keys (D036).
 - About 10 hours long. Only gear farming may be grindy. Gear changes how you look (D038).
 - Fuller map, enterable houses, voiced cutscenes, new animations, real effects (D039).
 - Merge tested, reviewed work without asking. Ask before spending money or signing up to anything (D042).
@@ -52,7 +52,7 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 | 3D effects | [design/effects-3d.md](design/effects-3d.md), `art-source/vfx/` | Designed, source art made, nothing built in Unreal |
 | Sound and music | `game/assets/audio/`, `tools/audio/` | In the Godot game. Claude cannot hear; levels only measured |
 | Interface | `game/scripts/ui/`, `game/shaders/glass.gdshader` | Approved look, to be rebuilt in Unreal |
-| Unreal project | not pushed yet | Waiting on the Unreal install and a Visual Studio update on the owner's PC |
+| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | **Uncompiled and untested.** Waiting on the Unreal install and a Visual Studio update on the owner's PC |
 
 ## Unmerged branches
 
@@ -73,8 +73,8 @@ A macOS export preset exists (`game/export_presets.cfg`); the owner also plays o
 ## Next steps, in order
 
 1. Owner installs Unreal 5.8 and approves the Visual Studio update.
-2. Settle large-file storage, then create the Unreal project on its own branch with a delivery folder and naming rules.
-3. 3D hero: WASD, mouse aim, four abilities, dodge, one fight.
+2. Compile `unreal/`, fix what fails, and record what was really verified.
+3. Settle large-file storage before the first binary asset, then finish the 3D hero and one real fight.
 4. Import the effect art; build Mira's lance and the guardian's slam; show the owner a clip.
 5. Show one still of a character and of the town for approval before making more.
 6. Build the first 15 minutes, with a voiced cutscene, then have the owner play it.

@@ -1,6 +1,6 @@
 # Windows release and benchmark (S07-07)
 
-> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D036). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
+> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D037). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
 
 Nothing here publishes or installs anything. `build/` is ignored by git.
 

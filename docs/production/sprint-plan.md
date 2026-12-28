@@ -1,6 +1,6 @@
 # Shardbound delivery plan
 
-> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D036). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
+> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D037). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
 
 **Planning baseline:** 2026-12-27, main at `7404d1b8f5480bc6c67ad761bf6dc9b47db84413` when planning began. Current status lives in [plan.json](sprints/plan.json) and the generated sprint cards; handoffs and blockers are logged in the [delivery control room (issue #4)](https://github.com/NoHaxJustCode/Shardbound/issues/4). This is a proposed delivery plan, not evidence that any implementation, tests, CI, client invocation, or game build exists. The already merged project-role and skill workflow is preserved. Read [AGENTS.md](../../AGENTS.md), [decision register](decisions.md), [roadmap](roadmap.md), [backlog](backlog.md), and [agent workflow](agent-workflow.md) before dispatch.
 

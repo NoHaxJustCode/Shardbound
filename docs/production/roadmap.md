@@ -1,6 +1,6 @@
 # Roadmap and release gates
 
-> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D036). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
+> **Historical (2026-12-28).** This plan is for the 2D Godot prototype, which is now reference only (D037). Current state and next steps: [HANDOFF.md](../HANDOFF.md).
 
 ## Scope discipline
 Build individual systems alongside a running prototype. A successful prototype is not a polished commercial release. Several months is the target for a strong technical prototype; polished art, eight protagonists, fully authored romance, five realms, dynamic faction states and adaptive score may require substantially more time. Timeline estimates are planning assumptions, not commitments.
