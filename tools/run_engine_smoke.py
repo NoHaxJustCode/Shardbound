@@ -33,7 +33,8 @@ SUITES = [
     ("slice_smoke", 18),
     ("hud_smoke", 10),
     ("flow_smoke", 16),
-    ("pack_smoke", 13),
+    ("pack_smoke", 15),
+    ("place_smoke", 23),
     ("title_smoke", 16),
     ("audio_smoke", 22),
 ]

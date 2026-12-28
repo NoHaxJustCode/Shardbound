@@ -283,6 +283,7 @@ public partial class AudioDirector : Node
             (Zone.Town, _) => "town",
             (_, true) => "wilds",
             (Zone.Boss, _) => "boss",
+            _ when _brute.IsBoss && _calmIn > 0f => "boss",
             _ => _calmIn > 0f ? "combat" : "wilds",
         };
         if (wanted == Track)

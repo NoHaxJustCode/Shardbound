@@ -62,6 +62,7 @@ public partial class Boot
                 Zone.Story => "Trial arena",
                 Zone.Town => "Town",
                 Zone.Wilderness => "Wilderness",
+                Zone.Place => _place.Name,
                 _ => "Warden's hall",
             },
             _zone == Zone.Wilderness ? $"{Clock}, camps {_cleared.Count}/{Wilderness.CampCount + 1}" : Clock,
@@ -105,7 +106,7 @@ public partial class Boot
         if (BruteVitals.IsDead)
             return new HudEnemy($"Shardlings left: {pack.Count}", pack.Sum(v => v.Health), pack.Sum(v => v.MaxHealthNow), 0);
 
-        var name = _brute.IsBoss ? "The Warden" : _brute.Miniboss ? "Elder Guardian" : "Stone Guardian";
+        var name = _zone == Zone.Place ? _place.Foe.Name : _brute.IsBoss ? "The Warden" : _brute.Miniboss ? "Elder Guardian" : "Stone Guardian";
         if (pack.Count > 0)
             name += $" + {pack.Count}";
         return new HudEnemy(name, BruteVitals.Health, BruteVitals.MaxHealthNow, _brute.BossPhase);
@@ -114,6 +115,7 @@ public partial class Boot
     private (string, bool) Goal() => _zone switch
     {
         Zone.Story when !BruteVitals.IsDead => ("Defeat the guardian", false),
+        Zone.Place when !Quiet => ($"Defeat the {_place.Foe.Name}", false),
         Zone.Boss => ("Defeat the Warden", BruteVitals.IsDead),
         _ => (Objective, false),
     };

@@ -54,6 +54,12 @@ Use inscription capacity; costly effects consume more capacity. Chance-based app
 - Save file `user://save.json` (Windows: `%APPDATA%\Godot\app_userdata\Shardbound`), one backup. An unusable save is never overwritten; move it away to start over.
 - A load resumes at the last checkpoint. Quitting or using the town gate during a fight therefore escapes it with the loot; anti-reload rules are undecided.
 
+### Story places (provisional)
+- `Place.cs` lists them: dominion, covenant, legion, court, freebound, unwritten. Each has a layout and one fight whose strikes repeat in a fixed order.
+- The Doorkeeper (unwritten) has 1300 health and three phases. Its violet strikes hurt little but slow walking by 60% for 2.5 s; the dodge is not slowed.
+- A win pays once (150 XP and miniboss loot, straight into the bag), sets the story flag `place.<id>.won`, and leaves the place quiet for good. Falling starts the fight over and loses nothing. With a full bag the item joins the unbanked finds.
+- Places cannot be entered from an expedition. A save made in one resumes in town.
+
 ### Prototype world rules (provisional, S06)
 - Two placeholder factions; joining is once only (defection unresolved, D023). Rank 2 at 30 standing, 3 at 80.
 - A contract or a skirmish pledge is completed by winning one wilderness fight. An unjoined skirmish resolves at midnight.
