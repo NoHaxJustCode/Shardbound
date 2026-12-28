@@ -62,6 +62,8 @@ public partial class Player : CharacterBody2D
     private float _ringTime;
     private float _repathIn;
 
+    private readonly Figure _figure = new();
+
     private readonly HeldSteering _steering = new();
     private Vitals _vitals = null!;
     private Vitals? _attackTarget;
@@ -88,6 +90,9 @@ public partial class Player : CharacterBody2D
         _agent = GetNode<NavigationAgent2D>("Agent");
         _marker = GetNode<Node2D>("../MoveMarker");
         _vitals = GetNode<Vitals>("Vitals");
+        AddChild(_figure);
+        // Where the plain body sits, so the aim pointer and health bar still draw on top.
+        MoveChild(_figure, GetNode("Body").GetIndex() + 1);
         _tracer = new Line2D
         {
             TopLevel = true,
@@ -97,6 +102,8 @@ public partial class Player : CharacterBody2D
             PhysicsInterpolationMode = PhysicsInterpolationModeEnum.Off,
         };
         AddChild(_tracer);
+        foreach (var item in new CanvasItem[] { _aim, _vitals, _marker, _tracer })
+            Art.Raise(item);
         BindMouse("move_to", MouseButton.Right);
         BindKey("stop", Key.S);
         foreach (var (action, key) in AbilityKeys)
@@ -222,6 +229,7 @@ public partial class Player : CharacterBody2D
     // Runs every rendered frame so the ability aim tracks the cursor without lag.
     public override void _Process(double delta)
     {
+        Animate((float)delta);
         _aim.Visible = Controlled;
         if (!Controlled)
             return;
@@ -231,6 +239,18 @@ public partial class Player : CharacterBody2D
         // With the cursor on the character there is no direction, so keep the last one.
         if (toCursor.LengthSquared() > 1f)
             _aim.Rotation = toCursor.Angle();
+    }
+
+    /// <summary>Drawing only: faces the way of travel, or the cursor while standing.</summary>
+    private void Animate(float delta)
+    {
+        // Whoever stands lower on the screen is drawn in front.
+        ZIndex = (int)GlobalPosition.Y;
+        if (_vitals.IsDead)
+            return;
+
+        _figure.Face(_dodgeLeft > 0f ? _dodgeDirection.X * 100f : _moving ? Velocity.X : Controlled ? GetGlobalMousePosition().X - GlobalPosition.X : 0f);
+        _figure.Step(delta, _moving || _dodgeLeft > 0f);
     }
 
     private void MoveTo(Vector2 point, float minChange)
@@ -271,6 +291,8 @@ public partial class Player : CharacterBody2D
         GetNode<Polygon2D>("Body").Color = kit.Shape == SkillShape.Line
             ? new Color(0.2f, 0.75f, 0.7f)
             : new Color(0.85f, 0.65f, 0.25f);
+        GetNode<Polygon2D>("Body").Visible = !_figure.Wear(kit.Shape == SkillShape.Line ? "lancer" : "blade");
+        _vitals.Lift = _figure.Visible ? 92f : 0f;
         ResetOrders();
     }
 
@@ -336,6 +358,8 @@ public partial class Player : CharacterBody2D
 
         var toPoint = point - GlobalPosition;
         var direction = toPoint.LengthSquared() > 1f ? toPoint.Normalized() : AimDirection();
+
+        _figure.Strike(direction.X * 100f);
 
         // A miss still costs the resource and the cooldown.
         switch (ability.Shape)
@@ -468,6 +492,7 @@ public partial class Player : CharacterBody2D
         if (CombatRules.Attack(_vitals.Actor, target.Actor, Kit.Basic, distance, out var hit) != ActionResult.Ok)
             return;
 
+        _figure.Strike(target.GlobalPosition.X - GlobalPosition.X);
         CombatRules.Gain(_vitals.Actor, Kit.ResourcePerBasicHit);
         target.ShowHit(hit);
         Fire(Trigger.BasicHit, target);

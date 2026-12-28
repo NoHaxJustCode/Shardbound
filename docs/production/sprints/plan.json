@@ -1489,8 +1489,8 @@
           "scope": "Original/authorized visual/audio asset set and buses, exploration/combat/boss transitions; asset provenance manifest.",
           "acceptance": "Audio layers transition appropriately, volumes independently adjustable, all assets provenance recorded; no copied music/assets.",
           "verification": "Manual transition at phase changes and repeated starts, mute/volume tests, visual sprite/telegraph alignment, inspect rights manifest.",
-          "status": "not_started",
-          "evidence": null,
+          "status": "blocked",
+          "evidence": "Visual part only: original prototype floor, walls, obstacles, two animated kit figures, animated enemy and pet, rendered from code-built 3D models (tools/art3d, game/art, PROVENANCE.md). Screenshots at 720p and 1080p, Linux only. Audio and boss transitions not done here; owner has not reviewed it. Blocked until prerequisites pass.",
           "references": [
             "docs/design/art-audio.md",
             "docs/technical/testing.md",
