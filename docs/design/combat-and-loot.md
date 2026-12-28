@@ -1,0 +1,33 @@
+# Combat and progression
+
+## Combat target
+Responsive real-time 2D top-down WASD movement and mouse aim. Skillshots, short readable windups, cooldowns and character-specific resources. Clear enemy telegraphs; dodge timing and positioning are rewarded. Protagonist plus at most one partner. Each character can be controlled, default MC when solo; other character uses automated AI. Bosses include cinematic multiphase creatures and dangerous humanoids with readable player-like kits.
+
+Proposed ability layout: LMB basic attack, Q/E standard abilities, R ultimate, Space dodge, 1/2 or Tab swap control, F pet ability. Final bindings and keyboard remapping are open. MVP two standard abilities plus ultimate and passive per character; later characters may add an extra ability if supported by bindings and controller design.
+
+## Ability rules
+Every ability has stable ID, target geometry (self, single, line, cone, circular ground, projectile), cost, cooldown, windup/active/recovery, range, effect definitions, tags, animation/audio cues, interrupt and hit policies. Player and AI submit the same action commands; only valid commands consume resources/start cooldown. Clarify intended behavior for miss, interruption, death and invulnerability in per-ability data. Damage, healing, status and movement effects are reusable. Enemy targeting, hitbox overlap and visual feedback must agree.
+
+## Resonance
+Ability tags apply status marks or temporary constructs (crystal, conductive field, fractured ground, growth, spectral echo, gravity anchor, etc.). Other abilities trigger compatible interactions, e.g. impact + brittle crystals -> shard burst, conductive field + crystal projectile -> refracted arc. Prefer a bounded interaction table to arbitrary per-pair custom code. AI recognizes nearby compatible opportunities but never needs perfect timing for a viable duo. Solo characters can interact with own constructs for reduced/alternate benefit if balanced. Proc chains require explicit recursion, event-chain ID, internal cooldown and cap; never permit self-amplifying loops. No target exact balance values yet.
+
+## Character progression
+Shared journey level, per-character skill tree and build. Proposed: retain unlocked skills by character and shared level so new partners are usable without XP grinding. Simplified five gear slots: weapon, armor, two accessories, artifact. Equipment definitions vs unique instances; random stat rolls, level, upgrades, rarity, capacity, rune inscriptions. Item rarity distinct from enchant rarity. Specific rare artifacts and side quests carry unique effects or lore. Pets support exploration and combat as AI/helper effects, not extra controllable characters.
+
+## Loot and enchantment
+Six proposed rarity names: Common, Uncommon, Rare, Epic, Legendary, Mythic. Hybrid frequency: ordinary loot frequent, special finds rare. No numerical rates canon. Weighted seeded loot tables by encounters/difficulty/region; ensure reward visibility and test distributions.
+
+Enchantments are character/item modifiers with triggers and reusable effects, not just numeric buffs. Examples (all original):
+- Fractured Second: every fifth attack hit repeats a portion of damage after a delay.
+- Familiar Pact: pet inherits a portion of elemental damage.
+- Borrowed Time: heavy damage accelerates partner cooldown.
+- Misdirection: dodge creates temporary decoy.
+- Gravitational Debt: repeated hits trigger a pull.
+- Spellweaver: alternating basic and ability casts creates a magical bonus.
+- Second Horizon: compatible projectiles briefly pass through marked barriers.
+- Worldscar: ultimate generates temporary altered movement/gravity zone.
+
+Use inscription capacity; costly effects consume more capacity. Chance-based application with optional protection materials. Failure outcome and exact probabilities must be displayed before committing. Proposed default: failure consumes inscription unless protected, never destroys permanent equipment; decide exact probability and protection semantics before implementation. Simple crafting/upgrades and item salvage; no mandatory profession trees.
+
+## Warfront loot state
+Loot acquired in a Warfront is unsecured until banking at a valid outpost. Equipment already equipped/secured persists through death. Death respawns at checkpoint/outpost and risks a defined amount of unsecured resources only. Prevent duplication on banking, reload and death. Decision on save restrictions in expeditions is open; don't silently implement save-scumming prevention.

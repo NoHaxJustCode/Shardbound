@@ -1,0 +1,37 @@
+# Decision register
+
+Last updated: 2026-12-27. Labels: CONFIRMED = directly selected by game owner; PROPOSED = design discussed in planning, subject to owner review; OPEN = not resolved. Do not infer canon from earlier conflicting brainstorms. Latest confirmed rows supersede previous concepts.
+
+| ID | Status | Decision |
+|---|---|---|
+| D001 | CONFIRMED | Single-player 2D top-down action RPG targeting Windows PC; original universe, stylized anime art; colorful adventure with darker undertones. |
+| D002 | CONFIRMED | MOBA-inspired skillshots/cooldowns, WASD/mouse control, challenging but fair, both cinematic and humanoid bosses. |
+| D003 | CONFIRMED | Eight total selectable established characters; choose one as MC, remaining seven encountered in story. Supersedes the two-protagonist concept and larger recruitable cast. |
+| D004 | CONFIRMED | Active party maximum two: MC plus zero or one partner; solo allowed, significantly harder. Supersedes all three-character party designs. |
+| D005 | CONFIRMED | Partner AI uses abilities automatically; switch controlled character with short cooldown; character-specific resources. |
+| D006 | CONFIRMED | All seven possible partners are romance-eligible; romance optional; replacement and relationship outcomes meaningful, departures can create enemies/vengeful exes, conditional reunion possible. |
+| D007 | CONFIRMED | Other characters pursue independent stories and may become allies/enemies. Player decisions may permanently alter worlds/factions. |
+| D008 | CONFIRMED | Main story is mystery: MC inherits faction version of history; five leaders know concealed truth and choose lies for motives; piece together five factions' stories, then reach final destination and act to bring peace/save world. |
+| D009 | CONFIRMED | Deep relationships with choice, hard sacrifices, secrecy, burden of truth. Partners may leave or become enemies. |
+| D010 | CONFIRMED | Open zones connected through gateways/towns; handcrafted story areas and procedural wilderness; full day/night, weather, NPC schedules, dynamic events (long-term). |
+| D011 | CONFIRMED | Races with meaningful attributes; rivalry, contested Warfront with varying rarity loot and minibosses. |
+| D012 | CONFIRMED | Join existing faction and rank up; participate as adventurer, no army management. |
+| D013 | CONFIRMED | Warfront death loses unsecured loot/resources, retains equipment; fixed story regions and scalable Warfront/endgame. |
+| D014 | CONFIRMED | Shared party level with individual skill trees, simplified gear slots focused on enchantments, hybrid rarity frequency, enchanting risk and optional protection. |
+| D015 | CONFIRMED | Upgradeable guild HQ with recruited NPCs; simple crafting and gear upgrades; useful pets; secret bosses and side quests for unique loot. |
+| D016 | CONFIRMED | Visual-novel style expressive dialogues; optional endgame bosses/dungeons; incremental systems alongside continuously playable prototype. |
+| D017 | PROPOSED | Shardbound working name; Sundering/Archive and five faction names, leaders, realms, actual history, specific endings. |
+| D018 | PROPOSED | Roster: Cael, Mira, Seris, Rovan, Liora, Nyx, Eren, Vesper; origins, kits, racial traits and relationship patterns in characters.md. |
+| D019 | PROPOSED | Godot 4 .NET/C#, typed modules, data-driven effects/quests, versioned JSON save; ADR 0001. |
+| D020 | PROPOSED | Resonance tag interaction table; two standard abilities/passive/basic/ultimate initially, short swap cooldown; role-equivalent duo benefits for friendships and romance. |
+| D021 | PROPOSED | Five simplified gear slots, six rarity names, inscription capacity, deterministic loot, gear-safe engraving failure. |
+| D022 | OPEN | Exact real history mechanism and final resolution/ending requirements; faction/character names and identities pending owner review. |
+| D023 | OPEN | Whether faction membership can change, exact defection rules/reputation thresholds, final faction territory structure. |
+| D024 | OPEN | Final combat ratios, ability count, controls, cooldown, solo balancing, XP and loot rates, drop-on-death fraction and anti-duplication expediting save behavior. |
+| D025 | OPEN | Gear ownership when partner leaves/rejoins or becomes enemy, exact enchant fail/protection mechanics. |
+| D026 | OPEN | Exact art production workflow, animation scale/UI direction, music composition workflow, release scope, engine/runtime version. |
+| D027 | OPEN | Relationship numeric thresholds and disclosure UI; pair-specific combo/ultimate investment; exact character encounter order; accessible romance arc design. |
+| D028 | PROPOSED | Narrow first slice: one opening region, two factions, two or three authored characters (only one active partner), one small Warfront and a boss. Full eight-origin game remains long-term goal. |
+
+## Change process
+Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.
