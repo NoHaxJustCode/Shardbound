@@ -130,14 +130,16 @@ public partial class Boot
         "wilderness" => "Set out into the wilderness",
         "outpost" => "Bank finds and rest",
         "door" => "Face the Warden",
-        "witness" => "Talk to the witness",
-        "record" => "Read the old record",
+        "witness" => "Talk to Tamsin",
+        "record" => "Read the old ledger",
         "board" => "Read the faction board",
         "guild" => "Visit the guild hall",
         "fire" => "Sit by the campfire",
         "courier" => "Talk to the courier",
         "stranger" => "Talk to the stranger",
         "former" => "Talk to your former partner",
+        "satchel" => "Look at the satchel",
+        "envoy" => "Talk to the envoy",
         _ => "Touch the weathered stone",
     };
 }

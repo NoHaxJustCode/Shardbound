@@ -238,6 +238,31 @@ public class StoryTests
         Assert.Null(Say(story, told.Witness, "start", "The page", context));
     }
 
+    [Theory]
+    [InlineData("a", "Hand over", PrototypeStory.CrystalGiven, PrototypeStory.PromiseSylara)]
+    [InlineData("b", "Offer", PrototypeStory.CrystalCopied, PrototypeStory.PromiseAurel)]
+    [InlineData("b", "Refuse", PrototypeStory.CrystalKept, PrototypeStory.PromiseAurel)]
+    public void Every_answer_to_the_envoy_ends_chapter_two_and_is_given_once(string origin, string answer, string flag, string promise)
+    {
+        var story = new StoryState();
+        var told = PrototypeStory.For(origin);
+        var solo = Ctx(partner: false, origin);
+        Assert.Null(Say(story, told.Witness, "start", "Her name", solo));
+        Say(story, told.Satchel, "tonight", "Keep", solo);
+        Assert.NotNull(Say(story, told.Witness, "start", "Her name", solo));
+
+        Say(story, told.Envoy, "start", answer, solo);
+        // Walking off before the crystal has finished does not reopen the question.
+        Assert.Contains(PrototypeStory.EnvoyAnswered, story.Flags);
+        Assert.NotNull(Say(story, told.EnvoyWaits, "start", "Listen", solo));
+        Assert.NotNull(Say(story, told.EnvoyWaits, "promise", "", solo));
+
+        Assert.Contains(PrototypeStory.ChapterTwoDone, story.Flags);
+        Assert.Single(story.Flags, f => f is PrototypeStory.CrystalGiven or PrototypeStory.CrystalCopied or PrototypeStory.CrystalKept);
+        Assert.Contains(flag, story.Flags);
+        Assert.True(story.Knowledge.Knows(StoryState.Player, promise));
+    }
+
     [Fact]
     public void Eight_identities_give_56_pairings_and_8_solo_starts()
     {
@@ -284,6 +309,14 @@ public class StoryTests
         story.Flags.Add(PrototypeStory.Begun);
         Assert.Contains("Tamsin", Next());
         story.Knowledge.Learn(StoryState.Player, PrototypeStory.Testimony);
+        Assert.Contains("ledger", Next());
+        story.Knowledge.Learn(StoryState.Player, PrototypeStory.TornPage);
+        Assert.Contains("missing page", Next());
+        story.Flags.Add(PrototypeStory.ChapterOneDone);
+        Assert.Contains("wild gate", Next());
+        story.Knowledge.Learn(StoryState.Player, PrototypeStory.Recording);
+        Assert.Contains("back to town", Next());
+        story.Flags.Add(PrototypeStory.ChapterTwoDone);
         Assert.Equal(steps[1], Next());
         story.Flags.Add(MainRoad.CampCleared);
         steps.Add(Next(atRisk: true));

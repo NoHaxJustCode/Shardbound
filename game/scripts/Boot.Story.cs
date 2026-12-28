@@ -16,6 +16,15 @@ public partial class Boot
     /// <summary>The game whose opening has been shown. A new game has a new story, so it gets its own.</summary>
     private StoryState? _openingShownFor;
     private float _sinceVictory;
+    private (bool, bool) _padsShownFor;
+
+    /// <summary>Chapter 2: what the visitor left by the wild gate.</summary>
+    private bool SatchelDue => Story.Flags.Contains(PrototypeStory.ChapterOneDone)
+        && !Story.Knowledge.Knows(StoryState.Player, PrototypeStory.Recording);
+
+    /// <summary>Chapter 2: the visitor, back in town for it.</summary>
+    private bool EnvoyDue => Story.Knowledge.Knows(StoryState.Player, PrototypeStory.Recording)
+        && !Story.Flags.Contains(PrototypeStory.ChapterTwoDone);
 
     private PrototypeStory.Telling Telling => PrototypeStory.For(StoryContext.Origin);
 
@@ -42,6 +51,13 @@ public partial class Boot
     /// <summary>Runs only while no screen is open, as those pause the game.</summary>
     private void TickStory(float delta)
     {
+        if (_padsShownFor != (SatchelDue, EnvoyDue))
+        {
+            if (EnvoyDue)
+                _notice = "The gate stays lit behind you. Somebody in town will have noticed.";
+            BuildPads();
+        }
+
         if (!_telling)
             return;
 

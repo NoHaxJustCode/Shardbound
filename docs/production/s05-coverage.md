@@ -1,13 +1,14 @@
 # Story coverage
 
-The opening and chapter 1 of [story.md](../design/story.md) are playable. Their text lives in `src/Shardbound.Core/Story/PrototypeStory.cs`.
+The opening and chapters 1 and 2 of [story.md](../design/story.md) are playable. Their text lives in `src/Shardbound.Core/Story/PrototypeStory.cs`.
 
 | Area | Covered | Not covered |
 |---|---|---|
 | Identities | The 8 named characters; 56 directed pairings and 8 solo states validate as data | No pairing beyond the two prototype kits is playable; no kits marked complete |
 | Origins | Mira (Lancer kit) and Cael (Blade kit), each with their own beliefs and lines; same required evidence with or without a partner | The other six origins; separate prologue places |
 | Opening | The bell, the guardian, and meeting the other traveller, who can be refused and asked again in town | A town square to stand in; it plays in the trial arena |
-| Chapter 1 | Tamsin, the ledger, the torn page and the visitor | Chapters 2 to 6 |
+| Chapter 1 | Tamsin, the ledger, the torn page and the visitor | |
+| Chapter 2 | The satchel, Ilse's recording, and the envoy with three answers | The guild contracts and other gates waking; consequences of the answer; chapters 3 to 6 |
 | Conversations | Witness, record, partner (reveal/withhold, confront, vow, parting), former partner | Portrait art, voice, branching beyond one investigation |
 | Partings | Ally, Rival, Hostile (unit tests); hostile refusal and friendly reunion (engine) | Former partner as an encounter or enemy; recruiting a replacement (only two prototype kits exist, so a hostile parting leaves that hero solo) |
 | Romance | An optional vow that changes one confrontation reply | Romance content |

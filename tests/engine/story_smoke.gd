@@ -182,4 +182,36 @@ func _run() -> void:
 	await use("stranger")
 	check("the pads follow the party", offered("Travel with"), text())
 	await press(KEY_ESCAPE)
+
+	# Chapters 1 and 2, alone.
+	await use("witness")
+	for reply in ["Tell her", "You know", "Why hide", "Go and"]:
+		await say(reply)
+	await use("record")
+	for reply in ["Search", "Turn", "Copy"]:
+		await say(reply)
+	await use("witness")
+	for reply in ["The page", "Who has", "Then somebody"]:
+		await say(reply)
+	await use("wilderness")
+	await use("satchel")
+	for reply in ["Open", "Listen", "It is her", "Keep the"]:
+		await say(reply)
+	await wait(0.1)
+	check("the crystal is taken once and the player is sent back", not n.HasPad("satchel") and n.Notice.contains("Somebody in town"), n.Notice)
+	await use("gate")
+	await use("envoy")
+	check("the envoy comes from the player's own side", text().contains("Mister Varyn") and offered("Hand over") and offered("Refuse"), text())
+	await say("Refuse")
+	await press(KEY_ESCAPE)
+	await use("envoy")
+	check("the envoy does not ask twice", text().contains("still playing") and not offered("Hand over"), text())
+	await say("Listen")
+	check("Ilse thanks the founder of that side", text().contains("Aurel, thank you"), text())
+	await say("Aurel")
+	await say("Let them")
+	await wait(0.1)
+	await press(KEY_J)
+	check("the promise is in the journal and the envoy is gone", text().contains("someone called Aurel") and not n.HasPad("envoy"), text())
+	await press(KEY_J)
 	finish()

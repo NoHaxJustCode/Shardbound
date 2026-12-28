@@ -1,6 +1,6 @@
 # Story (spoilers)
 
-Status: confirmed by the owner on 2026-12-28 (D033, D034). The opening and chapter 1 are in the game. Chapters 2 to 6 are the outline to write from.
+Status: confirmed by the owner on 2026-12-28 (D033, D034). The opening and chapters 1 and 2 are in the game. Chapters 3 to 6 are the outline to write from.
 
 ## What really happened
 
@@ -30,7 +30,7 @@ Three hundred years later the seal is wearing thin. The protagonist is the one c
 
 **1. Inherited truth.** Tamsin, the records keeper, has heard the bell all her life and hidden it. Her ledger proves that a warning reached the Dominion and Covenant offices four hours before the end. It does not prove who read it or who caused what followed. The next page has been torn out, recently.
 
-**2. First contradiction.** The protagonist joins the gateway guild and takes contracts. Every gate they pass flickers awake behind them. They find the first recording with a name on it, Ilse. Their own faction sends someone to collect it, politely at first. Ilse thanks the protagonist's founder for promising to hold the gate.
+**2. First contradiction.** The protagonist joins the gateway guild and takes contracts. Every gate they pass flickers awake behind them. By the wild gate they find the visitor's satchel, and in it the first recording with a name on it, Ilse. The visitor turns out to be an envoy of their own faction, who asks for the crystal politely. It can be given up, copied or kept, and the choice is remembered for later chapters. Either way it plays to its end: Ilse thanks the protagonist's founder, Aurel or Sylara, for promising to hold the gate. Each faction's leader takes the founder's name, so today's Aurel and Sylara are not the ones who promised.
 
 **3. Broken stories.** Five faction stories in any order. Each solves a present-day problem and uncovers what its leader protects.
 
