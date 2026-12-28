@@ -10,6 +10,9 @@
 #include "Engine/World.h"
 #include "ShardboundCharacter.h"
 #include "ShardboundPlayerController.h"
+#include "ShardboundSmokeTest.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 AShardboundGameMode::AShardboundGameMode()
 {
@@ -38,9 +41,25 @@ void AShardboundGameMode::InitGame(const FString& MapName, const FString& Option
 	Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
 	Sun->GetLightComponent()->SetIntensity(6.f);
 
+	// A dim second light without shadows, so that the shaded sides are not black on the empty map.
+	ADirectionalLight* Fill = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-35.f, 210.f, 0.f));
+	Fill->GetLightComponent()->SetMobility(EComponentMobility::Movable);
+	Fill->GetLightComponent()->SetIntensity(2.f);
+	Fill->GetLightComponent()->SetCastShadows(false);
+
 	ASkyLight* Sky = GetWorld()->SpawnActor<ASkyLight>(FVector(0.0, 0.0, 500.0), FRotator::ZeroRotator);
 	Sky->GetLightComponent()->SetMobility(EComponentMobility::Movable);
 	Sky->GetLightComponent()->RecaptureSky();
+}
+
+void AShardboundGameMode::StartPlay()
+{
+	Super::StartPlay();
+
+	if (FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")))
+	{
+		GetWorld()->SpawnActor<AShardboundSmokeTest>();
+	}
 }
 
 APawn* AShardboundGameMode::SpawnDefaultPawnAtTransform_Implementation(AController* NewPlayer, const FTransform& SpawnTransform)

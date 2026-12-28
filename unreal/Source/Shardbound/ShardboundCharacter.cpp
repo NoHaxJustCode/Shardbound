@@ -112,3 +112,13 @@ void AShardboundCharacter::Dodge()
 	const FVector Moving = GetCharacterMovement()->GetCurrentAcceleration().GetSafeNormal2D();
 	Heading = Moving.IsNearlyZero() ? Aim : Moving;
 }
+
+bool AShardboundCharacter::IsAbilityReady(int32 Slot) const
+{
+	return Slot >= 0 && Slot < AbilityCount && GetWorld()->GetTimeSeconds() >= AbilityReadyAt[Slot];
+}
+
+bool AShardboundCharacter::IsDodgeReady() const
+{
+	return GetWorld()->GetTimeSeconds() >= DodgeReadyAt;
+}
