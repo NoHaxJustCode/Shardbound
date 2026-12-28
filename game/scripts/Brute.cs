@@ -24,6 +24,9 @@ public partial class Brute : Node2D
 
     private const float NormalHealth = 300f;
     private const float MinibossHealth = 600f;
+    private const float ShardlingHealth = 60f;
+    private const float ShardlingDamage = 8f;
+    private const float ShardlingSpeed = 180f;
 
     public bool Miniboss { get; private set; }
 
@@ -61,7 +64,10 @@ public partial class Brute : Node2D
         _vitals = GetNode<Vitals>("Vitals");
         Art.Raise(_vitals);
         _agent = GetNode<NavigationAgent2D>("Agent");
-        _telegraph = GetNode<Node2D>("../Telegraph");
+        // The guardian's marker is in the scene; each shardling brings its own.
+        _telegraph = Lesser ? GetNode<Node2D>("Telegraph") : GetNode<Node2D>("../Telegraph");
+        if (Lesser)
+            (_telegraph.TopLevel, _telegraph.ZAsRelative) = (true, false);
         _telegraph.Draw += DrawTelegraph;
         _telegraph.AddChild(_warningTop);
         _warningTop.Draw += DrawWarningTop;
@@ -86,6 +92,39 @@ public partial class Brute : Node2D
         Dress(0.72f);
         ResetBrain();
     }
+
+    /// <summary>A shardling: small, quick and weak, but there are several.</summary>
+    public bool Lesser { get; init; }
+
+    /// <summary>Makes a shardling's node, with the parts the guardian has in the scene.</summary>
+    public static Brute NewShardling()
+    {
+        var brute = new Brute { Lesser = true, Visible = false };
+        brute.AddChild(new Node2D { Name = "Telegraph", Visible = false });
+        brute.AddChild(new Polygon2D
+        {
+            Name = "Body", Color = new Color(0.75f, 0.35f, 0.3f),
+            Polygon = new Vector2[] { new(-12, -12), new(12, -12), new(12, 12), new(-12, 12) },
+        });
+        brute.AddChild(new Vitals { Name = "Vitals", ActorId = "enemy.shardling", IsEnemy = true, MaxHealth = ShardlingHealth });
+        brute.AddChild(new NavigationAgent2D { Name = "Agent", PathDesiredDistance = 6f, TargetDesiredDistance = 2f });
+        return brute;
+    }
+
+    public void BecomeShardling(float power)
+    {
+        _brain = new EnemyBrain(aggroRange: 420f, attackRange: 60f, windup: 0.7f, recovery: 1.1f);
+        _power = power;
+        SlamRadius = 50f;
+        _vitals.MaxHealth = ShardlingHealth * power;
+        _vitals.Radius = 16f;
+        _vitals.ResetActor();
+        Dress(0.4f);
+        ResetBrain();
+    }
+
+    /// <summary>Joins a fight that has started, however far away it is.</summary>
+    public void Alert() => _brain.Alert();
 
     /// <summary>The placeholder boss. Its attacks and phases come from <see cref="BossRules"/>.</summary>
     public void BecomeBoss()
@@ -185,7 +224,7 @@ public partial class Brute : Node2D
                 if (!BossRules.Hurts(_strike?.Attack ?? BossAttack.Circle, distanceFromMark, SlamRadius))
                     continue;
 
-                var result = hero.Hit((_strike?.Damage ?? Slam.Damage) * _power);
+                var result = hero.Hit((_strike?.Damage ?? (Lesser ? ShardlingDamage : Slam.Damage)) * _power);
                 GD.Print($"slam hit {hero.ActorId} for {result.Damage}, killed: {result.Killed}");
             }
         }
@@ -223,8 +262,30 @@ public partial class Brute : Node2D
 
         var next = _agent.GetNextPathPosition();
         var velocity = MovementRules.Toward(
-            new(GlobalPosition.X, GlobalPosition.Y), new(next.X, next.Y), Speed * _vitals.Actor.SpeedFactor, delta);
+            new(GlobalPosition.X, GlobalPosition.Y), new(next.X, next.Y), (Lesser ? ShardlingSpeed : Speed) * _vitals.Actor.SpeedFactor, delta);
         GlobalPosition += new Vector2(velocity.X, velocity.Y) * delta;
+        // Elbowing aside must not push anyone into a rock.
+        var push = Elbow();
+        if (push != Vector2.Zero)
+            GlobalPosition = NavigationServer2D.MapGetClosestPoint(GetWorld2D().NavigationMap, GlobalPosition + push * delta);
+    }
+
+    /// <summary>A push away from the others, so that a pack does not stand in one spot.</summary>
+    private Vector2 Elbow()
+    {
+        var push = Vector2.Zero;
+        foreach (var node in GetTree().GetNodesInGroup("enemies"))
+        {
+            if (node is not Brute other || other == this || other._vitals.IsDead)
+                continue;
+
+            var apart = GlobalPosition - other.GlobalPosition;
+            var room = _vitals.Radius + other._vitals.Radius + 34f;
+            if (apart.Length() < room)
+                push += (apart.LengthSquared() > 0.01f ? apart.Normalized() : Vector2.Right.Rotated(GetIndex())) * (room - apart.Length()) * 5f;
+        }
+
+        return push;
     }
 
     private void DrawTelegraph()

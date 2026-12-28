@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Shardbound.Core;
 using Shardbound.Core.Content;
@@ -83,7 +84,8 @@ public partial class Boot
 
         foreach (var label in new[] { _status, _outcome, GetNode<Label>("Hud/Help") })
             label.AddThemeFontSizeOverride("font_size", Settings.LargeText ? 22 : 16);
-        _brute.StrongWarnings = Settings.StrongTelegraphs;
+        foreach (var enemy in _pack.Append(_brute))
+            enemy.StrongWarnings = Settings.StrongTelegraphs;
         GetNode<Label>("Hud/Help").Text = $"Right-click move or attack, {Settings.Keys["stop"]} stop, " +
             $"{Settings.Keys["ability_q"]} skill, {Settings.Keys["dodge"]} dodge, F use, T talk, J journal, I gear, Esc settings\n" +
             "Test keys: F1 hero, F2 partner, F3 miniboss, Tab swap";
@@ -213,7 +215,7 @@ public partial class Boot
 
         var wanted = hero.GlobalPosition + new Vector2(30, -34);
         _petBody.Position = _petBody.Position.Lerp(wanted, Mathf.Min(1f, delta * 6f));
-        if (_brute.ProcessMode != ProcessModeEnum.Disabled && _brute.Phase != 0 && !BruteVitals.IsDead)
+        if (FightOn)
             _pet.Advance(delta, hero.Vitals.Actor);
 
         // While a trail is under way, the moth leans towards the next stone in this place.

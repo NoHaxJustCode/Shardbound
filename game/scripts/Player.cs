@@ -505,9 +505,12 @@ public partial class Player : CharacterBody2D
     {
         var enemy = NearestEnemy();
         var leader = OtherHero() ?? this;
-        var brute = enemy?.GetParent() as Brute;
-        var inDanger = brute is not null && !brute.Inverted && brute.WindupProgress >= PartnerReaction
-            && GlobalPosition.DistanceTo(brute.SlamCenter) <= brute.SlamRadius;
+        var brutes = GetTree().GetNodesInGroup("enemies").OfType<Brute>().ToList();
+        // The one whose mark this fighter stands in, else the nearest.
+        var threat = brutes.FirstOrDefault(b => !b.Inverted && b.WindupProgress >= PartnerReaction
+            && GlobalPosition.DistanceTo(b.SlamCenter) <= b.SlamRadius);
+        var inDanger = threat is not null;
+        var brute = threat ?? enemy?.GetParent() as Brute;
 
         var view = new PartnerView(
             ToLeader: GlobalPosition.DistanceTo(leader.GlobalPosition),
@@ -516,7 +519,7 @@ public partial class Player : CharacterBody2D
             EnemyAlive: enemy is not null,
             InDanger: inDanger,
             DodgeReady: CombatRules.CanUse(_vitals.Actor, Dodge) == ActionResult.Ok,
-            RushSafe: brute is null || brute.WindupProgress <= 0f);
+            RushSafe: brutes.All(b => b.WindupProgress <= 0f));
 
         _repathIn -= delta;
 

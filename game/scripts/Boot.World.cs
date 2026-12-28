@@ -226,6 +226,7 @@ public partial class Boot
             _brute.BecomeBoss();
         else
             _brute.Become(miniboss, Difficulty.Scale(_zone, Loadout.Journey.Level));
+        PlacePack(Difficulty.Scale(_zone, Loadout.Journey.Level));
         _pet.NewFight();
         _brute.ResetPhysicsInterpolation();
     }
@@ -451,7 +452,7 @@ public partial class Boot
 
     private void Rest()
     {
-        if (_brute.ProcessMode != ProcessModeEnum.Disabled && !BruteVitals.IsDead && _brute.Phase != 0)
+        if (FightOn)
         {
             _notice = "Not while something is after you.";
             return;

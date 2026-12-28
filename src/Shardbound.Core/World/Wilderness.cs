@@ -19,6 +19,18 @@ public sealed record Wilderness(IReadOnlyList<Cell> Camps, Cell Lair, IReadOnlyL
     public const int CampCount = 3;
     private const int RockCount = 14;
 
+    /// <summary>
+    /// How many shardlings stand with the guardian of a camp, or of the lair, which comes after the last camp.
+    /// The first camp has none, so the wild starts gently. Provisional.
+    /// </summary>
+    public static int PackSize(int camp) => camp switch
+    {
+        0 => 0,
+        1 => 2,
+        2 => 3,
+        _ => 2,
+    };
+
     public static readonly Cell Gate = new(1, 5);
     public static readonly Cell Outpost = new(3, 5);
 

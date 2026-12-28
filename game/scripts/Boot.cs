@@ -215,6 +215,7 @@ public partial class Boot : Node2D
         _party.Advance((float)delta);
         TickRealm((float)delta);
         TickSlice((float)delta);
+        TickPack();
 
         // If the controlled fighter falls, control passes to the survivor without waiting.
         var active = ControllingPartner ? _partner : _player;
@@ -238,7 +239,7 @@ public partial class Boot : Node2D
         _status.Text = $"You: {(ControllingPartner ? Companion : _hero).Name} ({party})    {active.AbilityStatus}{swap}{expedition}    {Clock}{notice}";
 
         var lost = _player.Vitals.IsDead && (!HasPartner || _partner.Vitals.IsDead);
-        var won = BruteVitals.IsDead;
+        var won = AllDown;
         // A lance still in flight must not turn a defeat into a double knockout.
         if (lost)
         {
