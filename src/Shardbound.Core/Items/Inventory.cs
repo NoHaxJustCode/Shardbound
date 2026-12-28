@@ -160,6 +160,10 @@ public sealed class Inventory
     public ItemInstance? At(StableId character, GearSlot slot) =>
         _items.Find(item => Owner(item.Id) == (character, slot));
 
+    /// <summary>Which item is in each filled slot of a character.</summary>
+    public IReadOnlyDictionary<GearSlot, StableId> WornBy(StableId character) => EquippedBy(character)
+        .ToDictionary(item => Owner(item.Id)!.Value.Slot, item => item.Def.Id);
+
     public IEnumerable<ItemInstance> EquippedBy(StableId character) =>
         _items.Where(item => Owner(item.Id)?.Character == character);
 }
