@@ -56,3 +56,12 @@ Full playthrough with simulated clicks and keys, from a first launch to after th
 ```
 python tools/run_playthrough.py
 ```
+
+## Mac build
+
+With Godot's 4.8 .NET export templates installed (they can be built from Linux or Windows):
+
+    mkdir -p build/macos
+    godot --headless --path game --export-release macOS ../build/macos/Shardbound.zip
+
+The app is ad-hoc signed and not notarized, so macOS asks the player to allow it in Privacy & Security.
