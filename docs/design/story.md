@@ -2,6 +2,8 @@
 
 Status: confirmed by the owner on 2026-12-28 (D033, D034). All six chapters and the three endings are in the game in a short form. [voices.md](voices.md) is the guide for writing more.
 
+The opening described below is being rebuilt: see [../story/README.md](../story/README.md) for drafts, status and open questions.
+
 ## What really happened
 
 1. The Archive stored living memories. The founders' governments began editing them to steer what people believed.
