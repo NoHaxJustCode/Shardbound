@@ -1,8 +1,10 @@
 # Shardbound
 
-Working title for an original, single-player, 2D top-down action RPG for Windows.
+Working title for an original, single-player, 3D action RPG for Windows, seen from an angled camera.
 
 Five factions remember five incompatible versions of a catastrophic event. Choose one of eight established protagonists, investigate the Sundering, and journey alone or with one other character. Your partner can become a friend, lover, rival, or enemy. Combat combines skillshots, character-specific resources, build-defining enchantments, and cross-character Resonance. Contested Warfronts connect exploration, dynamic faction events, and high-risk loot.
+
+**Moving to Unreal (2026-12-28):** new work goes in `unreal/`, which is not yet compiled; start with [Unreal setup and status](docs/technical/unreal-setup.md). The description below is of the Godot build, kept as reference.
 
 **Status:** Early prototype. You choose Mira or Cael, hear the opening of the story and fight in a small arena. Right-click to move or attack, S to stop, Q, W, E and R for abilities, Space to dodge, Enter to restart after a fight. F1 switches hero, F2 adds a partner who fights alongside you, Tab swaps which one you control, F3 brings in a miniboss, and I opens the gear screen (items, skill points and inscriptions from won fights; X twice discards an item). F uses a gateway: the trial arena leads to a town, and the town to a wilderness where loot is lost on death unless you bank it at the outpost. Later camps there are packs. The game saves itself and resumes at your last checkpoint. In town, talk to Tamsin and read the old ledger with F, talk to your partner with T, and read the journal with J. After chapter 2 a travel gate in town leads to five factions, and the story runs through to three endings; [the outline](docs/design/story.md) has spoilers. The town also has a faction board, a guild hall, a courier and a campfire that passes time. A sealed door in town leads to a placeholder boss, weathered stones hide a side trail, the smith reforges gear (V on the gear screen), and Esc opens settings. The first implementation target is a small continuously playable combat sandbox. The full narrative and systems are long-term goals, not the scope of the first release.
 
