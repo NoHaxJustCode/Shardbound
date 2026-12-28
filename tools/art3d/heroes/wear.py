@@ -10,16 +10,19 @@ for k, m in B.m.items():
     elif "brow" in low: a = pix(tex); a[..., :3] = np.array([.16, .36, .38]); a[..., 3] = np.clip(a[..., 3] * 1.9, 0, 1); tex = image("brow", a)
     elif "eyeline" in low or "lash" in low: a = pix(tex); a[..., :3] = a[..., :3] * .3 + np.array([.09, .06, .09]) * .7; tex = image(k, a)
     elif "extra" in low: continue
-    if any(q in low for q in ("eye", "brow")):   # calmer, narrower eyes for a grown fighter
-        c = 1.4785; c = J["head"][2] + (c - J["head"][2]) * .94; z = v[:, 2]; v[:, 2] = c + (z - c) * (1 if "brow" in low else .93); 
-        if "brow" in low: v[:, 2] -= .003 + .06 * (.030 - np.abs(v[:, 1])) * 1.2
+    if "brow" in low: v[:, 2] -= .003 + .06 * (.030 - np.abs(v[:, 1])) * 1.2
     skin = "skin" in low or "mouth" in low
     mt = material(k, "#ffffff", .6 if skin else .35, img=tex, alpha=not skin, vary=0, dirt=.35 if skin else 0, spec=.18 if skin else .5)
     if "highlight" in low or "iris" in low:
         b = [n for n in mt.node_tree.nodes if n.type == "BSDF_PRINCIPLED"][0]; i = [n for n in mt.node_tree.nodes if n.type == "TEX_IMAGE"][0]; mt.node_tree.links.new(i.outputs[0], b.inputs["Emission Color"]); b.inputs["Emission Strength"].default_value = .9 if "high" in low else .35
     W = np.array([[w.get(b, 0) for b in BN] for w in m["w"]]); W /= W.sum(1, keepdims=True)
     if "Face_00" in k or "Body" in k: v = v
-    put("skin_" + k[11:20], v, m["f"], mt, W=W, uv=m["uv"], sub=2 if skin else 1)
+    put("skin_" + k[11:20], v, m["f"], mt, W=W, uv=m["uv"]); o = PIECES[-1]; o["face"] = bool(m["shapes"])
+    if m["shapes"]:
+        o.shape_key_add(name="Basis")
+        for nm, q in zip(B.keys, m["shapes"]):
+            d = q - m["v"]
+            if np.abs(d).max() > 1e-5: k_ = o.shape_key_add(name=nm.split("Fcl_")[-1], from_mix=False); k_.data.foreach_set("co", (v + d).astype(np.float32).ravel()); k_.value = 0
 # ---- close-fitting pieces, grown outward from the skin
 def worn(name, fn, lo, hi, mat, res=.004, blur=1.2, bone=None, only=None):
     v, f, n = B.shell(fn, lo, hi, res, blur); print(name, len(v), round(time.time() - t0), flush=True); o = put(name, v, f, mat, bone=bone, W=None if bone else B.weigh(v, only=only)); return o
@@ -52,7 +55,7 @@ for y, z in ((.060, .978), (-.060, .944), (.075, .985)): P, n = front(y, z, .024
 # Pouch and a rolled cloth on the right hip, a small bag on the left.
 def pouch(y, z, s, mat):
     P = A(-.005, y, z); n = unit(A(.35, np.sign(y), 0)); bx = lambda a, b, c, r: (lambda q: (q[0], q[1]))(sphere(1, 1, 1, n=20, m=14, fn=lambda v: np.sign(v) * np.abs(v) ** r * [a, b, c]))
-    trinket("pouch", bx(.024 * s, .034 * s, .036 * s, .45), P + n * .125, n, mat); trinket("flap", tr(T(.004 * s, 0, .012 * s), bx(.026 * s, .037 * s, .026 * s, .45)), P + n * .125, n, DARKL if mat is LEATHER else LEATHER); trinket("pin", tr(T(.029 * s, 0, -.006 * s), disc(.006, .006, 10)), P + n * .125, n, GOLD)
+    trinket("pouch", bx(.024 * s, .034 * s, .036 * s, .45), P + n * .160, n, mat); trinket("flap", tr(T(.004 * s, 0, .012 * s), bx(.026 * s, .037 * s, .026 * s, .45)), P + n * .160, n, DARKL if mat is LEATHER else LEATHER); trinket("pin", tr(T(.029 * s, 0, -.006 * s), disc(.006, .006, 10)), P + n * .160, n, GOLD)
 pouch(-.02, .925, 1.0, LEATHER); pouch(.02, .935, .85, DARKL)
 for r, s in (("", 1), ("R", -1)):
     ay = lambda p: X(p, 1) * s; lohi = lambda y0, y1, z0=1.20, z1=1.40, x0=-.09, x1=.10: (A(x0, min(y0 * s, y1 * s), z0), A(x1, max(y0 * s, y1 * s), z1)); ON = ["arm" + r, "fore" + r, "hand" + r, "chest"]
@@ -70,7 +73,7 @@ for r, s in (("", 1), ("R", -1)):
     zz = lambda p: X(p, 2); worn0 = worn
     def leg(name, fn, *a, **k): return worn0(name, lambda p, d: SM(fn(p, d), .003 - ay(p), .002), *a, **k)
     def boot_f(p, d): 
-        t = clip((zz(p) - .36) / .10, 0, 1); shoe = np.maximum(np.linalg.norm((p - A(.035, hy + .004 * s, .052)) / A(.150, .047, .058), axis=-1) * .05 - .05, -.05)
+        k_ = clip((X(p, 0) - .085) / .02, 0, 1); d = np.maximum(d, -.03) * (1 - k_) + .06 * k_; t = clip((zz(p) - .36) / .10, 0, 1); shoe = np.maximum(np.linalg.norm((p - A(.035, hy + .004 * s, .052)) / A(.150, .047, .058), axis=-1) * .05 - .05, -.05)
         return smin_(d - .009 - .012 * t - .0026 * np.exp(-((zz(p) - .17) / .05) ** 2) * (1 + np.sin(zz(p) * 260 + 2.5 * np.sin(np.arctan2(X(p, 1) - hy, X(p, 0) + .02) * 2))), shoe, .025)
     leg("boot" + r, lambda p, d: SM(SM(boot_f(p, d), zz(p) - .455 + .25 * clip(-X(p, 0), -.05, .1), .005), .010 - zz(p), .006), lo, hi, LEATHER, only=LN)
     leg("sole" + r, lambda p, d: SM(boot_f(p, d) - .005, np.abs(zz(p) - .008) - .011, .004), lo, hi, DARKL, .003, only=LN)
@@ -88,22 +91,24 @@ for i, (off, rad) in enumerate(((.050, .058), (.026, .066), (.0, .074))):
 print("worn", round(time.time() - t0)); 
 # ---- free cloth: tunic tails, side panels, cape, hood
 I_IV = cloth_image("tails", 900, 1300, C_IV, C_TE, "#d9ab55", (.5, .60, .17, C_TE), hem=.13, wear=.5); I_TE = cloth_image("sides", 1100, 800, C_TE, C_IV, "#d9ab55", None, hem=.17); I_CA = cloth_image("cape", 2400, 2000, C_TE, C_IV, "#d9ab55", (.5, .56, .13, "#e8dcc0"), hem=.12, wear=.35)
-def panel(name, a0, a1, L, flare, img, out, nu=44, nv=36, rise=0):
-    an = np.radians(np.linspace(a0, a1, 7)); G = [[(.004 + (.100 + out + flare * t) * math.cos(q), (.128 + out + flare * t) * math.sin(q), .968 + rise * abs(math.sin(q)) - L * t) for q in an] for t in np.linspace(0, 1, 7)]
-    def W(v):
-        w = np.zeros((len(v), len(BN))); t = clip((.955 - v[:, 2]) / .22, 0, 1) * .85; l = clip(.5 + v[:, 1] / .13, 0, 1); w[:, BN.index("hips")] = 1 - t; w[:, BN.index("thigh")] = t * l; w[:, BN.index("thighR")] = t * (1 - l); return w
-    o = cloth(name, G, img, nu, nv, W); pin = np.zeros(nu * nv); pin[:nv] = 1; pin[nv:2 * nv] = .8; pin[2 * nv:5 * nv] = .3; return (o, pin, 4.)
-SH = [panel("side", 42, 138, .27, .085, I_TE, .010), panel("sideR", -138, -42, .27, .085, I_TE, .010), panel("front", -40, 40, .43, .05, I_IV, .018, 50, 32), panel("back", 140, 220, .48, .07, I_IV, .018, 50, 32)]
+def panel(name, a0, a1, L, flare, img, out, nu=44, nv=36, rise=0, wide=.128):
+    an = np.radians(np.linspace(a0, a1, 7)); G = [[(.004 + (.100 + out + flare * t) * math.cos(q), (wide + (.022 * t if wide > .13 else 0) + out + flare * t) * math.sin(q), .968 + rise * abs(math.sin(q)) - L * t) for q in an] for t in np.linspace(0, 1, 7)]
+    o = cloth(name, G, img, nu, nv, lambda v: {}); pin = np.zeros(nu * nv); pin[:nv] = 1; pin[nv:2 * nv] = .8; pin[2 * nv:5 * nv] = .3; return (o, pin, 4., (name, "hips", nu, nv, 2, 3))
+def chains(o, pin, stiff, how):
+    """Hanging bones for a settled sheet: `cols` chains of `segs` joints, with smooth weights between them."""
+    name, parent, nu, nv, cols, segs = how; P = np.array([q.co for q in o.data.vertices]).reshape(nu, nv, 3); t, u = np.linspace(0, 1, nu), np.linspace(0, 1, nv); uc = (np.arange(cols) + .5) / cols; hat = lambda x, n: np.stack([clip(1 - np.abs(clip(x, 0, n - 1) - i), 0, 1) for i in range(n)], -1)
+    a, b = hat(t * segs - .5, segs), hat(u * cols - .5, cols)
+    for c in range(cols):
+        j = [P[int(round(k / segs * (nu - 1))), int(round(uc[c] * (nv - 1)))] for k in range(segs + 1)]; CH[f"{name}{c}"] = (parent, np.array(j))
+        for k in range(segs): vgroup(o, f"{name}{c}_{k + 1}", (a[:, None, k] * b[None, :, c]).ravel())
+SH = [panel("side", 44, 136, .25, .075, I_TE, .012, wide=.146), panel("sideR", -136, -44, .25, .075, I_TE, .012, wide=.146), panel("front", -38, 38, .42, .055, I_IV, .020, 40, 28), panel("back", 142, 218, .46, .07, I_IV, .020, 40, 28)]
 G = []
-for t in np.linspace(0, 1, 7): G.append([(-.050 - (.035 + .20 * t) * math.cos(q * .8) - .02 * t, (.118 + .15 * t) * math.sin(q), 1.372 - .030 * (1 - math.cos(q)) - .74 * t) for q in np.linspace(-1.45, 1.45, 9)])
-CW = lambda v: np.eye(len(BN))[[BN.index("chest")] * len(v)]
-cp = cloth("cape", G, I_CA, 64, 70, CW); pin = np.zeros(64 * 70); pin[:70] = 1; pin[70:140] = .5; SH.append((cp, pin, .7))
-# the cape starts already swept back, then settles
-co = np.array([q.co for q in cp.data.vertices]); tt = np.repeat(np.linspace(0, 1, 64), 70); an = np.radians(48) * tt ** .7; pv = co[:70].mean(0); d_ = co - co[np.tile(np.arange(70), 64)]; R_ = lambda a: np.stack([np.cos(a), np.zeros_like(a), -np.sin(a)], -1)
-x, z = d_[:, 0].copy(), d_[:, 2].copy(); d_[:, 0] = x * np.cos(an) + z * np.sin(an); d_[:, 2] = -x * np.sin(an) + z * np.cos(an); cp.data.vertices.foreach_set("co", (co[np.tile(np.arange(70), 64)] + d_).astype(np.float32).ravel())
+for t in np.linspace(0, 1, 9): G.append([(-.052 - (.040 + .13 * t) * math.cos(q * .8) - .03 * t + .012 * t * math.sin(6.5 * q + .6), (.120 + .13 * t) * math.sin(q), 1.372 - .030 * (1 - math.cos(q)) - .78 * t) for q in np.linspace(-1.45, 1.45, 25)])
+CW = lambda v: {"chest2": np.ones(len(v))}
+cp = cloth("cape", G, I_CA, 56, 60, lambda v: {}); pin = np.zeros(56 * 60); pin[:60] = 1; pin[60:120] = .6; SH.append((cp, pin, .8, ("cape", "chest2", 56, 60, 3, 5)))
 prox = worn("proxy", lambda p, d: d - np.interp(X(p, 2), [0, .44, .50, .92, .98, 1.1, 1.5], [.024, .024, .012, .012, .026, .022, .020]), A(-.17, -.30, -.02), A(.22, .30, 1.42), CHAR, .010, 1.0); PIECES.pop(); t1 = time.time()
-simulate(SH[:4], [prox], 40, wind=(-60, -30, 0)); simulate(SH[4:], [prox], 34, wind=(-620, -330, 230)); bpy.data.objects.remove(prox); print("cloth", round(time.time() - t1), flush=True)
-for o, *_ in SH:
+simulate([q[:3] for q in SH], [prox], 32); [chains(*q) for q in SH]; bpy.data.objects.remove(prox); print("cloth", round(time.time() - t1), flush=True)
+for o in [q[0] for q in SH]:
     for k, v in (("t", None),): s = o.modifiers.new("t", "SOLIDIFY"); s.thickness = .005; s.offset = 0
     s = o.modifiers.new("s", "SUBSURF"); s.levels = s.render_levels = 1
 # Hood lying on the shoulders: a rolled, wrinkled collar that drops at the back.
@@ -114,9 +119,9 @@ for q in th:
         rx, rz = .027 + .030 * back, .031 + .012 * back; w = 1 + .12 * math.sin(5 * q + 3 * a) + .07 * math.sin(11 * q - 2 * a); V.append(c + o_ * (rx * w * math.cos(a) + .026 * back) + A(0, 0, rz * w * math.sin(a) - .030 * back - .010 * math.cos(a)))
 V = np.array(V); F = [(i * K + j, ((i + 1) % 96) * K + j, ((i + 1) % 96) * K + (j + 1) % K, i * K + (j + 1) % K) for i in range(96) for j in range(K)]; put("hood", V, F, TEAL, W=CW(V), sub=1)
 P = A(.066, 0, 1.316); cz = unit(A(.9, 0, .45)); v = xf(frame(P, cz), disc(.021, .012, 6)[0]); put("clasp", v, disc(.021, .012, 6)[1], GOLD, W=CW(v)); g = tr(T(.012), sphere(.007, .009, .013, n=6, m=5)); v = xf(frame(P, cz), g[0]); put("gem2", v, g[1], GEM, W=CW(v))
-# ---- spear, posed directly on the shaft line
-s0, sd = A(*POSE["shaft"][0]), unit(A(*POSE["shaft"][1])); Q = frame(s0, sd, unit(A(0, -.35, 1)))
-def sp(name, m, mat, sub=0): v = xf(Q, m[0]); put(name, v, m[1], mat, posed=True, rest=m[0], sub=sub)
+# ---- spear: its own model, lying along +X with the front hand's grip near the origin
+Q = np.eye(4)
+def sp(name, m, mat, sub=0): v = xf(Q, m[0]); put("spear_" + name, v, m[1], mat, posed=True, rest=m[0], sub=sub)
 sp("shaft", sweep([(-.72, 0, 0), (.98, 0, 0)], [.0115, .0115], n=16, m=30), WOOD); sp("butt", lathe([(.0, 0), (.007, .02), (.017, .07), (.013, .10), (.018, .115), (.013, .13)], 14) if 0 else sweep([(-.83, 0, 0), (-.80, 0, 0), (-.755, 0, 0), (-.72, 0, 0), (-.70, 0, 0)], [.002, .010, .019, .013, .015], n=14, m=20), GOLD)
 for x0, x1, mt in ((-.25, -.09, DARKL), (.24, .42, DARKL)): v, f = sweep([(x0, 0, 0), (x1, 0, 0)], [.0145, .0145], n=16, m=60); v[:, 1:] *= 1 + .06 * np.sin(v[:, :1] * 420 + np.arctan2(v[:, 2:], v[:, 1:2])); sp("grip", (v, f), mt)
 for x in (-.255, -.085, .235, .425, .80, .975): sp("ring", sweep([(x - .006, 0, 0), (x + .006, 0, 0)], [.0185, .0185], n=16, m=5), GOLD)

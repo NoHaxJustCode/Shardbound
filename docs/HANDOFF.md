@@ -57,7 +57,7 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 
 ## Unfinished team work
 
-Character art: a new Lancer (Mira) on a licensed base body is in [tools/art3d/heroes](../tools/art3d/heroes/README.md), with pictures, sources, what the owner rejected, known faults and next steps. It is on `main` (PR 42). It is unfinished and not exported for Unreal yet.
+Character art: the Lancer (Mira) is fixed, rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. **Not yet imported into Unreal**, and the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Next is Cael.
 
 World art: draft 3D models, a town-corner render and their source are in [art3d](../art3d/README.md) and `tools/art3d/world/`. It is on `main` (PR 43). Nothing is import-tested in Unreal.
 
