@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="96" viewBox="0 0 80 96">
+  <ellipse cx="40" cy="88" rx="25" ry="7" fill="#0b1020" opacity="0.35"/>
+  <!-- high ponytail -->
+  <path d="M28 18 C10 14 4 34 8 52 C12 44 16 40 20 40 C16 50 18 58 22 62 C22 46 26 36 34 28 Z" fill="#8e2440" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <!-- long coat -->
+  <path d="M27 46 L53 46 L66 82 L52 78 L46 62 L40 80 L34 62 L28 78 L14 82 Z" fill="#d9822b" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M29 52 L20 76 L27 74 L33 58 Z" fill="#b35f1c"/>
+  <path d="M31 72 L28 90 L38 90 L40 74 Z M42 74 L44 90 L54 90 L49 72 Z" fill="#33263a" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M31 46 L49 46 L47 70 L33 70 Z" fill="#4a2b3f" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M31 62 L49 62" stroke="#ffd36b" stroke-width="4"/>
+  <!-- twin curved blades -->
+  <path d="M19 62 C8 68 3 78 3 90 C12 82 18 76 24 68 Z" fill="#f4f7ff" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M61 62 C72 58 78 48 78 36 C70 46 63 51 56 56 Z" fill="#f4f7ff" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M18 70 L26 61 M55 55 L64 63" stroke="#ffd36b" stroke-width="5" stroke-linecap="round"/>
+  <!-- head -->
+  <circle cx="40" cy="31" r="15" fill="#f1c4a1" stroke="#141a30" stroke-width="3"/>
+  <path d="M23 34 C20 16 30 8 42 9 C55 10 61 20 58 34 L52 24 L50 32 L42 21 L40 29 L33 22 L27 36 Z" fill="#b23352" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M26 17 L34 21" stroke="#ffd36b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M31 33 L38 35 M50 33 L43 35" stroke="#141a30" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="35" cy="37" rx="2.5" ry="3.5" fill="#7a3a12"/>
+  <ellipse cx="47" cy="37" rx="2.5" ry="3.5" fill="#7a3a12"/>
+  <circle cx="36" cy="35.5" r="1" fill="#ffffff"/>
+  <circle cx="48" cy="35.5" r="1" fill="#ffffff"/>
+</svg>

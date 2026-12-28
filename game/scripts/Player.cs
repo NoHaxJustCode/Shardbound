@@ -54,6 +54,9 @@ public partial class Player : CharacterBody2D
     private Line2D _tracer = null!;
     private float _tracerTime;
     private Node2D _aim = null!;
+    private Sprite2D _art = null!;
+    /// <summary>Lifts the sprite so its feet sit on the collision circle and its head clears the bars.</summary>
+    private const float ArtLift = -2f;
     private Node2D _marker = null!;
     private NavigationAgent2D _agent = null!;
     private bool _moving;
@@ -201,6 +204,7 @@ public partial class Player : CharacterBody2D
     public override void _Process(double delta)
     {
         _aim.Visible = Controlled;
+        AnimateArt();
         if (!Controlled)
             return;
 
@@ -209,6 +213,16 @@ public partial class Player : CharacterBody2D
         // With the cursor on the character there is no direction, so keep the last one.
         if (toCursor.LengthSquared() > 1f)
             _aim.Rotation = toCursor.Angle();
+    }
+
+    /// <summary>A small step bob, facing the cursor while controlled and the way it walks otherwise.</summary>
+    private void AnimateArt()
+    {
+        var walking = !_vitals.IsDead && Velocity.LengthSquared() > 1f;
+        _art.Position = new Vector2(0, ArtLift + (walking ? Mathf.Sin(Time.GetTicksMsec() / 70f) * 1.5f : 0f));
+        var facing = Controlled ? Mathf.Cos(_aim.Rotation) : Velocity.X;
+        if (!_vitals.IsDead && Mathf.Abs(facing) > 0.1f)
+            _art.FlipH = facing < 0f;
     }
 
     private void MoveTo(Vector2 point, float minChange)
@@ -249,6 +263,8 @@ public partial class Player : CharacterBody2D
         GetNode<Polygon2D>("Body").Color = kit.Shape == SkillShape.Line
             ? new Color(0.2f, 0.75f, 0.7f)
             : new Color(0.85f, 0.65f, 0.25f);
+        _art = Art.Dress(this, kit.Shape == SkillShape.Line ? "lancer" : "blade");
+        _art.Position = new Vector2(0, ArtLift);
         ResetOrders();
     }
 

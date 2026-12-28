@@ -79,6 +79,7 @@ public partial class Boot
         _dialogue = new DialoguePanel(this);
         AddChild(_dialogue);
         SetUpSlice();
+        SetUpArt();
         AddPad("town", new Vector2(120, 1080), "To town (F)");
     }
 
@@ -96,11 +97,13 @@ public partial class Boot
         var body = new StaticBody2D { Position = at };
         body.AddChild(new CollisionShape2D { Shape = new RectangleShape2D { Size = size } });
         var half = size / 2;
-        body.AddChild(new Polygon2D
+        var flat = new Polygon2D
         {
             Color = color,
             Polygon = new[] { -half, new Vector2(half.X, -half.Y), half, new Vector2(-half.X, half.Y) },
-        });
+        };
+        body.AddChild(flat);
+        DressRock(body, flat, size);
         _arena.AddChild(body);
         _zoneRocks.Add(body);
     }
@@ -123,6 +126,7 @@ public partial class Boot
         }
 
         BuildPads();
+        DressFloor();
         if (_zone == Zone.Town)
         {
             var wood = new Color(0.5f, 0.38f, 0.28f);

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="96" viewBox="0 0 80 96">
+  <ellipse cx="40" cy="88" rx="25" ry="7" fill="#0b1020" opacity="0.35"/>
+  <!-- crystal lance, held behind -->
+  <path d="M14 86 L62 22" stroke="#141a30" stroke-width="7" stroke-linecap="round"/>
+  <path d="M14 86 L62 22" stroke="#c9b27a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M60 25 L64 10 L78 2 L72 18 L65 29 Z" fill="#aef2ff" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M64 24 L74 7" stroke="#ffffff" stroke-width="2"/>
+  <!-- cloak -->
+  <path d="M26 44 C12 58 10 74 8 84 L26 78 L32 88 L40 78 L50 86 L54 76 L68 80 C64 66 62 54 54 44 Z" fill="#1f8f8a" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M28 52 C22 62 20 70 18 77 L27 74 L31 62 Z" fill="#17716f"/>
+  <!-- boots and tunic -->
+  <path d="M31 74 L29 90 L39 90 L39 76 Z M42 76 L43 90 L53 90 L50 74 Z" fill="#2b3150" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M28 46 L52 46 L54 76 L40 72 L26 76 Z" fill="#e9eef7" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M40 48 L40 71" stroke="#3ac7bd" stroke-width="4"/>
+  <path d="M28 60 L52 60" stroke="#c9b27a" stroke-width="4"/>
+  <!-- head -->
+  <circle cx="40" cy="31" r="15" fill="#ffd9bd" stroke="#141a30" stroke-width="3"/>
+  <path d="M22 36 C18 16 30 7 42 8 C56 9 62 20 58 36 L54 28 L51 34 L47 22 C40 28 32 29 27 27 L27 38 Z" fill="#dfe9f5" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 15 C36 11 45 11 50 15" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse cx="35" cy="35" rx="2.5" ry="4" fill="#12637a"/>
+  <ellipse cx="47" cy="35" rx="2.5" ry="4" fill="#12637a"/>
+  <circle cx="36" cy="33.5" r="1" fill="#ffffff"/>
+  <circle cx="48" cy="33.5" r="1" fill="#ffffff"/>
+  <path d="M28 45 C34 51 46 51 52 45 L50 52 L40 56 L30 52 Z" fill="#3ac7bd" stroke="#141a30" stroke-width="3" stroke-linejoin="round"/>
+</svg>

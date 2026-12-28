@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88">
+  <ellipse cx="44" cy="79" rx="32" ry="8" fill="#0b0810" opacity="0.4"/>
+  <!-- horns -->
+  <path d="M28 26 C14 24 6 14 7 2 C16 12 24 14 36 16 Z M60 26 C74 24 82 14 81 2 C72 12 64 14 52 16 Z" fill="#e8d7c0" stroke="#1b0f16" stroke-width="3" stroke-linejoin="round"/>
+  <!-- shoulders -->
+  <path d="M4 40 L22 30 L28 54 L14 62 Z M84 40 L66 30 L60 54 L74 62 Z" fill="#8d3b37" stroke="#1b0f16" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M8 40 L20 33 L22 42 Z M80 40 L68 33 L66 42 Z" fill="#c4554a"/>
+  <!-- torso -->
+  <path d="M22 30 L66 30 L62 66 L44 80 L26 66 Z" fill="#5b3540" stroke="#1b0f16" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M26 66 L30 82 L40 82 L38 74 Z M62 66 L58 82 L48 82 L50 74 Z" fill="#3b232d" stroke="#1b0f16" stroke-width="3" stroke-linejoin="round"/>
+  <!-- ember core -->
+  <path d="M44 46 L54 58 L44 71 L34 58 Z" fill="#ff7a3d" stroke="#1b0f16" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M44 52 L49 58 L44 64 L39 58 Z" fill="#ffe08a"/>
+  <!-- mask -->
+  <path d="M28 16 L44 10 L60 16 L58 36 L44 46 L30 36 Z" fill="#c9b6a4" stroke="#1b0f16" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M44 11 L44 24 L40 30 L44 45" stroke="#7d6a62" stroke-width="2" fill="none"/>
+  <path d="M32 25 L42 30 L33 32 Z M56 25 L46 30 L55 32 Z" fill="#ff5b2e" stroke="#1b0f16" stroke-width="2" stroke-linejoin="round"/>
+</svg>

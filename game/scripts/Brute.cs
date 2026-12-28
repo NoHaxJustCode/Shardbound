@@ -45,6 +45,7 @@ public partial class Brute : Node2D
 
     public bool StrongWarnings { get; set; }
     private Vitals _vitals = null!;
+    private Sprite2D _art = null!;
     private NavigationAgent2D _agent = null!;
     private Node2D _telegraph = null!;
     private float _repathIn;
@@ -60,6 +61,7 @@ public partial class Brute : Node2D
         _agent = GetNode<NavigationAgent2D>("Agent");
         _telegraph = GetNode<Node2D>("../Telegraph");
         _telegraph.Draw += DrawTelegraph;
+        _art = Art.Dress(this, "sentinel");
     }
 
     /// <summary>The miniboss is the same fighter made bigger: more health and a wider marked area.</summary>
@@ -75,6 +77,8 @@ public partial class Brute : Node2D
         _vitals.MaxHealth = (miniboss ? MinibossHealth : NormalHealth) * power;
         // Clicks and hits use this, so it has to grow with the drawing.
         _vitals.Radius = miniboss ? 33f : 22f;
+        // Size already tells them apart; the tint is only extra.
+        _art.SelfModulate = miniboss ? new Color(1f, 0.85f, 0.6f) : Colors.White;
         _vitals.ResetActor();
         ResetBrain();
     }
@@ -90,6 +94,7 @@ public partial class Brute : Node2D
         Scale = new Vector2(2f, 2f);
         _vitals.MaxHealth = BossRules.Health;
         _vitals.Radius = 44f;
+        _art.SelfModulate = new Color(0.85f, 0.7f, 1f);
         _vitals.ResetActor();
         ResetBrain();
     }
@@ -208,9 +213,10 @@ public partial class Brute : Node2D
         }
 
         // Words as well as colour, so the two kinds of warning never rely on hue.
+        // Below the centre, so that a fighter standing on the mark does not cover them.
         if (_boss is not null || StrongWarnings)
         {
-            _telegraph.DrawString(ThemeDB.FallbackFont, new Vector2(-60, 6), Inverted ? "SAFE HERE" : "MOVE OUT",
+            _telegraph.DrawString(ThemeDB.FallbackFont, new Vector2(-60, 46), Inverted ? "SAFE HERE" : "MOVE OUT",
                 HorizontalAlignment.Center, 120, 20, Colors.White);
         }
     }
