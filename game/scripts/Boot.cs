@@ -295,11 +295,14 @@ public partial class Boot : Node2D
         {
             kept = Loadout.Take(reward);
             Reached(_zone == Zone.Place ? _place.Won : MainRoad.TrialWon);
+            // A place pays only once, so what does not fit waits with the unbanked finds.
+            if (!kept && _zone == Zone.Place)
+                _pouch.Add(new Reward(0, reward.Item, null, false));
         }
 
         var parts = new List<string> { $"+{reward.Xp} XP" };
         if (reward.Item is { } item)
-            parts.Add(kept ? content.Item(item).Name : $"{content.Item(item).Name} (bag full, left behind)");
+            parts.Add(kept ? content.Item(item).Name : $"{content.Item(item).Name} ({(_zone == Zone.Place ? "bag full, bank it at the outpost" : "bag full, left behind")})");
         if (reward.Rune is { } rune)
             parts.Add($"{content.Enchant(rune).Name} rune");
         if (reward.Ward)
