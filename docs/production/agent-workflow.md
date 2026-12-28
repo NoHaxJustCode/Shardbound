@@ -8,6 +8,8 @@ This is a project-local workflow proposal, not an approved design change. Curren
 - Claude Code: start Claude Code at the actual repo root. Project skills are under .claude/skills/<name>/SKILL.md; invoke /shardbound-godot-csharp or ask Claude to use it. Select a named agent from the @ picker or request "Use shardbound-narrative to review this design, read-only." Roles are Markdown in .claude/agents/. Check that AGENTS.md loads; if not (version/settings/other instructions), explicitly ask Claude to read it. No settings or trust changes are part of this proposal.
 - Ordinary ChatGPT or Claude desktop/chat conversations do not automatically discover arbitrary local repository files just because these paths exist. Use a supported repository-aware coding session or explicitly supply the files and relevant repository context.
 
+Parallel work follows [ADR 0002](../adr/0002-parallel-agent-work.md), which takes precedence over the single-writer wording below.
+
 ## Five paired skills
 
 | Skill | Focus |

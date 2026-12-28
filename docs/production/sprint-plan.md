@@ -52,6 +52,8 @@ Preserve the [existing roles](agent-workflow.md):
 
 Parallelism is **parallel read-only preparation/review, not parallel writers**. While gameplay writes S01-03, the coordinator may send a fresh narrative reviewer a *read-only* upcoming lore contract or a balance reviewer provisional fixtures, and QA may independently inspect passed-in logs/diff. They return findings to the designated writer; advisory roles never modify files/run write-capable operations. One writer at a time across this checkout/repo as specified by the merged workflow, even across disjoint modules. Do not change role permissions, spin nested delegation, or start implementation without authorization. If later the owner authorizes parallel implementation, first document a new ADR explicitly governing isolated worktrees, disjoint file ownership, interface freeze, integration order and merge conflicts; it is not enabled here.
 
+Parallel work now follows [ADR 0002](../adr/0002-parallel-agent-work.md), which takes precedence over the single-writer wording above.
+
 ## Readiness, status and dependencies
 
 1. Coordinator chooses the earliest sprint whose prior sprint gates are accepted. A card is READY only when **all** listed dependencies are DONE, all prior sprint gates are accepted, relevant OPEN decisions have owner resolution or a clearly approved temporary fixture, a writer is designated, and expected verification is runnable or explicitly scoped. Do not treat stale planned status as permission.

@@ -1,11 +1,14 @@
 using Godot;
+using Shardbound.Core;
+using Shardbound.Core.Combat;
 using Shardbound.Core.Movement;
 
 namespace Shardbound.Game;
 
 /// <summary>
 /// Right-click to move, as in League of Legends. Godot finds the path and handles collision.
-/// Q, W, E and R are reserved for abilities. All tuning values are provisional.
+/// Right-click an enemy to walk into range and attack it. Q, W, E and R are reserved for abilities.
+/// All tuning values are provisional.
 /// </summary>
 public partial class Player : CharacterBody2D
 {
@@ -21,7 +24,15 @@ public partial class Player : CharacterBody2D
     [Export(PropertyHint.Range, "0,50,1")]
     public float MinRetargetDistance { get; set; } = 8f;
 
+    /// <summary>Basic attack. Provisional.</summary>
+    private static readonly ActionDef BasicAttack =
+        new(StableId.Parse("ability.placeholder.basic"), Damage: 10f, Range: 150f, Cooldown: 0.7f);
+
     private readonly HeldSteering _steering = new();
+    private Vitals _vitals = null!;
+    private Vitals? _attackTarget;
+    private Line2D _tracer = null!;
+    private float _tracerTime;
     private Node2D _aim = null!;
     private Node2D _marker = null!;
     private NavigationAgent2D _agent = null!;
@@ -32,6 +43,8 @@ public partial class Player : CharacterBody2D
         _aim = GetNode<Node2D>("Aim");
         _agent = GetNode<NavigationAgent2D>("Agent");
         _marker = GetNode<Node2D>("../MoveMarker");
+        _vitals = GetNode<Vitals>("Vitals");
+        _tracer = GetNode<Line2D>("../Tracer");
         BindMouse("move_to", MouseButton.Right);
         BindKey("stop", Key.S);
     }
@@ -40,8 +53,12 @@ public partial class Player : CharacterBody2D
     // counts and the destination is where the cursor was at the moment of the click.
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (_vitals.IsDead)
+            return;
+
         if (@event.IsActionPressed("stop"))
         {
+            _attackTarget = null;
             _steering.Cancel();
             Stop();
         }
@@ -53,14 +70,33 @@ public partial class Player : CharacterBody2D
                 return;
             }
 
-            _steering.Press();
             var local = (InputEventMouseButton)MakeInputLocal(click);
-            MoveTo(ToGlobal(local.Position), minChange: 0f);
+            var point = ToGlobal(local.Position);
+            _attackTarget = EnemyAt(point);
+            if (_attackTarget is not null)
+            {
+                // An attack order must not be overwritten by held steering.
+                _steering.Cancel();
+                Stop();
+                return;
+            }
+
+            _steering.Press();
+            MoveTo(point, minChange: 0f);
         }
     }
 
     public override void _PhysicsProcess(double delta)
     {
+        FadeTracer((float)delta);
+        if (_vitals.IsDead)
+        {
+            Stop();
+            return;
+        }
+
+        PursueAttackTarget();
+
         // The release event can be lost, for example when the window loses focus.
         if (!Input.IsActionPressed("move_to"))
             _steering.Cancel();
@@ -115,6 +151,57 @@ public partial class Player : CharacterBody2D
         _marker.GlobalPosition = target;
         _marker.Visible = true;
         _moving = true;
+    }
+
+    private void PursueAttackTarget()
+    {
+        if (_attackTarget is null)
+            return;
+
+        if (_attackTarget.IsDead)
+        {
+            _attackTarget = null;
+            Stop();
+            return;
+        }
+
+        var distance = GlobalPosition.DistanceTo(_attackTarget.GlobalPosition) - _attackTarget.Radius;
+        if (distance > BasicAttack.Range)
+        {
+            MoveTo(_attackTarget.GlobalPosition, MinRetargetDistance);
+            return;
+        }
+
+        Stop();
+        var result = CombatRules.Attack(_vitals.Actor, _attackTarget.Actor, BasicAttack, distance, out var hit);
+        if (result != ActionResult.Ok)
+            return;
+
+        _attackTarget.ShowHit(hit);
+        _tracer.Points = new[] { GlobalPosition, _attackTarget.GlobalPosition };
+        _tracer.Visible = true;
+        _tracerTime = 0.08f;
+    }
+
+    private void FadeTracer(float delta)
+    {
+        _tracerTime -= delta;
+        if (_tracerTime <= 0f)
+            _tracer.Visible = false;
+    }
+
+    private Vitals? EnemyAt(Vector2 point)
+    {
+        // A little slack makes moving targets easier to click.
+        const float slack = 8f;
+        foreach (var node in GetTree().GetNodesInGroup("enemies"))
+        {
+            var vitals = node.GetNode<Vitals>("Vitals");
+            if (!vitals.IsDead && vitals.GlobalPosition.DistanceTo(point) <= vitals.Radius + slack)
+                return vitals;
+        }
+
+        return null;
     }
 
     private void Stop()
