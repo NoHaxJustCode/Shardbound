@@ -107,6 +107,8 @@ public partial class Boot : Node2D
             StartBenchmark();
         else if (GetTree().CurrentScene == this)
         {
+            // Some graphics drivers ignore vsync, and then the game would draw as fast as it can and keep a core busy.
+            Engine.MaxFps = 240;
             EnableSettings(ProjectSettings.GlobalizePath("user://settings.json"));
             EnableSaves(ProjectSettings.GlobalizePath("user://save.json"));
             BeginStory();
