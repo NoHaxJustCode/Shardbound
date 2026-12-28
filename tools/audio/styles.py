@@ -1,42 +1,74 @@
-import sys,os; sys.path.insert(0,'/home/user/Shardbound/tools/audio')
-from foley import layer as L, build, RATE
+"""Candidate sword hits and guardian slams, for the owner to choose between."""
+import sys
+from pathlib import Path
+
 import numpy as np
-# k = take number 0..2
-def P(b,k): return f"{b}_{k:03d}"
-def lance(st,k):
-    if st=='A': return build([L(P('impactMetal_light',k),-5,speed=.86),L(P('impactMining',k),0,speed=1.25,low=150,hold=.09),L(P('impactPunch_medium',k),-5,at=0,peak=False,speed=1.35,hold=.1),L('knifeSlice',-17,at=.0,peak=True,speed=1.1,hold=.2)],-14)
-    if st=='B': return build([L(P('impactMetal_medium',k),-3,speed=.8),L(P('impactMining',k),0,speed=.9,hold=.16),L(P('impactPlate_heavy',k),-5,speed=.9),L(P('impactSoft_medium',k),-4,speed=.8),L(P('impactGeneric_light',k),-9,at=.05,speed=1.2,low=500)],-12.5,1.4,.12)
-    return build([L(P('impactMetal_light',k),-3,speed=1.18),L(P('impactGlass_light',k),-9,at=.004,speed=1.25),L('drawKnife2',-12,at=.02,peak=True,speed=1.25,hold=.2),L(P('impactPunch_medium',k),-6,speed=1.6,hold=.07),L(P('impactGlass_medium',k),-14,at=.03,speed=1.7,low=900)],-14,1,.16)
-def sword(st,k):
-    if st=='A': return build([L('knifeSlice2',-9,at=.012,peak=True,speed=.82,hold=.25),L(P('impactPlate_medium',k),-3,speed=1.0,low=120),L(P('impactMining',k),-2,speed=1.05,low=120,hold=.12),L(P('impactPunch_heavy',k),-5,speed=1.2,hold=.12)],-13.5)
-    if st=='B': return build([L('knifeSlice',-10,at=.012,peak=True,speed=.62,hold=.3),L(P('impactPlate_heavy',k),-1,speed=.78),L(P('impactMining',k),0,speed=.75,hold=.22),L(P('impactPunch_heavy',k),-3,speed=.9,hold=.18),L(P('impactMetal_medium',k),-5,speed=.6)],-12,1.5,.11)
-    return build([L('knifeSlice2',-6,at=.012,peak=True,speed=1.0,hold=.25),L('drawKnife1',-11,at=.04,peak=True,speed=.85,hold=.22),L(P('impactMetal_medium',k),-4,speed=1.0),L(P('impactPlate_light',k),-7,speed=1.15,low=200),L(P('impactPunch_heavy',k),-6,speed=1.5,hold=.08)],-13.5,1.1,.16)
-def rubble(k,at,n,g,sp,rng):
-    names=['impactMining','impactGeneric_light','footstep_concrete']
-    return [L(P(names[i%3],int(rng.integers(0,5))),g-1.4*i+rng.normal(0,1.5),at=at+i*.055+rng.uniform(0,.04),speed=sp*rng.uniform(.8,1.25),low=250,hold=.12) for i in range(n)]
-def slam(st,k):
-    r=np.random.default_rng(5+k)
-    if st=='A': return build([L(P('impactMining',k),0,speed=.62),L(P('impactSoft_heavy',k),-3,speed=.8),L(P('impactMining',k+1),-4,at=.02,speed=.9,low=200),*rubble(k,.07,6,-9,1,r)],-10.5,1.3,.16)
-    if st=='B': return build([L(P('impactMining',k),0,speed=.45),L(P('impactSoft_heavy',k),0,speed=.6),L(P('impactPlate_heavy',k),-7,speed=.45),L(P('impactMining',k+1),-3,at=.025,speed=.7,low=180),*rubble(k,.09,10,-6,.8,r)],-9.5,1.9,.16)
-    return build([L(P('impactMining',k),0,speed=.7),L(P('impactPunch_heavy',k),-2,speed=.7),L(P('impactGlass_heavy',k),-8,speed=.8,low=250),*rubble(k,.05,5,-8,1.35,r),L(P('impactGlass_medium',k),-15,at=.06,speed=1.2,low=700)],-10.5,1.4,.18)
-def dodge(st,k):
-    c=['cloth4','cloth2','cloth4'][k]
-    if st=='A': return build([L(c,0,at=.05,peak=True,speed=1.25,low=250,hold=.16),L('handleSmallLeather',-9,at=.02,speed=1.2,low=200,hold=.2),L(P('footstep_concrete',k),-5,at=.17,speed=1.0)],-18,1,.08)
-    if st=='B': return build([L('cloth3',-2,at=.07,peak=True,speed=1.0,low=150,hold=.22),L('knifeSlice',-9,at=.08,peak=True,speed=.42,high=2600,hold=.35),L('beltHandle1',-13,at=.02,speed=1.1,low=300,hold=.2),L(P('footstep_concrete',k),-1,at=.2,speed=.8)],-17,1.1,.12)
-    return build([L('knifeSlice2',-2,at=.08,peak=True,speed=.7,low=500,high=6500,hold=.3),L(c,-3,at=.06,peak=True,speed=1.5,low=350,hold=.14),L(P('footstep_concrete',k),-10,at=.18,speed=1.3)],-18,1,.1)
-def hurt(st,k):
-    if st=='A': return build([L(P('impactPunch_heavy',k),0,speed=1.1),L('dropLeather',-2,at=.02,peak=True,speed=1.1,hold=.2),L(P('impactPlate_light',k),-5,speed=1.0,low=300)],-13,1.2,.08)
-    if st=='B': return build([L(P('impactPunch_heavy',k),0,speed=.82),L(P('impactSoft_heavy',k),-4,speed=.9),L(P('impactPlate_medium',k),-3,speed=.9,low=200),L('beltHandle2',-14,at=.05,speed=.9,hold=.25)],-12,1.7,.09)
-    return build([L(P('impactPunch_medium',k),0,speed=1.15),L(P('impactPunch_heavy',k),-3,speed=1.3),L(P('impactGlass_light',k),-13,at=.005,speed=.7),L('cloth2',-9,at=.05,peak=True,speed=1.4,hold=.15)],-13,1.3,.12)
-F=dict(lance_hit=lance,sword_hit=sword,slam=slam,dodge=dodge,hero_hurt=hurt)
-if __name__=='__main__':
-    sys.path.insert(0,'/home/user/Shardbound/tools/audio'); import make_audio as m
-    for st in 'ABC':
-        d=f'/tmp/styles/{st}'; os.makedirs(d,exist_ok=True); from pathlib import Path
-        for n,f in F.items():
+
+import make_audio
+from foley import build, layer as L
+from synth import RATE
+
+
+def take(base, k):
+    return f"{base}_{k % 5:03d}"
+
+
+def body(k, speed, low=0.0):
+    """The weight of a hit: a fist into a heavy bag and a padded thud, starting together."""
+    return [L(take("impactPunch_heavy", k), 0, at=0.022, peak=True, speed=speed, hold=0.13, fade=0.1),
+            L(take("impactSoft_heavy", k), -2 + low, speed=speed * 0.95, high=400, hold=0.12, fade=0.1)]
+
+
+def grit(k, gain, at=0.0, speed=0.8, low=700, hold=0.09):
+    """Crushed grains: a boot in packed snow, slowed until it reads as breaking stone."""
+    return L(take("footstep_snow", k), gain, at=at, speed=speed, low=low, hold=hold, fade=0.09)
+
+
+def edge(k, gain, speed, at=0.02, hold=0.16):
+    """The blade itself, as a cut through air and cloth, never as ringing metal."""
+    return L(["knifeSlice", "knifeSlice2"][k % 2], gain, at=at, peak=True, speed=speed, low=1500, high=9000, hold=hold)
+
+
+def snap(k, gain, speed=1.0, at=0.0, hold=0.012):
+    """The first instant of contact: only the bright front of a hard, dry knock, gone before it can ring."""
+    return L(take("impactPlank_medium", k), gain, at=at + 0.022, peak=True, speed=speed, low=1800, hold=0.02 + hold, fade=0.02)
+
+
+# Share of energy per band: below 60, 60-150, 150-350, 350-900, 900-2500, 2500-6000, above 6000 Hz.
+SOLID = (-9, -3.5, -7, -13, -11, -11, -17)
+CRUNCHY = (-9, -4.5, -8, -12, -8.5, -8.5, -14)
+CUTTING = (-14, -5, -8, -14, -9.5, -6.5, -11)
+
+
+def sword(style, k):
+    if style == 1:
+        return build([*body(k, 0.9), snap(k, -1), grit(k, -8, at=0.018), edge(k, -12, 0.85)], -11, 2.0, target=SOLID)
+    if style == 2:
+        return build([*body(k, 0.85, 1), snap(k, -3, 0.8), grit(k, -3, at=0.016, speed=0.65), grit(k + 1, -7, at=0.05, speed=0.9),
+                      edge(k, -14, 0.7)], -11, 2.0, target=CRUNCHY)
+    return build([*body(k, 1.15, -2), snap(k, -1, 1.3), grit(k, -12, at=0.018, speed=1.1, hold=0.04), edge(k, -4, 0.95, hold=0.12),
+                  edge(k + 1, -10, 0.6, at=0.04)], -11.5, 1.8, target=CUTTING)
+
+
+def slam(style, k):
+    r = np.random.default_rng(3 + k)
+    speed, stones, gap, loud, drive, target = {
+        1: (0.7, 4, 0.05, -9, 2.4, (-7, -3.5, -7, -13, -12, -13, -19)),
+        2: (0.6, 10, 0.05, -9, 2.2, (-8, -4.5, -8, -11, -8.5, -10, -16)),
+        3: (0.85, 2, 0.04, -9, 2.6, (-9, -4, -7, -12, -9, -8.5, -14))}[style]
+    layers = [*body(k, speed, 2), L(take("impactMining", k), -1, speed=speed * 0.9, high=260, hold=0.3, fade=0.25),
+              snap(k, -1, 0.7), snap(k + 1, -5, 0.5, at=0.012), grit(k, -4, at=0.016, speed=speed * 0.8, low=350, hold=0.14)]
+    # Pieces of the floor breaking loose, each later and quieter.
+    for i in range(stones):
+        layers.append(L(take(["footstep_snow", "footstep_concrete"][i % 2], int(r.integers(0, 5))), -8 - 1.3 * i,
+                        at=0.06 + i * gap + r.uniform(0, 0.03), speed=r.uniform(0.6, 1.0), low=300, hold=0.1))
+    return build(layers, loud, drive, target=target)
+
+
+if __name__ == "__main__":
+    out = Path(sys.argv[1])
+    for style in (1, 2, 3):
+        (out / str(style)).mkdir(parents=True, exist_ok=True)
+        for name, make in (("sword_hit", sword), ("slam", slam)):
             for k in range(3):
-                x=f(st,k); m.write_wav(Path(f'{d}/{n}_{k}.wav'),x)
-            P_=np.abs(np.fft.rfft(x))**2;fr=np.fft.rfftfreq(len(x),1/RATE)
-            e=np.sqrt(np.convolve(x**2,np.ones(441)/441,'same'));pk=int(e.argmax());dec=np.nonzero(e>e.max()*.1)[0][-1]-pk
-            b=[int(100*P_[(fr>=a)&(fr<c)].sum()/P_.sum()) for a,c in((0,150),(150,600),(600,2500),(2500,8000),(8000,22050))]
-            print(st,n.ljust(10),f"{len(x)/RATE:.2f}s peak@{pk/44.1:.0f}ms -20dB {dec/44.1:.0f}ms bands{b} max {np.abs(x).max():.2f}")
+                make_audio.write_wav(out / str(style) / f"{name}_{k}.wav", make(style, k))
