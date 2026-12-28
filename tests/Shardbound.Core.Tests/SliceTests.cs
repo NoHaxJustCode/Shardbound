@@ -127,6 +127,20 @@ public class SliceTests
     }
 
     [Fact]
+    public void Every_inscription_says_what_actually_sets_it_off()
+    {
+        foreach (var enchant in PrototypeContent.Registry.Enchants)
+        {
+            var text = enchant.Describe();
+            var trigger = enchant.Trigger switch { Trigger.BasicHit => "basic hit", Trigger.SkillHit => "skill hit", _ => "dodge" };
+            Assert.StartsWith(enchant.Every == 1 ? $"Each {trigger}" : $"Every {enchant.Every} {trigger}", text);
+        }
+
+        Assert.Equal("Every 4 basic hits: heal 6.",
+            PrototypeContent.Registry.Enchant(StableId.Parse("enchant.long_breath")).Describe());
+    }
+
+    [Fact]
     public void Every_inscription_fires_on_its_trigger_only_and_cannot_chain()
     {
         foreach (var enchant in PrototypeContent.Registry.Enchants)

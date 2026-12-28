@@ -224,9 +224,9 @@ text = "Right-click move or attack, S stop, Q skill, Space dodge, F1 hero, F2 pa
 
 [node name="Status" type="Label" parent="Hud"]
 offset_left = 56.0
-offset_top = 82.0
+offset_top = 108.0
 offset_right = 1100.0
-offset_bottom = 112.0
+offset_bottom = 138.0
 
 [node name="Outcome" type="Label" parent="Hud"]
 visible = false

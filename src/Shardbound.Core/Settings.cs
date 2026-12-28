@@ -15,7 +15,7 @@ public sealed class Settings
     /// <summary>Keys the game already uses for something else.</summary>
     public static readonly IReadOnlySet<string> Reserved = new HashSet<string>
     {
-        "Escape", "Enter", "Tab", "F", "I", "J", "T", "F1", "F2", "F3",
+        "Escape", "Enter", "Kp Enter", "Tab", "F", "I", "J", "T", "F1", "F2", "F3",
     };
 
     public Dictionary<string, string> Keys { get; set; } = new(Defaults);

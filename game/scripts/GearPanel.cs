@@ -263,7 +263,7 @@ public partial class GearPanel : CanvasLayer
         {
             text.AppendLine($"Rune   (R switches): {rune.Name} ({rune.Rarity}) x{Loadout.Materials.Runes(rune.Id)}" +
                 $"   room needed {rune.Cost}");
-            text.AppendLine($"  {Describe(rune)}");
+            text.AppendLine($"  {rune.Describe()}");
             text.AppendLine($"  Chance {rune.Chance:P0}.  Ward (P): {(_ward ? "ON" : "off")}, you have {Loadout.Materials.Wards}.");
             text.AppendLine(_ward
                 ? "  If it fails you lose the ward and keep the rune."
@@ -298,14 +298,4 @@ public partial class GearPanel : CanvasLayer
         // Windows line endings would draw every line double-spaced.
         _label.Text = text.ToString().Replace("\r\n", "\n");
     }
-
-    private static string Describe(EnchantDef enchant) => enchant.Effect switch
-    {
-        EffectKind.BonusDamage => $"Every {enchant.Every} basic hits, {enchant.Value:0} extra damage.",
-        EffectKind.AlternatingDamage => $"A skill after a basic hit deals {enchant.Value:0} extra damage.",
-        EffectKind.Resource => $"A skill hit returns {enchant.Value:0} mana or echo.",
-        EffectKind.Heal => $"A kill heals {enchant.Value:0}.",
-        EffectKind.CooldownRefund => $"Dodging shortens your skill cooldown by {enchant.Value:0} s.",
-        _ => "",
-    };
 }

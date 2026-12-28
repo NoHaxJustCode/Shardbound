@@ -254,6 +254,7 @@ public partial class Boot : Node2D
         {
             (true, Zone.Wilderness) => $"Defeated. {_notice}\nPress Enter to return to your checkpoint.",
             (true, _) => "Defeated. Press Enter to try again.",
+            (false, Zone.Boss) => $"Victory. {_spoils}\nPress Enter to return to town.",
             (false, Zone.Wilderness) => $"Victory. {_spoils}\nPress Enter to carry on.",
             _ => $"Victory. {_spoils}\nPress I for gear, Enter to fight again.",
         };

@@ -17,7 +17,29 @@ public sealed record ItemDef(
 /// <summary>An inscription as designed. <paramref name="Every"/> is how many triggers it takes to fire once.</summary>
 public sealed record EnchantDef(
     StableId Id, string Name, Rarity Rarity, int Cost, double Chance,
-    Trigger Trigger, EffectKind Effect, float Value, int Every = 1);
+    Trigger Trigger, EffectKind Effect, float Value, int Every = 1)
+{
+    /// <summary>What the player is told. Built from the same data the rules use, so it cannot drift.</summary>
+    public string Describe()
+    {
+        var number = Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        var (one, many) = Trigger switch
+        {
+            Trigger.BasicHit => ("basic hit", "basic hits"),
+            Trigger.SkillHit => ("skill hit", "skill hits"),
+            _ => ("dodge", "dodges"),
+        };
+        var when = Every == 1 ? $"Each {one}" : $"Every {Every} {many}";
+        return Effect switch
+        {
+            EffectKind.BonusDamage => $"{when}: {number} extra damage.",
+            EffectKind.AlternatingDamage => $"{when} that follows a basic hit: {number} extra damage.",
+            EffectKind.Resource => $"{when}: {number} mana or echo back.",
+            EffectKind.Heal => $"{when}: heal {number}.",
+            _ => $"{when}: skill cooldown {number} s shorter.",
+        };
+    }
+}
 
 public sealed record LootEntry(StableId Id, int Weight);
 
