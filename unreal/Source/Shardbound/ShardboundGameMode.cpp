@@ -47,6 +47,8 @@ void AShardboundGameMode::InitGame(const FString& MapName, const FString& Option
 	Sun->GetLightComponent()->SetMobility(EComponentMobility::Movable);
 	Sun->GetLightComponent()->SetIntensity(6.f);
 	CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent())->SetAtmosphereSunLight(true);
+	// The one that lights water and fog; without this the engine prints a warning on screen.
+	CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent())->SetForwardShadingPriority(1);
 
 	// A sky, now that the camera can look up.
 	GetWorld()->SpawnActor<ASkyAtmosphere>();

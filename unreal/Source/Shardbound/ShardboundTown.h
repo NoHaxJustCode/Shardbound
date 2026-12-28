@@ -26,6 +26,5 @@ public:
 
 private:
 	void Place(const TCHAR* Name, const FVector& At, float Yaw = 0.f);
-	void Guardian(const FVector& At, float Yaw);
 	void Lamp(const FVector& At, float Lumens);
 };

@@ -4,7 +4,7 @@ Snapshot: 2026-12-28, 18:10 UTC. This page wins over older documents where they 
 
 ## The short version
 
-The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` and **builds and runs on Unreal 5.9** as a placeholder test yard; no person has played it yet. The next goal is one great first 15 minutes.
+The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` and **builds and runs on Unreal 5.9**: third-person Lancer in a town corner with one guardian fight; the owner has tried an early build but not the fight. The next goal is one great first 15 minutes.
 
 ## Decisions (details in the [decision register](production/decisions.md))
 
@@ -53,11 +53,11 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 | 3D effects | [design/effects-3d.md](design/effects-3d.md), `art-source/vfx/` | Designed, source art made, nothing built in Unreal |
 | Sound and music | `game/assets/audio/`, `tools/audio/` | In the Godot game. Claude cannot hear; levels only measured |
 | Interface | `game/scripts/ui/`, `game/shaders/glass.gdshader` | Approved look, to be rebuilt in Unreal |
-| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (19:41 UTC). Placeholder shapes only; not yet played by the owner |
+| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (2026-12-28), including the guardian fight. Placeholder materials; the owner wants a hand-drawn look, style being chosen |
 
 ## Unfinished team work
 
-Character art: the Lancer (Mira) is fixed, rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. **Not yet imported into Unreal**, and the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Next is Cael.
+Character art: the Lancer (Mira) is fixed, rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. Imported into Unreal; the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Next is Cael.
 
 World art: draft 3D models, a town-corner render and their source are in [art3d](../art3d/README.md) and `tools/art3d/world/`. It is on `main` (PR 43). Nothing is import-tested in Unreal.
 
@@ -82,9 +82,9 @@ A macOS export preset exists (`game/export_presets.cfg`); the owner also plays o
 ## Next steps, in order
 
 1. The owner plays the test yard (`unreal/Play.cmd`) and says how movement and the camera feel.
-2. Import the town pieces and the new Lancer into Unreal and check scale and collision.
+2. Redo the art in the hand-drawn style once the owner picks it.
 3. Settle large-file storage before the first binary asset, then finish the 3D hero and one real fight.
-4. Import the effect art; build Mira's lance and the guardian's slam; show the owner a clip.
+4. Import the effect art; give Mira's lance and the guardian's slam real effects; show the owner a clip.
 5. Show one still of a character and of the town for approval before making more.
 6. Build the first 15 minutes, with a voiced cutscene, then have the owner play it.
 

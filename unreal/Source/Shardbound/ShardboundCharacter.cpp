@@ -6,10 +6,12 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "DrawDebugHelpers.h"
+#include "EngineUtils.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "ShardboundGuardian.h"
 #include "UObject/ConstructorHelpers.h"
 
 AShardboundCharacter::AShardboundCharacter()
@@ -143,7 +145,31 @@ void AShardboundCharacter::Play(UAnimSequence* Animation, bool bLoop, float Rate
 void AShardboundCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (!IsAlive())
+	{
+		// Back at the start after a moment, and the guardian back at its post.
+		if ((DownLeft -= DeltaTime) <= 0.f)
+		{
+			Health = MaxHealth;
+			GetMesh()->SetRelativeRotation(FRotator::ZeroRotator);
+			SetActorLocation(FVector(0.0, 0.0, GetActorLocation().Z));
+			if (Controller)
+			{
+				Controller->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
+			}
+			for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
+			{
+				It->Restore();
+			}
+		}
+		return;
+	}
 	Animate(DeltaTime);
+	if (StrikeIn > 0.f && (StrikeIn -= DeltaTime) <= 0.f)
+	{
+		// The basic thrust: the Godot game's range of 150 units.
+		Strike(300.f, 0.5f, 10.f);
+	}
 
 	if (DodgeLeft > 0.f)
 	{
@@ -154,6 +180,10 @@ void AShardboundCharacter::Tick(float DeltaTime)
 
 void AShardboundCharacter::Steer(FVector2D Direction)
 {
+	if (!IsAlive())
+	{
+		return;
+	}
 	const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
 	AddMovementInput(Yaw.RotateVector(FVector(Direction.X, Direction.Y, 0.0)));
 }
@@ -167,8 +197,50 @@ void AShardboundCharacter::AimAt(const FVector& Point)
 	}
 }
 
+void AShardboundCharacter::Strike(float Range, float Arc, float Damage)
+{
+	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
+	{
+		FVector Way = It->GetActorLocation() - GetActorLocation();
+		Way.Z = 0.0;
+		if (!It->IsFallen() && Way.Size() - AShardboundGuardian::BodyRadius <= Range
+			&& FVector::DotProduct(Way.GetSafeNormal(), GetActorForwardVector()) >= Arc)
+		{
+			It->Hurt(Damage);
+			// A small spark where the hit lands, until there are real effects.
+			const FVector Spot = It->GetActorLocation() - Way.GetSafeNormal() * AShardboundGuardian::BodyRadius;
+			DrawDebugSphere(GetWorld(), FVector(Spot.X, Spot.Y, GetActorLocation().Z), 20.f, 8, FColor::White, false, 0.15f, 0, 3.f);
+		}
+	}
+}
+
+void AShardboundCharacter::TakeHit(float Damage)
+{
+	if (!IsAlive())
+	{
+		return;
+	}
+	Health = FMath::Max(0.f, Health - Damage);
+	if (!IsAlive())
+	{
+		DownLeft = 4.f;
+		StrikeIn = 0.f;
+		LanceLeft = 0.f;
+		DodgeLeft = 0.f;
+		GetCharacterMovement()->StopMovementImmediately();
+		// No falling clip yet: she keels over.
+		GetMesh()->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
+		GetMesh()->SetPlayRate(0.f);
+		Current = nullptr;
+	}
+}
+
 void AShardboundCharacter::Attack()
 {
+	if (!IsAlive())
+	{
+		return;
+	}
 	if (Lance)
 	{
 		// One thrust at a time.
@@ -177,21 +249,33 @@ void AShardboundCharacter::Attack()
 			Current = nullptr;
 			Play(Lance, false, 1.f);
 			LanceLeft = Lance->GetPlayLength();
+			StrikeIn = 0.4f;
 		}
 		return;
 	}
 	// Without Mira, a line stands in for the thrust.
 	DrawDebugLine(GetWorld(), GetActorLocation(), GetActorLocation() + Aim * 180.f, FColor::White, false, 0.15f, 0, 8.f);
+	Strike(300.f, 0.5f, 10.f);
 }
 
 void AShardboundCharacter::UseAbility(int32 Slot)
 {
 	const double Now = GetWorld()->GetTimeSeconds();
-	if (Slot < 0 || Slot >= AbilityCount || Now < AbilityReadyAt[Slot])
+	if (!IsAlive() || Slot < 0 || Slot >= AbilityCount || Now < AbilityReadyAt[Slot])
 	{
 		return;
 	}
 	AbilityReadyAt[Slot] = Now + 1.0;
+
+	if (Slot == 0)
+	{
+		// Lance: a bolt along the way she faces, 20 damage, every three seconds.
+		AbilityReadyAt[Slot] = Now + 3.0;
+		const FVector Tip = GetActorLocation() + GetActorForwardVector() * 900.f;
+		DrawDebugLine(GetWorld(), GetActorLocation() + GetActorForwardVector() * 60.f, Tip, FColor::Cyan, false, 0.25f, 0, 10.f);
+		Strike(900.f, 0.95f, 20.f);
+		return;
+	}
 
 	// Stands in for the real effect: shows that the key and the aim arrive.
 	static const FColor Colours[AbilityCount] = { FColor::Cyan, FColor::Green, FColor::Orange, FColor::Magenta };
@@ -201,7 +285,7 @@ void AShardboundCharacter::UseAbility(int32 Slot)
 void AShardboundCharacter::Dodge()
 {
 	const double Now = GetWorld()->GetTimeSeconds();
-	if (Now < DodgeReadyAt)
+	if (!IsAlive() || Now < DodgeReadyAt)
 	{
 		return;
 	}

@@ -129,7 +129,7 @@ stone = textures_from(town, "Characters/Guardian", "T_Guardian")
 for name in ("T_Stone_D", "T_StoneTrim_D", "T_Iron_D", "T_Gold_D", "T_ClothRed_D", "T_Leaf_D"):
     if os.path.exists(os.path.join(town, name + ".png")):
         stone[name] = import_file(os.path.join(town, name + ".png"), f"{ROOT}/Characters/Guardian/Textures")[0]
-character(town, "Characters/Guardian", "SK_Guardian.fbx", ["A_Guardian_Idle"], stone)
+character(town, "Characters/Guardian", "SK_Guardian.fbx", ["A_Guardian_Idle", "A_Guardian_Walk", "A_Guardian_Slam"], stone)
 
 # Skeletons are made as a side effect of the mesh import, so save everything that changed.
 library.save_directory(ROOT + "/Characters", True, True)

@@ -3,6 +3,7 @@
 #include "Animation/AnimSequence.h"
 #include "Animation/SkeletalMeshActor.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "EngineUtils.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
@@ -12,6 +13,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "ShardboundCharacter.h"
+#include "ShardboundGuardian.h"
 #include "ShardboundKeyBindings.h"
 #include "ShardboundTown.h"
 #include "UnrealClient.h"
@@ -221,13 +223,106 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		{
 			Player->SetViewTarget(Hero);
 			Player->SetControlRotation(FRotator(0.f, 0.f, 0.f));
-			Hero->SetActorLocation(FVector(1000.0, 420.0, At.Z));
+			Hero->SetActorLocation(FVector(700.0, 420.0, At.Z));
 			Wait = 2.f;
 		}
 		else
 		{
 			FScreenshotRequest::RequestScreenshot(TEXT("guardian"), false, false);
 			Wait = 2.f;
+		}
+	}
+	else if (Step >= 28 && Step <= 39 && TActorIterator<AShardboundGuardian>(GetWorld()))
+	{
+		AShardboundGuardian* Stone = *TActorIterator<AShardboundGuardian>(GetWorld());
+		const auto Face = [Player, Hero, Stone]()
+		{
+			Hero->SetActorLocation(Stone->GetActorLocation() - FVector(300.0, 0.0, Stone->GetActorLocation().Z - Hero->GetActorLocation().Z));
+			Player->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
+		};
+		// Steps that wait for the guardian try again until it gets there, but not forever.
+		const bool bWaiting = (Step == 29 && !Stone->IsWindingUp()) || (Step == 31 && !Stone->IsWindingUp())
+			|| (Step == 37 && Hero->IsAlive());
+		if (bWaiting && ++Tries < 60)
+		{
+			Wait = 0.1f;
+			return;
+		}
+		if (bWaiting)
+		{
+			Check(TEXT("the guardian attacks in time"), false);
+		}
+		Tries = 0;
+		if (Step == 28)
+		{
+			Player->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
+			Start = Stone->GetActorLocation();
+			Hero->SetActorLocation(FVector(Start.X - 700.0, Start.Y, At.Z));
+			Wait = 0.6f;
+		}
+		else if (Step == 29)
+		{
+			Check(TEXT("the guardian notices and walks up"), Stone->IsEngaged() && Stone->GetActorLocation().X < Start.X - 100.0);
+			Check(TEXT("the slam marks where the hero stands"), Stone->IsMarked(At));
+			FScreenshotRequest::RequestScreenshot(TEXT("warning"), true, false);
+			Wait = 1.4f;
+		}
+		else if (Step == 30)
+		{
+			Check(TEXT("standing in the mark hurts"), Hero->GetHealth() < AShardboundCharacter::MaxHealth);
+		}
+		else if (Step == 31)
+		{
+			Hero->SetHealth(AShardboundCharacter::MaxHealth);
+			Send(Keys->KeyFor(TEXT("MoveBack")), true);
+			Wait = 0.1f;
+		}
+		else if (Step == 32)
+		{
+			Send(Keys->KeyFor(TEXT("Dodge")), true);
+			Wait = 0.5f;
+		}
+		else if (Step == 33)
+		{
+			Send(Keys->KeyFor(TEXT("Dodge")), false);
+			Send(Keys->KeyFor(TEXT("MoveBack")), false);
+			Wait = 0.8f;
+		}
+		else if (Step == 34)
+		{
+			Check(TEXT("dodging out of the mark avoids the slam"), Hero->GetHealth() >= AShardboundCharacter::MaxHealth);
+			Face();
+			Start.X = Stone->GetHealth();
+			Send(Keys->KeyFor(TEXT("Attack")), true);
+			Wait = 0.55f;
+		}
+		else if (Step == 35)
+		{
+			Send(Keys->KeyFor(TEXT("Attack")), false);
+			Check(TEXT("the thrust hurts the guardian"), Stone->GetHealth() < Start.X);
+			FScreenshotRequest::RequestScreenshot(TEXT("fight"), true, false);
+			Stone->Hurt(Stone->GetHealth());
+			Wait = 1.f;
+		}
+		else if (Step == 36)
+		{
+			Check(TEXT("the guardian can be beaten"), Stone->IsFallen());
+			FScreenshotRequest::RequestScreenshot(TEXT("won"), true, false);
+			Stone->Restore();
+			Face();
+			Hero->SetHealth(1.f);
+			Wait = 1.f;
+		}
+		else if (Step == 37)
+		{
+			Check(TEXT("the hero can lose"), !Hero->IsAlive());
+			FScreenshotRequest::RequestScreenshot(TEXT("lost"), true, false);
+			Wait = 5.f;
+		}
+		else if (Step == 38)
+		{
+			Check(TEXT("both start again after a loss"), Hero->GetHealth() >= AShardboundCharacter::MaxHealth
+				&& FVector::Dist2D(At, FVector::ZeroVector) < 50.0 && Stone->GetHealth() >= AShardboundGuardian::MaxHealth && !Stone->IsEngaged());
 		}
 	}
 	else

@@ -14,7 +14,7 @@ if not exist "%~dp0Content\Shardbound\Environment\Town\Meshes" (
 set "CHARS=%~dp0Content\Shardbound\Characters"
 set "MISSING="
 if not exist "%CHARS%\Mira\SK_Mira.uasset" set MISSING=1
-if not exist "%CHARS%\Guardian\SK_Guardian.uasset" set MISSING=1
+if not exist "%CHARS%\Guardian\Animations\A_Guardian_Slam.uasset" set MISSING=1
 if defined MISSING (
   echo Importing the characters, this takes a minute...
   "%UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "%~dp0Shardbound.uproject" -run=pythonscript "-script=%~dp0Scripts\import_characters.py" -AllowCommandletRendering -unattended -nosplash
