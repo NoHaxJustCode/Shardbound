@@ -14,6 +14,8 @@ public partial class TitlePanel : CanvasLayer
 
     private readonly Boot _boot;
     private readonly UiPage _page = new();
+    // The picture behind the glass, so that the panels can show it.
+    private readonly UiPage _scene = new();
     private readonly List<(string Label, System.Action Do)> _choices = new();
     private View _view;
 
@@ -35,6 +37,7 @@ public partial class TitlePanel : CanvasLayer
         var back = new ColorRect { Color = Ui.Deep };
         back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(back);
+        AddChild(_scene);
         AddChild(_page);
         _page.Resized += () =>
         {
@@ -98,6 +101,7 @@ public partial class TitlePanel : CanvasLayer
 
     private void Redraw()
     {
+        _scene.Begin();
         _page.Begin();
         _choices.Clear();
         DrawScene();
@@ -127,26 +131,27 @@ public partial class TitlePanel : CanvasLayer
         {
             var scale = Mathf.Max(window.X / floor.GetWidth(), window.Y / floor.GetHeight());
             var size = floor.GetSize() * scale;
-            _page.Picture(floor, new Rect2((window - size) / 2, size), new Color(0.42f, 0.5f, 0.52f));
+            _scene.Picture(floor, new Rect2((window - size) / 2, size), new Color(0.42f, 0.5f, 0.52f));
         }
 
-        _page.Fill(new Rect2(Vector2.Zero, window), new Color(Ui.Deep, 0.45f));
+        _scene.Fill(new Rect2(Vector2.Zero, window), new Color(Ui.Deep, 0.25f));
+        _scene.Place((window - new Vector2(1280, 720)) / 2);
     }
 
-    private void DrawFigure(string sheet, Rect2 area, int frame, bool flip, Color tint)
+    private static void DrawFigure(UiPage page, string sheet, Rect2 area, int frame, bool flip, Color tint)
     {
         if (Art.Load(sheet) is not { } texture)
             return;
 
         var cell = texture.GetSize() / 4;
-        _page.Picture(texture, area, tint, new Rect2(new Vector2(frame % 4, frame / 4) * cell, cell), flip);
+        page.Picture(texture, area, tint, new Rect2(new Vector2(frame % 4, frame / 4) * cell, cell), flip);
     }
 
     private void DrawMenu()
     {
-        DrawFigure("sentinel", new Rect2(420, 20, 440, 360), 0, false, new Color(0.35f, 0.42f, 0.45f));
-        DrawFigure("lancer", new Rect2(-40, 210, 606, 375), 0, false, Colors.White);
-        DrawFigure("blade", new Rect2(714, 210, 606, 375), 0, true, Colors.White);
+        DrawFigure(_scene, "sentinel", new Rect2(420, 20, 440, 360), 0, false, new Color(0.35f, 0.42f, 0.45f));
+        DrawFigure(_scene, "lancer", new Rect2(-40, 210, 606, 375), 0, false, Colors.White);
+        DrawFigure(_scene, "blade", new Rect2(714, 210, 606, 375), 0, true, Colors.White);
 
         _page.Text(Ui.Title, "Shardbound", new Vector2(0, 90), 104, Ui.Ivory, 1280, HorizontalAlignment.Center);
         _page.Rule(new Vector2(440, 226), new Vector2(626, 226), Ui.Brass, 2f);
@@ -158,6 +163,7 @@ public partial class TitlePanel : CanvasLayer
         _choices.Add(("New game", () => Open(_boot.HasSave ? View.Replace : View.Fighter)));
         _choices.Add(("Settings", _boot.OpenSettings));
         _choices.Add(("Quit", _boot.Quit));
+        _page.Glass(new Rect2(464, 384, 352, _choices.Count * 54 + 24), 38);
         DrawChoices(new Vector2(480, 400), 320);
         if (_boot.SavingOff.Length > 0)
             _page.Wrapped(Ui.Body, _boot.SavingOff, new Vector2(340, 640), 16, Ui.Amber, 600, 3);
@@ -174,7 +180,7 @@ public partial class TitlePanel : CanvasLayer
 
     private void DrawReplace()
     {
-        _page.Frame(new Rect2(360, 210, 560, 280), new Color(Ui.Slate, 0.97f), Ui.Amber, 18);
+        _page.Glass(new Rect2(360, 210, 560, 280), 34);
         _page.Text(Ui.Title, "Start over?", new Vector2(392, 230), 34, Ui.Ivory);
         _page.Wrapped(Ui.Body, $"A new game replaces your saved one ({_boot.SaveSummary}). You cannot get it back.",
             new Vector2(392, 286), 19, Ui.Ivory, 496, 3);
@@ -197,8 +203,8 @@ public partial class TitlePanel : CanvasLayer
     {
         var (name, press) = _choices[index];
         var card = new Rect2(x, 140, 510, 490);
-        _page.Frame(card, new Color(Ui.Slate, 0.92f), tint, 22);
-        DrawFigure(sheet, new Rect2(x + 12, 160, 486, 300), 0, index == 1, Colors.White);
+        _page.Glass(card, 34);
+        DrawFigure(_page, sheet, new Rect2(x + 12, 160, 486, 300), 0, index == 1, Colors.White);
         _page.Keycap((index + 1).ToString(), new Vector2(x + 28, 478), size: 18);
         _page.Text(Ui.Title, name, new Vector2(x + 70, 468), 34, Ui.Ivory, 360);
         _page.Symbol(icon, new Vector2(x + 462, 492), 38, tint);
@@ -209,9 +215,9 @@ public partial class TitlePanel : CanvasLayer
 
     private void DrawEnding()
     {
-        DrawFigure("lancer", new Rect2(-60, 250, 606, 375), 0, false, new Color(0.8f, 0.85f, 0.85f));
-        DrawFigure("blade", new Rect2(734, 250, 606, 375), 0, true, new Color(0.8f, 0.85f, 0.85f));
-        _page.Frame(new Rect2(330, 100, 620, 520), new Color(Ui.Slate, 0.96f), Ui.Brass, 22);
+        DrawFigure(_scene, "lancer", new Rect2(-60, 250, 606, 375), 0, false, new Color(0.8f, 0.85f, 0.85f));
+        DrawFigure(_scene, "blade", new Rect2(734, 250, 606, 375), 0, true, new Color(0.8f, 0.85f, 0.85f));
+        _page.Glass(new Rect2(330, 100, 620, 520), 38);
         _page.Text(Ui.Title, PrototypeStory.EndingTitle, new Vector2(350, 122), 42, Ui.Ivory, 580, HorizontalAlignment.Center);
         _page.Rule(new Vector2(440, 188), new Vector2(840, 188), new Color(Ui.Brass, 0.7f), 2f);
         _page.Wrapped(Ui.Body, PrototypeStory.EndingText, new Vector2(370, 206), 20, Ui.Ivory, 540, 8);

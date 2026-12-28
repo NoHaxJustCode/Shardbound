@@ -52,16 +52,21 @@ public partial class DialoguePanel : CanvasLayer
     {
         _back = new ColorRect
         {
-            Color = new Color(Ui.Deep, 0.55f),
+            Color = new Color(Ui.Deep, 0.25f),
             MouseFilter = Control.MouseFilterEnum.Stop,
             MouseForcePassScrollEvents = false,
         };
         AddChild(_back);
         _back.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
 
+        var glass = new GlassPane();
+        _back.AddChild(glass);
+        // Drawn over the shade rather than behind it.
+        glass.ShowBehindParent = false;
         _card = new PanelContainer();
         _back.AddChild(_card);
-        _card.AddThemeStyleboxOverride("panel", Ui.Frame(new Color(Ui.Slate, 0.97f), Ui.Brass, 18, margin: CardInset));
+        _card.ItemRectChanged += () => glass.Set(_card.GetRect(), 34f, Ui.Clear);
+        _card.AddThemeStyleboxOverride("panel", Ui.Frame(Colors.Transparent, Colors.Transparent, 18, 0, CardInset));
 
         var layout = new VBoxContainer();
         layout.AddThemeConstantOverride("separation", 12);
@@ -94,7 +99,7 @@ public partial class DialoguePanel : CanvasLayer
             CustomMinimumSize = new Vector2(PortraitWidth, 112),
             SizeFlagsVertical = Control.SizeFlags.ShrinkBegin,
         };
-        _portrait.AddThemeStyleboxOverride("panel", Ui.Frame(Ui.Deep, Ui.Jade, 26));
+        _portrait.AddThemeStyleboxOverride("panel", Ui.Frame(Ui.Well, Ui.Jade, 56, 1));
         row.AddChild(_portrait);
         _monogram = MakeLabel(Ui.Title, Ui.Ivory);
         _monogram.AddThemeFontSizeOverride("font_size", 54);
@@ -208,9 +213,9 @@ public partial class DialoguePanel : CanvasLayer
             button.AddThemeColorOverride("font_color", Ui.Ivory);
             button.AddThemeColorOverride("font_hover_color", Ui.Ivory);
             button.AddThemeColorOverride("font_pressed_color", Ui.Jade);
-            button.AddThemeStyleboxOverride("normal", Ui.Frame(Ui.Raised, new Color(Ui.Brass, 0.4f), 7, 1, 8f));
-            button.AddThemeStyleboxOverride("hover", Ui.Frame(Ui.Glow, Ui.Jade, 7, 1, 8f));
-            button.AddThemeStyleboxOverride("pressed", Ui.Frame(Ui.Deep, Ui.Jade, 7, 1, 8f));
+            button.AddThemeStyleboxOverride("normal", Ui.Frame(Ui.Raised, new Color(Ui.Brass, 0.2f), 16, 1, 8f));
+            button.AddThemeStyleboxOverride("hover", Ui.Frame(Ui.Glow, Ui.Jade, 16, 1, 8f));
+            button.AddThemeStyleboxOverride("pressed", Ui.Frame(Ui.Well, Ui.Jade, 16, 1, 8f));
             button.Pressed += () => Choose(index);
             _options.AddChild(button);
         }

@@ -23,11 +23,25 @@ public partial class Boot
         var layer = GetNode<CanvasLayer>("Hud");
         layer.AddChild(_hud);
         layer.MoveChild(_hud, 0);
-        _outcome.AddThemeStyleboxOverride("normal", Ui.Frame(new Color(Ui.Slate, 0.94f), Ui.Brass, 16, margin: 20f));
+        _outcome.AddThemeStyleboxOverride("normal", new StyleBoxEmpty());
+        var glass = new GlassPane();
+        _outcome.AddChild(glass);
+        void Fit() => glass.Set(new Rect2(Vector2.Zero, _outcome.Size), 34f, Ui.Clear);
+        _outcome.Resized += Fit;
+        Fit();
         _outcome.AddThemeFontOverride("font", Ui.Title);
         _outcome.AddThemeColorOverride("font_color", Ui.Ivory);
         _outcome.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _outcome.VerticalAlignment = VerticalAlignment.Center;
+    }
+
+    /// <summary>The screens are see-through, so the interface steps aside rather than showing through them.</summary>
+    private void HideHudBehindScreens()
+    {
+        var layer = GetNode<CanvasLayer>("Hud");
+        var screens = GetChildren().OfType<CanvasLayer>().Where(l => l is GearPanel or SettingsPanel or DialoguePanel or TitlePanel).ToList();
+        foreach (var screen in screens)
+            screen.VisibilityChanged += () => layer.Visible = !screens.Any(s => s.Visible);
     }
 
     private void UpdateHud()

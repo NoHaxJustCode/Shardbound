@@ -98,6 +98,7 @@ public partial class Boot : Node2D
         AddChild(_gear);
         SetUpHud();
         SetUpWorld();
+        HideHudBehindScreens();
         NewRun(Kit.Lancer, withPartner: false);
         AddChild(new AudioDirector(this));
         // Only the real game saves; test scripts add this scene by hand and turn saving on if they mean to.

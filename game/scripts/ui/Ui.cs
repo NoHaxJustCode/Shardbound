@@ -7,19 +7,23 @@ namespace Shardbound.Game;
 /// <summary>The interface's colours, fonts and frames, shared by the HUD and every screen.</summary>
 public static class Ui
 {
-    // Midnight blue, gold and bright cyan. Every screen takes its colours from here.
-    public static readonly Color Slate = new("151a3c");
-    public static readonly Color Deep = new("0a0d24");
-    public static readonly Color Raised = new("232a58");
-    public static readonly Color Ivory = new("fbf5e4");
-    public static readonly Color Muted = new("a9add0");
-    public static readonly Color Jade = new("5cd6ff");
-    public static readonly Color Brass = new("f2c14e");
-    public static readonly Color Leaf = new("6fe08a");
-    public static readonly Color Sky = new("6ea8ff");
-    public static readonly Color Crimson = new("ff4560");
-    public static readonly Color Amber = new("ffa53a");
-    public static readonly Color Glow = new("1d4a78");
+    // Clear glass, white text and light blue for what is active. Every screen takes its colours from here.
+    public static readonly Color Slate = new("1b2440");
+    public static readonly Color Deep = new("0c1120");
+    public static readonly Color Raised = new("ffffff1f");
+    // How much of its own colour a pane has, over what shows through it.
+    public static readonly Color Clear = new(Slate, 0.24f);
+    // Pressed into the glass: key caps, icons and empty boxes.
+    public static readonly Color Well = new("060a1866");
+    public static readonly Color Ivory = new("ffffff");
+    public static readonly Color Muted = new("e0e5f4");
+    public static readonly Color Jade = new("7fe3ff");
+    public static readonly Color Brass = new("ffffff");
+    public static readonly Color Leaf = new("6cf09a");
+    public static readonly Color Sky = new("6db8ff");
+    public static readonly Color Crimson = new("ff4d67");
+    public static readonly Color Amber = new("ffc873");
+    public static readonly Color Glow = new("4fc3ff66");
 
     private static Font? _title;
     private static Font? _body;
@@ -48,10 +52,10 @@ public static class Ui
         return shaped;
     }
 
-    /// <summary>A frame with cut corners.</summary>
+    /// <summary>A flat rounded frame, for what lies on the glass.</summary>
     public static StyleBoxFlat Frame(Color fill, Color border, int cut = 10, int width = 2, float margin = 0f)
     {
-        var box = new StyleBoxFlat { BgColor = fill, BorderColor = border, CornerDetail = 1, AntiAliasing = true };
+        var box = new StyleBoxFlat { BgColor = fill, BorderColor = border, CornerDetail = 8, AntiAliasing = true };
         box.SetCornerRadiusAll(cut);
         box.SetBorderWidthAll(width);
         box.SetContentMarginAll(margin);
@@ -82,6 +86,8 @@ public partial class UiPage : Control
     private readonly List<string> _clipped = new();
     private readonly List<(Rect2 Area, System.Action Press)> _buttons = new();
     private readonly Dictionary<(Color, Color, int, int), StyleBoxFlat> _frames = new();
+    private readonly List<GlassPane> _panes = new();
+    private int _used;
     private Transform2D _place = Transform2D.Identity;
 
     public string Words => string.Join(' ', _words);
@@ -102,6 +108,7 @@ public partial class UiPage : Control
         _words.Clear();
         _clipped.Clear();
         _buttons.Clear();
+        _used = 0;
         _place = Transform2D.Identity;
         QueueRedraw();
     }
@@ -128,6 +135,24 @@ public partial class UiPage : Control
         return false;
     }
 
+    /// <summary>
+    /// A pane of glass. Panes lie under everything else on the page and see only the game, so one is never put on
+    /// another. Without the shader it is a plain dark panel.
+    /// </summary>
+    public void Glass(Rect2 area, float radius = 20f, Color? tint = null)
+    {
+        var placed = _place * area;
+        radius *= _place.X.X;
+        if (_used == _panes.Count)
+        {
+            var added = new GlassPane();
+            _panes.Add(added);
+            AddChild(added);
+        }
+
+        _panes[_used++].Set(placed, radius, tint ?? Ui.Clear);
+    }
+
     public void Frame(Rect2 area, Color fill, Color border, int cut = 10, int width = 2)
     {
         if (!_frames.TryGetValue((fill, border, cut, width), out var box))
@@ -149,29 +174,19 @@ public partial class UiPage : Control
 
     public void Shape(Vector2[] points, Color color) => _drawing.Add(() => DrawColoredPolygon(points, color));
 
-    /// <summary>A gauge with cut ends.</summary>
+    /// <summary>A gauge with round ends.</summary>
     public void Bar(Rect2 area, float share, Color color)
     {
         share = Mathf.Clamp(share, 0f, 1f);
-        Shape(Slanted(area), new Color(0f, 0f, 0f, 0.65f));
+        var round = (int)(area.Size.Y / 2);
+        Frame(area, new Color(0f, 0.01f, 0.05f, 0.55f), Colors.Transparent, round, 0);
         if (share <= 0f)
             return;
 
         var full = new Rect2(area.Position, new Vector2(Mathf.Max(area.Size.X * share, area.Size.Y), area.Size.Y));
-        Shape(Slanted(full), color);
-        Fill(new Rect2(full.Position + new Vector2(area.Size.Y / 2, 1), new Vector2(full.Size.X - area.Size.Y, Mathf.Max(1f, area.Size.Y * 0.22f))),
-            new Color(1f, 1f, 1f, 0.28f));
-    }
-
-    private static Vector2[] Slanted(Rect2 r)
-    {
-        var cut = r.Size.Y / 3;
-        return new[]
-        {
-            r.Position + new Vector2(cut, 0), new Vector2(r.End.X - cut, r.Position.Y), new Vector2(r.End.X, r.Position.Y + cut),
-            new Vector2(r.End.X, r.End.Y - cut), r.End - new Vector2(cut, 0), new Vector2(r.Position.X + cut, r.End.Y),
-            new Vector2(r.Position.X, r.End.Y - cut), new Vector2(r.Position.X, r.Position.Y + cut),
-        };
+        Frame(full, color, Colors.Transparent, round, 0);
+        Frame(new Rect2(full.Position + new Vector2(round * 0.6f, 1), new Vector2(full.Size.X - round * 1.2f, area.Size.Y * 0.35f)),
+            new Color(1f, 1f, 1f, 0.35f), Colors.Transparent, round / 2, 0);
     }
 
     public void Diamond(Vector2 at, float size, Color color, bool filled = true)
@@ -225,7 +240,7 @@ public partial class UiPage : Control
     public float Keycap(string key, Vector2 at, bool lit = true, int size = 15)
     {
         var width = Mathf.Max(size + 11f, Ui.Bold.GetStringSize(key, HorizontalAlignment.Left, -1, size).X + 14f);
-        Frame(new Rect2(at, new Vector2(width, size + 10f)), Ui.Deep, lit ? Ui.Brass : new Color(Ui.Brass, 0.35f), 4, 1);
+        Frame(new Rect2(at, new Vector2(width, size + 10f)), Ui.Well, new Color(Ui.Brass, lit ? 0.55f : 0.2f), 7, 1);
         Text(Ui.Bold, key, at + new Vector2(0, 3), size, lit ? Ui.Ivory : new Color(Ui.Muted, 0.6f), width, HorizontalAlignment.Center);
         return width;
     }
@@ -233,7 +248,7 @@ public partial class UiPage : Control
     /// <summary>A labelled key that can also be clicked.</summary>
     public void Button(Rect2 area, string cap, System.Action press, string label, int size, bool on = true, bool lit = false)
     {
-        Frame(area, lit ? Ui.Glow : Ui.Raised, lit ? Ui.Jade : new Color(Ui.Brass, on ? 0.7f : 0.25f), 6, 1);
+        Frame(area, lit ? Ui.Glow : Ui.Raised, lit ? Ui.Jade : new Color(Ui.Brass, on ? 0.3f : 0.12f), (int)(area.Size.Y / 2), 1);
         var capWidth = Keycap(cap, area.Position + new Vector2(6, (area.Size.Y - 23) / 2), on, 13);
         var height = Ui.Body.GetHeight(size);
         Text(Ui.Bold, label, area.Position + new Vector2(capWidth + 14, (area.Size.Y - height) / 2), size,
@@ -284,6 +299,8 @@ public partial class UiPage : Control
 
     public override void _Draw()
     {
+        for (var i = 0; i < _panes.Count; i++)
+            _panes[i].Visible = i < _used;
         foreach (var draw in _drawing)
             draw();
     }

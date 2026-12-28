@@ -27,7 +27,7 @@ public partial class SettingsPanel : CanvasLayer
 
     public override void _Ready()
     {
-        var back = new ColorRect { Color = new Color(Ui.Deep, 0.8f) };
+        var back = new ColorRect { Color = new Color(Ui.Deep, 0.3f) };
         back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(back);
         AddChild(_page);
@@ -118,8 +118,8 @@ public partial class SettingsPanel : CanvasLayer
         var extra = settings.LargeText ? 2 : 0;
         _page.Begin();
         _page.Place((_page.GetViewportRect().Size - new Vector2(1280, 720)) / 2);
-        _page.Frame(new Rect2(330, 60, 620, 600), new Color(Ui.Slate, 0.98f), Ui.Brass, 18);
-        _page.Diamond(new Vector2(368, 100), 8, Ui.Jade);
+        _page.Glass(new Rect2(330, 60, 620, 600), 34);
+        _page.Diamond(new Vector2(370, 100), 8, Ui.Jade);
         _page.Text(Ui.Title, "Paused", new Vector2(386, 78), 32, Ui.Ivory);
         _page.Button(new Rect2(786, 84, 134, 34), "Esc", () => Press(Key.Escape), "Resume", 16 + extra);
         _page.Rule(new Vector2(360, 130), new Vector2(920, 130), new Color(Ui.Brass, 0.5f));
@@ -148,7 +148,7 @@ public partial class SettingsPanel : CanvasLayer
     {
         var row = new Rect2(360, y, 560, 42);
         _page.Button(row, ((int)(key - Key.Key0)).ToString(), () => Press(key), label, 17 + extra, lit: lit);
-        _page.Text(Ui.Bold, value, row.Position + new Vector2(300, 9), 17 + extra, lit ? Ui.Jade : Ui.Ivory, 244, HorizontalAlignment.Right);
+        _page.Text(Ui.Bold, value, row.Position + new Vector2(300, 11), 17 + extra, lit ? Ui.Jade : Ui.Ivory, 244, HorizontalAlignment.Right);
         y += 50;
     }
 }
