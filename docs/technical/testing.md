@@ -1,6 +1,6 @@
 # Validation and testing strategy
 
-No executable game exists yet. Tests below are planned. Pin exact local build/test commands in README during B001 after running them.
+Only a project skeleton exists, so most tests below are planned. Build and test commands are in the README.
 
 ## Pyramid
 - Pure C# domain tests (xUnit proposed) for combat costs/cooldowns/effects, inventory transitions, deterministic loot, partner constraints, narrative condition evaluation and save migrations.

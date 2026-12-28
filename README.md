@@ -4,7 +4,7 @@ Working title for an original, single-player, 2D top-down action RPG for Windows
 
 Five factions remember five incompatible versions of a catastrophic event. Choose one of eight established protagonists, investigate the Sundering, and journey alone or with one other character. Your partner can become a friend, lover, rival, or enemy. Combat combines skillshots, character-specific resources, build-defining enchantments, and cross-character Resonance. Contested Warfronts connect exploration, dynamic faction events, and high-risk loot.
 
-**Status:** Design foundation; no playable game or engine project exists yet. The first implementation target is a small continuously playable combat sandbox. The full narrative and systems are long-term goals, not the scope of the first release.
+**Status:** Project skeleton. The game opens to a placeholder avatar; nothing is controllable yet. The first implementation target is a small continuously playable combat sandbox. The full narrative and systems are long-term goals, not the scope of the first release.
 
 ## Start here
 
@@ -34,4 +34,13 @@ Five factions remember five incompatible versions of a catastrophic event. Choos
 4. Validate acceptance criteria and maintain a playable main branch.
 5. Update docs for changed contracts; describe tests, limitations and follow-ups in the PR.
 
-Engine recommendation: Godot 4 .NET and C#, pending initial setup verification. No engine version has been pinned or installed in this repo yet.
+## Run it
+
+Install the **.NET** build of [Godot 4.8](https://godotengine.org/download/) and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Then import `game/project.godot` in Godot and press **F5**.
+
+From the repository root:
+
+```
+dotnet build Shardbound.sln
+dotnet test Shardbound.sln
+```
