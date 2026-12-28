@@ -4,7 +4,7 @@ Snapshot: 2026-12-28, 18:10 UTC. This page wins over older documents where they 
 
 ## The short version
 
-The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` but **has never been compiled or run**. The next goal is one great first 15 minutes.
+The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` and **builds and runs on Unreal 5.9** as a placeholder test yard; no person has played it yet. The next goal is one great first 15 minutes.
 
 ## Decisions (details in the [decision register](production/decisions.md))
 
@@ -52,7 +52,7 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 | 3D effects | [design/effects-3d.md](design/effects-3d.md), `art-source/vfx/` | Designed, source art made, nothing built in Unreal |
 | Sound and music | `game/assets/audio/`, `tools/audio/` | In the Godot game. Claude cannot hear; levels only measured |
 | Interface | `game/scripts/ui/`, `game/shaders/glass.gdshader` | Approved look, to be rebuilt in Unreal |
-| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | **Uncompiled and untested.** Waiting on the Unreal install and a Visual Studio update on the owner's PC |
+| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (19:41 UTC). Placeholder shapes only; not yet played by the owner |
 
 ## Unfinished team work
 
@@ -62,7 +62,7 @@ World art: draft 3D models, a town-corner render and their source are in [art3d]
 
 **Owner's reaction, 2026-12-28 19:14 UTC:** "Much better", sent right after seeing the new Lancer and the town-corner render. We read this as approval of the **direction** of both, **not** of finished art.
 
-The cutscene work stopped on a usage limit before reporting. Voice options and the cutscene plan are in [design/cutscenes-and-voices.md](design/cutscenes-and-voices.md): **no cutscene code exists yet**, the owner picked Cael's voice (cael-1), and Mira's is still open (the first takes sounded too childish; three adult takes are waiting for a pick). The script to build from is [story/first-day.md](story/first-day.md).
+The cutscene work stopped on a usage limit before reporting. Voice options and the cutscene plan are in [design/cutscenes-and-voices.md](design/cutscenes-and-voices.md): **no cutscene code exists yet**, the owner picked both voices (Mira: mira-5, Cael: cael-1); `tools/voices/voices.py` makes new lines from their reference clips. The script to build from is [story/first-day.md](story/first-day.md).
 
 ## Unmerged branches
 
@@ -80,8 +80,8 @@ A macOS export preset exists (`game/export_presets.cfg`); the owner also plays o
 
 ## Next steps, in order
 
-1. Owner installs Unreal 5.8 and approves the Visual Studio update.
-2. Compile `unreal/`, fix what fails, and record what was really verified.
+1. The owner plays the test yard (`unreal/Play.cmd`) and says how movement and the camera feel.
+2. Import the town pieces and the new Lancer into Unreal and check scale and collision.
 3. Settle large-file storage before the first binary asset, then finish the 3D hero and one real fight.
 4. Import the effect art; build Mira's lance and the guardian's slam; show the owner a clip.
 5. Show one still of a character and of the town for approval before making more.
