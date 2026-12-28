@@ -56,7 +56,7 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 
 ## Unfinished team work
 
-The character art, world art and cutscene work stopped on a usage limit before reporting. Only what is listed here reached the repository: the two art branches below, and **nothing for the voiced cutscenes**. The script to build them from is [story/first-day.md](story/first-day.md).
+The character art, world art and cutscene work stopped on a usage limit before reporting. Of the art, only the two branches below reached the repository. Voice options and the cutscene plan are in [design/cutscenes-and-voices.md](design/cutscenes-and-voices.md): **no cutscene code exists yet**, and the owner has not picked a voice. The script to build from is [story/first-day.md](story/first-day.md).
 
 ## Unmerged branches
 
