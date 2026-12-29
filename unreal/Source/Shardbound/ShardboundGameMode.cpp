@@ -46,7 +46,7 @@ void AShardboundGameMode::InitGame(const FString& MapName, const FString& Option
 	}
 
 	// Warm sun with a sharp edge to its shadows, cool light from the sky: the drawn look's two tones.
-	ADirectionalLight* Sun = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, FRotator(-42.f, 30.f, 0.f));
+	ADirectionalLight* Sun = GetWorld()->SpawnActor<ADirectionalLight>(FVector::ZeroVector, SunAngle);
 	UDirectionalLightComponent* SunLight = CastChecked<UDirectionalLightComponent>(Sun->GetLightComponent());
 	SunLight->SetMobility(EComponentMobility::Movable);
 	SunLight->SetIntensity(4.5f);

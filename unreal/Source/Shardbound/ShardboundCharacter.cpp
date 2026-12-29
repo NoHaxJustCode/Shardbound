@@ -11,6 +11,8 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "ShardboundGameMode.h"
 #include "ShardboundGuardian.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -91,8 +93,40 @@ void AShardboundCharacter::BeginPlay()
 		Held->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Held->SetupAttachment(GetMesh(), TEXT("weapon_r"));
 		Held->RegisterComponent();
+		Draw(Held);
 	}
+	Draw(GetMesh());
 	Play(Idle, true, 1.f);
+}
+
+void AShardboundCharacter::Draw(UMeshComponent* Part)
+{
+	// Her outline is a second skin, and the stencil tells the town's ink pass to leave her alone.
+	Part->SetOverlayMaterial(LoadObject<UMaterialInterface>(
+		nullptr, TEXT("/Game/Shardbound/Characters/Mira/Materials/M_Mira_Line.M_Mira_Line"), nullptr, LOAD_NoWarn | LOAD_Quiet));
+	Part->SetRenderCustomDepth(true);
+	Part->SetCustomDepthStencilValue(1);
+	for (int32 Index = 0; Index < Part->GetNumMaterials(); ++Index)
+	{
+		Skins.Add(Part->CreateDynamicMaterialInstance(Index));
+	}
+}
+
+void AShardboundCharacter::FallIntoShade(float DeltaTime)
+{
+	const FVector Sun = -AShardboundGameMode::SunAngle.Vector();
+	const FVector Chest = GetActorLocation() + FVector(0.0, 0.0, 30.0);
+	FHitResult Hit;
+	bInShade = GetWorld()->LineTraceSingleByChannel(Hit, Chest, Chest + Sun * 5000.0, ECC_Visibility, FCollisionQueryParams(NAME_None, false, this));
+	Shade = FMath::FInterpTo(Shade, bInShade ? 1.f : 0.f, DeltaTime, 8.f);
+	for (UMaterialInstanceDynamic* Skin : Skins)
+	{
+		if (Skin)
+		{
+			Skin->SetScalarParameterValue(TEXT("InShadow"), Shade);
+			Skin->SetVectorParameterValue(TEXT("SunDirection"), FLinearColor(Sun.X, Sun.Y, Sun.Z, 0.f));
+		}
+	}
 }
 
 void AShardboundCharacter::Animate(float DeltaTime)
@@ -145,6 +179,7 @@ void AShardboundCharacter::Play(UAnimSequence* Animation, bool bLoop, float Rate
 void AShardboundCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	FallIntoShade(DeltaTime);
 	if (!IsAlive())
 	{
 		// Back at the start after a moment, and the guardian back at its post.

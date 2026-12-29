@@ -13,7 +13,7 @@ if not exist "%~dp0Content\Shardbound\Environment\Town\M_InkOutline.uasset" (
 )
 set "CHARS=%~dp0Content\Shardbound\Characters"
 set "MISSING="
-if not exist "%CHARS%\Mira\SK_Mira.uasset" set MISSING=1
+if not exist "%CHARS%\Mira\Materials\M_Mira_Line.uasset" set MISSING=1
 if not exist "%CHARS%\Guardian\Animations\A_Guardian_Slam.uasset" set MISSING=1
 if defined MISSING (
   echo Importing the characters, this takes a minute...

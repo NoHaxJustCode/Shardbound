@@ -6,6 +6,7 @@
 
 class UAnimSequence;
 class UCameraComponent;
+class UMaterialInstanceDynamic;
 class USpringArmComponent;
 class UStaticMeshComponent;
 
@@ -42,6 +43,9 @@ public:
 	/** The animation playing now, or nothing without Mira. */
 	const UAnimSequence* Playing() const { return Current; }
 
+	/** True while a building stands between Mira and the sun. */
+	bool IsInShade() const { return bInShade; }
+
 private:
 	static constexpr int32 AbilityCount = 4;
 	static constexpr float DodgeSpeed = 2600.f;
@@ -74,6 +78,15 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UAnimSequence> Current;
+
+	/** Mira's materials, which are unlit and so are told when she is in shadow. */
+	UPROPERTY()
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> Skins;
+
+	bool bInShade = false;
+	float Shade = 0.f;
+	void Draw(UMeshComponent* Part);
+	void FallIntoShade(float DeltaTime);
 
 	float LanceLeft = 0.f;
 	float Health = MaxHealth;
