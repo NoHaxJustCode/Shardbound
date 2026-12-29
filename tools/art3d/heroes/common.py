@@ -25,13 +25,13 @@ for k, m in B.m.items():
     elif "face_00" in low:   # flat skin; only the nose, mouth and lids stay drawn, with the fringe's shadow over the brow
         g = a[..., :3].mean(-1); d = clip((g / cv2.GaussianBlur(g, (0, 0), 14) - .90) / .08, 0, 1); yy, xx = np.mgrid[0:sh[0], 0:sh[1]] / sh[0]; d = np.where((np.abs(xx - .5) < .09) & (yy > .60) & (yy < .80), d, 1.)[..., None]
         H_ = lambda p: (p - J["head"]) / HEAD + J["head"]; fr = lambda p: (lambda q: np.where(X(q, 0) > .02, X(q, 2) - (1.5145 + FZ - .010 * np.abs(((X(q, 1) * 38 + .3) % 1) * 2 - 1) - .30 * clip(np.abs(X(q, 1)) - .040, 0, .1)), X(q, 2) - 1.38 - FZ))(H_(p))
-        q = shade_map(m, sh, fr); c_ = hexc(C_SK) * (1 - q) + hexc(C_SS) * q; a[..., :3] = c_ * d + hexc("#8d4a48") * (1 - d); tex = image(k, clip(a, 0, 1))
+        FM, FD, FA = m, d, a; paint = lambda q: np.dstack([(hexc(C_SK) * (1 - q) + hexc(C_SS) * q) * FD + hexc("#8d4a48") * (1 - FD), FA[..., 3:]]).clip(0, 1); tex = image(k, paint(shade_map(m, sh, fr)))
     elif "skin" in low: q = shade_map(m, sh, lambda p: np.where(np.abs(X(p, 1)) < .10, np.minimum(X(p, 2) - NECK - .10 * X(p, 1), .05), -1.)); a[..., :3] = hexc(C_SK) * (1 - q) + hexc(C_SS) * q; tex = image(k, a)
     skin = "skin" in low or "mouth" in low
     mt = material(k, "#ffffff", .6 if skin else .35, img=tex, alpha=not skin, vary=0, dirt=.35 if skin else 0, spec=.18 if skin else .5)
     W = np.array([[w.get(b, 0) for b in BN] for w in m["w"]]); W /= W.sum(1, keepdims=True)
     if "Face_00" in k or "Body" in k: v = v
-    put("skin_" + k[11:20], v, m["f"], mt, W=W, uv=m["uv"]); o = PIECES[-1]; o["face"] = bool(m["shapes"])
+    put("skin_" + k[11:20], v, m["f"], mt, W=W, uv=m["uv"]); o = PIECES[-1]; FACE_O = o if "face_00" in low else globals().get("FACE_O"); o["face"] = bool(m["shapes"])
     if m["shapes"]:
         D = {nm.split("Fcl_")[-1]: q - m["v"] for nm, q in zip(B.keys, m["shapes"])}
         if WHO == "cael":   # his everyday face is calm with a slight smile (the owner's choice); the stern one is a shape for fights

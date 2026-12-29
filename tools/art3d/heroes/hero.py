@@ -77,5 +77,5 @@ def cloth(name, G, img, nu, nv, W=None, bone=None):
     v, f = sheet(G, nu, nv); uv = np.c_[np.tile(np.linspace(0, 1, nv), nu), np.repeat(np.linspace(1, 0, nu), nv)]
     m = material(name, "#ffffff", .85, img=img)
     return put(name, v, f, m, W=None if W is None else W(v), bone=bone, uv=uv)
-for f in ("common.py", *(("wear.py", "hair.py") if WHO == "mira" else ("cael_wear.py", "cael_hair.py"))): exec(compile(open(HERE + f).read(), f, "exec"))
+for f in ("common.py", *(("wear.py", "hair.py") if WHO == "mira" else ("cael_wear.py", "cael_hair.py")[bool(os.environ.get("HAIR_ONLY")):])): exec(compile(open(HERE + f).read(), f, "exec"))
 bpy.ops.wm.save_as_mainfile(filepath=OUT + WHO + ".blend", compress=True); pickle.dump(dict(j=J, chains=CH, bones=BN, keys=B.keys), open(OUT + WHO + ".pkl", "wb"))

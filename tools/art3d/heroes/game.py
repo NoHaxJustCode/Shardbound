@@ -49,7 +49,7 @@ HANG = ("cape", "front", "back", "side", "scarf")
 CLOTHY = ("ivory", "teal", "ink", "charcoal", "tails", "front", "back", "side", "cape", "capeL", "capeR", "scarf")
 def model():   # ONLY=Cloth bakes just that one and keeps the others already in DST
     bpy.ops.wm.open_mainfile(filepath=OUT + WHO + ".blend"); sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); O = [o for o in bpy.data.objects if o.type == "MESH"]
-    skin = [o for o in O if o.name.startswith("skin_")]; hair = [o for o in O if o.name.split(".")[0] in ("hair", "scalp")]; spear = [o for o in O if o.name.startswith("spear_")]; wear = [o for o in O if o not in skin + hair + spear]
+    skin = [o for o in O if o.name.startswith("skin_")]; hair = [o for o in O if o.name.split(".")[0] in ("hair", "scalp", "hairtie")]; spear = [o for o in O if o.name.startswith("spear_")]; wear = [o for o in O if o not in skin + hair + spear]
     # lighter meshes: merge away what the 3-4 mm working grid does not need
     for o in wear + spear:
         k = o.name.split(".")[0]; [o.modifiers.remove(m) for m in list(o.modifiers) if m.type == "SUBSURF"]; n = len(o.data.vertices)
