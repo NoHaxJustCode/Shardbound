@@ -259,6 +259,17 @@ for name in ("T_Stone_D", "T_StoneTrim_D", "T_Iron_D", "T_Gold_D", "T_ClothRed_D
         stone[name] = import_file(os.path.join(town, name + ".png"), f"{ROOT}/Characters/Guardian/Textures")[0]
 character(town, "Characters/Guardian", "SK_Guardian.fbx", ["A_Guardian_Idle", "A_Guardian_Walk", "A_Guardian_Slam"], stone)
 
+# The drawn effects: each shape's own colour, unlit, as ShardboundEffects.cpp paints it.
+effect = fresh("M_FX", "Effects")
+paint = node(effect, unreal.MaterialExpressionVertexColor, 0)
+glow = custom_node(effect, """float3 y = min(pow(abs(C), 2.2), 0.93);
+float3 a = 2.43 * y - 2.51;
+float3 b = 0.59 * y - 0.03;
+return (-b - sqrt(max(b * b - 0.56 * a * y, 0.0))) / (2.0 * a) * 0.86;""", [("C", paint, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+editing.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+editing.recompile_material(effect)
+library.save_loaded_asset(effect)
+
 # Skeletons are made as a side effect of the mesh import, so save everything that changed.
 library.save_directory(ROOT + "/Characters", True, True)
 unreal.log("CHARACTER DONE")

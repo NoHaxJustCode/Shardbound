@@ -62,6 +62,7 @@ public:
 	bool IsAlive() const { return Health > 0.f; }
 	float GetHealth() const { return Health; }
 	void SetHealth(float Value) { Health = Value; }
+	float GetShield() const { return Shield; }
 
 	/** The animation playing now, or nothing without Mira. */
 	const UAnimSequence* Playing() const { return Current; }
@@ -73,6 +74,7 @@ private:
 	static constexpr int32 AbilityCount = 4;
 	static constexpr float DodgeSpeed = 2600.f;
 	static constexpr float DodgeSeconds = 0.15f;
+	static constexpr float DashSeconds = 0.18f;
 	static constexpr float DodgeCooldown = 2.f;
 
 	UPROPERTY(VisibleAnywhere)
@@ -134,6 +136,27 @@ private:
 	FVector Aim = FVector::ForwardVector;
 	FVector Heading = FVector::ForwardVector;
 	float DodgeLeft = 0.f;
+	float DashSpeed = DodgeSpeed;
+	float Shield = 0.f;
+	float ShieldLeft = 0.f;
+	float PauseLeft = 0.f;
+
+	/** Blows that are on their way: seconds until each lands. */
+	TArray<TPair<float, TFunction<void()>>> Pending;
+	void After(float Seconds, TFunction<void()> Land) { Pending.Emplace(Seconds, MoveTemp(Land)); }
+
+	/** Plays the attack clip from the start, with a streak behind the weapon. */
+	void Swing();
+	void Trail(float From, float To, const FColor& Colour);
+	/** The far end of the weapon, where it is now. */
+	FVector WeaponTip() const;
+	/** Where an ability that lands on the ground will land. */
+	FVector GroundAim(float Range) const;
+	/** Hurts the guardian if it is within Radius of the point, or of the line to it. */
+	void Blast(const FVector& From, const FVector& To, float Radius, float Damage, const FColor& Colour);
+	void MiraAbility(int32 Slot);
+	void CaelAbility(int32 Slot);
+	void Dash(float Distance);
 	double DodgeReadyAt = 0.0;
 	double AbilityReadyAt[AbilityCount] = {};
 };

@@ -5,7 +5,6 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "DrawDebugHelpers.h"
 #include "EngineUtils.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
@@ -14,6 +13,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "ShardboundEffects.h"
 #include "ShardboundGameMode.h"
 #include "ShardboundGuardian.h"
 #include "UObject/ConstructorHelpers.h"
@@ -72,6 +72,14 @@ void AShardboundCharacter::BeginPlay()
 		Start = Wanted == TEXT("Cael") ? 1 : 0;
 	}
 	Become(Start);
+
+	// The engine shows its grey stand-in while a material is first made ready, so get that over with unseen.
+	AShardboundEffect::Play(GetWorld(), 0.5f, [this](float, const FVector&, FSketch& Sketch)
+	{
+		const FVector Under = GetActorLocation() - FVector(0.0, 0.0, 400.0);
+		Sketch.Face(Under, Under + FVector(1.0, 0.0, 0.0), Under + FVector(0.0, 1.0, 0.0), ShardboundFx::Ink);
+		return true;
+	});
 }
 
 const FHeroKit& AShardboundCharacter::Kit(int32 Index)
@@ -88,7 +96,8 @@ void AShardboundCharacter::Become(int32 Index)
 	HeroIndex = FMath::Clamp(Index, 0, HeroCount - 1);
 	const FHeroKit& Hero = GetKit();
 	Health = Hero.Health;
-	StrikeIn = LanceLeft = DodgeLeft = 0.f;
+	StrikeIn = LanceLeft = DodgeLeft = Shield = ShieldLeft = PauseLeft = 0.f;
+	Pending.Reset();
 	for (double& ReadyAt : AbilityReadyAt)
 	{
 		ReadyAt = 0.0;
@@ -263,6 +272,27 @@ void AShardboundCharacter::Tick(float DeltaTime)
 		}
 		return;
 	}
+	// The pause on a hit holds the pose and the clocks that go with it.
+	PauseLeft -= DeltaTime;
+	GetMesh()->GlobalAnimRateScale = PauseLeft > 0.f ? 0.f : 1.f;
+	if (ShieldLeft > 0.f && (ShieldLeft -= DeltaTime) <= 0.f)
+	{
+		Shield = 0.f;
+	}
+	// Taken out first, because a blow that lands may set up the next one.
+	TArray<TFunction<void()>> Due;
+	for (int32 I = Pending.Num() - 1; I >= 0; --I)
+	{
+		if ((Pending[I].Key -= DeltaTime) <= 0.f)
+		{
+			Due.Add(MoveTemp(Pending[I].Value));
+			Pending.RemoveAt(I);
+		}
+	}
+	for (const TFunction<void()>& Land : Due)
+	{
+		Land();
+	}
 	Animate(DeltaTime);
 	if (StrikeIn > 0.f && (StrikeIn -= DeltaTime) <= 0.f)
 	{
@@ -272,7 +302,7 @@ void AShardboundCharacter::Tick(float DeltaTime)
 	if (DodgeLeft > 0.f)
 	{
 		DodgeLeft -= DeltaTime;
-		GetCharacterMovement()->Velocity = DodgeLeft > 0.f ? Heading * DodgeSpeed : FVector::ZeroVector;
+		GetCharacterMovement()->Velocity = DodgeLeft > 0.f ? Heading * DashSpeed : FVector::ZeroVector;
 	}
 }
 
@@ -297,6 +327,7 @@ void AShardboundCharacter::AimAt(const FVector& Point)
 
 void AShardboundCharacter::Strike(float Range, float Arc, float Damage)
 {
+	const FColor Colour = HeroIndex == 0 ? ShardboundFx::Teal : ShardboundFx::Amber;
 	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
 	{
 		FVector Way = It->GetActorLocation() - GetActorLocation();
@@ -305,11 +336,117 @@ void AShardboundCharacter::Strike(float Range, float Arc, float Damage)
 			&& FVector::DotProduct(Way.GetSafeNormal(), GetActorForwardVector()) >= Arc)
 		{
 			It->Hurt(Damage);
-			// A small spark where the hit lands, until there are real effects.
 			const FVector Spot = It->GetActorLocation() - Way.GetSafeNormal() * AShardboundGuardian::BodyRadius;
-			DrawDebugSphere(GetWorld(), FVector(Spot.X, Spot.Y, GetActorLocation().Z), 20.f, 8, FColor::White, false, 0.15f, 0, 3.f);
+			ShardboundFx::Impact(GetWorld(), FVector(Spot.X, Spot.Y, GetActorLocation().Z + 20.0), Colour, 70.f);
+			// A beat of stillness sells the hit. Only her animation stops, never the game.
+			PauseLeft = 0.08f;
 		}
 	}
+}
+
+void AShardboundCharacter::Blast(const FVector& From, const FVector& To, float Radius, float Damage, const FColor& Colour)
+{
+	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
+	{
+		const FVector At = It->GetActorLocation();
+		const FVector Flat(At.X, At.Y, From.Z);
+		if (!It->IsFallen() && FMath::PointDistToSegment(Flat, From, FVector(To.X, To.Y, From.Z)) <= Radius + AShardboundGuardian::BodyRadius)
+		{
+			It->Hurt(Damage);
+			const FVector Near = At + (GetActorLocation() - At).GetSafeNormal2D() * AShardboundGuardian::BodyRadius;
+			ShardboundFx::Impact(GetWorld(), Near, Colour, 100.f);
+		}
+	}
+}
+
+FVector AShardboundCharacter::WeaponTip() const
+{
+	if (!Weapon || !Weapon->GetStaticMesh())
+	{
+		return GetActorLocation() + GetActorForwardVector() * 100.f;
+	}
+	// The end of the mesh's longest side that is farther from the grip.
+	const FBox Box = Weapon->GetStaticMesh()->GetBoundingBox();
+	const FVector Size = Box.GetSize();
+	const int32 Long = Size.X > Size.Y ? (Size.X > Size.Z ? 0 : 2) : (Size.Y > Size.Z ? 1 : 2);
+	FVector Tip = Box.GetCenter();
+	Tip[Long] = FMath::Abs(Box.Max[Long]) > FMath::Abs(Box.Min[Long]) ? Box.Max[Long] : Box.Min[Long];
+	return Weapon->GetComponentTransform().TransformPosition(Tip);
+}
+
+void AShardboundCharacter::Trail(float From, float To, const FColor& Colour)
+{
+	// Remembers where the weapon has been and draws a streak through those places.
+	TWeakObjectPtr<AShardboundCharacter> Self(this);
+	struct FMark { float Age; FVector Tip; FVector Inner; };
+	TSharedRef<TArray<FMark>> Marks = MakeShared<TArray<FMark>>();
+	AShardboundEffect::Play(GetWorld(), To + 0.2f, [Self, Marks, From, To, Colour](float Age, const FVector&, FSketch& Sketch)
+	{
+		if (!Self.IsValid() || !Self->IsAlive())
+		{
+			return false;
+		}
+		if (Age >= From && Age <= To)
+		{
+			const FVector Tip = Self->WeaponTip();
+			const FVector Grip = Self->Weapon ? Self->Weapon->GetComponentLocation() : Self->GetActorLocation();
+			Marks->Add({ Age, Tip, FMath::Lerp(Grip, Tip, 0.55f) });
+		}
+		Marks->RemoveAll([Age](const FMark& Mark) { return Age - Mark.Age > 0.14f; });
+		for (int32 I = 0; I + 1 < Marks->Num(); ++I)
+		{
+			const FMark& A = (*Marks)[I];
+			const FMark& B = (*Marks)[I + 1];
+			// Narrow where it is old, full width at the blade.
+			const float ThinA = FMath::Max(0.f, 1.f - (Age - A.Age) / 0.14f);
+			const float ThinB = FMath::Max(0.f, 1.f - (Age - B.Age) / 0.14f);
+			const FVector InnerA = FMath::Lerp(A.Tip, A.Inner, ThinA), InnerB = FMath::Lerp(B.Tip, B.Inner, ThinB);
+			Sketch.Quad(A.Tip, B.Tip, InnerB, InnerA, Colour);
+			Sketch.Ribbon({ A.Tip, B.Tip }, { 7.f * ThinA, 7.f * ThinB }, FVector::CrossProduct(B.Tip - A.Tip, A.Inner - A.Tip).GetSafeNormal(), ShardboundFx::White);
+		}
+		return true;
+	});
+}
+
+void AShardboundCharacter::Swing()
+{
+	if (!Lance)
+	{
+		return;
+	}
+	Current = nullptr;
+	Play(Lance, false, 1.f);
+	LanceLeft = Lance->GetPlayLength();
+	const float Hit = GetKit().HitAt;
+	Trail(Hit - 0.17f, Hit + 0.08f, HeroIndex == 0 ? ShardboundFx::Teal : ShardboundFx::Amber);
+}
+
+FVector AShardboundCharacter::GroundAim(float Range) const
+{
+	FVector Eye = GetActorLocation() + FVector(0.0, 0.0, 100.0);
+	FRotator View = GetControlRotation();
+	if (const APlayerController* Player = Cast<APlayerController>(Controller))
+	{
+		Player->GetPlayerViewPoint(Eye, View);
+	}
+	const FVector Way = View.Vector();
+	const FVector Flat = FVector(Way.X, Way.Y, 0.0).GetSafeNormal();
+	const FVector Feet(GetActorLocation().X, GetActorLocation().Y, 0.0);
+
+	// The guardian, if the crosshair is on or close beside it.
+	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
+	{
+		const FVector To = FVector(It->GetActorLocation().X, It->GetActorLocation().Y, 0.0) - Feet;
+		const double Along = FVector::DotProduct(To, Flat);
+		if (!It->IsFallen() && Along > 0.0 && To.Size() <= Range + AShardboundGuardian::BodyRadius && (To - Flat * Along).Size() < 180.0)
+		{
+			return Feet + To;
+		}
+	}
+	// Otherwise where the crosshair meets the ground, no farther than the reach.
+	const FVector Spot = Way.Z < -0.02 ? Eye - Way * (Eye.Z / Way.Z) : Feet + Flat * Range;
+	const FVector From = FVector(Spot.X, Spot.Y, 0.0) - Feet;
+	return Feet + From.GetClampedToMaxSize(Range);
 }
 
 void AShardboundCharacter::TakeHit(float Damage)
@@ -318,11 +455,28 @@ void AShardboundCharacter::TakeHit(float Damage)
 	{
 		return;
 	}
+	// A shield takes the blow first, and shatters when it is spent.
+	if (Shield > 0.f)
+	{
+		const float Taken = FMath::Min(Shield, Damage);
+		Shield -= Taken;
+		Damage -= Taken;
+		ShardboundFx::Impact(GetWorld(), GetActorLocation() + FVector(0.0, 0.0, 20.0), ShardboundFx::Gold, Shield > 0.f ? 80.f : 150.f);
+		if (Shield <= 0.f)
+		{
+			ShardboundFx::Debris(GetWorld(), FVector(GetActorLocation().X, GetActorLocation().Y, 0.0), 160.f, 10, ShardboundFx::Gold, ShardboundFx::DeepAmber, 14.f);
+		}
+	}
+	else
+	{
+		ShardboundFx::Impact(GetWorld(), GetActorLocation() + FVector(0.0, 0.0, 30.0), ShardboundFx::Red, 55.f);
+	}
 	Health = FMath::Max(0.f, Health - Damage);
 	if (!IsAlive())
 	{
 		DownLeft = 4.f;
 		StrikeIn = 0.f;
+		Pending.Reset();
 		LanceLeft = 0.f;
 		DodgeLeft = 0.f;
 		GetCharacterMovement()->StopMovementImmediately();
@@ -344,15 +498,40 @@ void AShardboundCharacter::Attack()
 		// One thrust at a time.
 		if (LanceLeft <= 0.f)
 		{
-			Current = nullptr;
-			Play(Lance, false, 1.f);
-			LanceLeft = Lance->GetPlayLength();
+			Swing();
 			StrikeIn = GetKit().HitAt;
+			// The shape of the blow, drawn as it lands: a straight streak for the spear, a crescent for the sword.
+			After(GetKit().HitAt - 0.04f, [this]()
+			{
+				const FVector Front = GetActorForwardVector(), Right = GetActorRightVector(), From = GetActorLocation() + FVector(0.0, 0.0, 15.0);
+				if (HeroIndex == 0)
+				{
+					AShardboundEffect::Play(GetWorld(), 0.18f, [=](float Age, const FVector&, FSketch& Sketch)
+					{
+						const float Out = 90.f + FMath::Min(1.f, Age / 0.06f) * 220.f;
+						const float Thin = 1.f - Age / 0.18f;
+						const FVector Base = From + Right * 25.f;
+						Sketch.Ribbon({ Base + Front * 60.f, Base + Front * (60.f + Out) * 0.6f, Base + Front * Out }, { 1.f, 34.f * Thin, 1.f }, (FVector::UpVector + Right).GetSafeNormal(), ShardboundFx::Teal);
+						Sketch.Ribbon({ Base + Front * 100.f + FVector(0, 0, 2), Base + Front * Out * 0.95f + FVector(0, 0, 2) }, { 1.f, 6.f * Thin }, FVector::UpVector, ShardboundFx::White);
+						return true;
+					});
+				}
+				else
+				{
+					const FVector Across = (Right - FVector::UpVector * 0.55f).GetSafeNormal();
+					AShardboundEffect::Play(GetWorld(), 0.2f, [=](float Age, const FVector&, FSketch& Sketch)
+					{
+						const float Sweep = FMath::Min(1.f, Age / 0.08f);
+						const float Thin = FMath::Clamp((0.2f - Age) / 0.12f, 0.f, 1.f);
+						Sketch.Arc(From, Across, Front, 135.f, 52.f * Thin, 15.f, 15.f + 150.f * Sweep, ShardboundFx::Amber, true);
+						Sketch.Arc(From, Across, Front, 148.f, 14.f * Thin, 30.f, 30.f + 120.f * Sweep, ShardboundFx::Gold, true);
+						return true;
+					});
+				}
+			});
 		}
 		return;
 	}
-	// Without Mira, a line stands in for the thrust.
-	DrawDebugLine(GetWorld(), GetActorLocation(), GetActorLocation() + Aim * 180.f, FColor::White, false, 0.15f, 0, 8.f);
 	Strike(GetKit().Reach, 0.5f, GetKit().Damage);
 }
 
@@ -363,29 +542,319 @@ void AShardboundCharacter::UseAbility(int32 Slot)
 	{
 		return;
 	}
-	AbilityReadyAt[Slot] = Now + 1.0;
-
-	if (Slot == 0 && HeroIndex == 1)
+	// The Godot game's cooldowns. It also charged a resource, which is not here yet.
+	static const double Cooldowns[HeroCount][AbilityCount] = { { 3.0, 8.0, 9.0, 25.0 }, { 4.0, 10.0, 7.0, 25.0 } };
+	AbilityReadyAt[Slot] = Now + Cooldowns[HeroIndex][Slot];
+	if (HeroIndex == 0)
 	{
-		// Cleave: everything around him, 30 damage, every four seconds.
-		AbilityReadyAt[Slot] = Now + 4.0;
-		DrawDebugCircle(GetWorld(), GetActorLocation(), 220.f, 32, FColor::Orange, false, 0.25f, 0, 8.f, FVector::ForwardVector, FVector::RightVector, false);
-		Strike(220.f, -1.f, 30.f);
-		return;
+		MiraAbility(Slot);
 	}
+	else
+	{
+		CaelAbility(Slot);
+	}
+}
+
+void AShardboundCharacter::Dash(float Distance)
+{
+	const FVector Moving = GetCharacterMovement()->GetCurrentAcceleration().GetSafeNormal2D();
+	Heading = Moving.IsNearlyZero() ? GetActorForwardVector() : Moving;
+	DashSpeed = Distance / DashSeconds;
+	DodgeLeft = DashSeconds;
+
+	const FColor Colour = HeroIndex == 0 ? ShardboundFx::Teal : ShardboundFx::Amber;
+	const FColor Second = HeroIndex == 0 ? ShardboundFx::White : ShardboundFx::Gold;
+	const FVector Start = GetActorLocation();
+	TWeakObjectPtr<AShardboundCharacter> Self(this);
+	AShardboundEffect::Play(GetWorld(), 0.42f, [=](float Age, const FVector&, FSketch& Sketch)
+	{
+		if (!Self.IsValid())
+		{
+			return false;
+		}
+		// Speed lines from where the dash began to where she is, pulling in at the tail.
+		const FVector End = Age < DashSeconds ? Self->GetActorLocation() : Start + (Self->GetActorLocation() - Start);
+		const FVector Tail = FMath::Lerp(Start, End, FMath::Clamp((Age - 0.1f) / 0.32f, 0.3f, 1.f));
+		const FVector Side = FVector::CrossProduct(FVector::UpVector, (End - Start).GetSafeNormal());
+		const float Thin = FMath::Clamp((0.42f - Age) / 0.25f, 0.f, 1.f);
+		const float Heights[] = { -45.f, 5.f, 50.f }, Sides[] = { 35.f, -40.f, 20.f };
+		for (int32 I = 0; I < 3; ++I)
+		{
+			const FVector Lift = Side * Sides[I] + FVector(0.0, 0.0, Heights[I]);
+			Sketch.Ribbon({ Tail + Lift, FMath::Lerp(Tail, End, 0.7f) + Lift, End + Lift }, { 1.f, (I == 1 ? 30.f : 14.f) * Thin, 1.f }, Side, I == 1 ? Colour : Second);
+		}
+		return true;
+	});
+	const FVector Ground(Start.X, Start.Y, 0.0);
+	ShardboundFx::Debris(GetWorld(), Ground, 110.f, 7, ShardboundFx::Dust, ShardboundFx::Stone, 11.f);
+	After(DashSeconds, [this, Start, Colour]()
+	{
+		const FVector End = GetActorLocation();
+		ShardboundFx::Debris(GetWorld(), FVector(End.X, End.Y, 0.0), 110.f, 7, ShardboundFx::Dust, ShardboundFx::Stone, 11.f);
+		Blast(Start, End, 60.f, HeroIndex == 0 ? 12.f : 15.f, Colour);
+	});
+}
+
+void AShardboundCharacter::MiraAbility(int32 Slot)
+{
+	UWorld* World = GetWorld();
 	if (Slot == 0)
 	{
-		// Lance: a bolt along the way she faces, 20 damage, every three seconds.
-		AbilityReadyAt[Slot] = Now + 3.0;
-		const FVector Tip = GetActorLocation() + GetActorForwardVector() * 900.f;
-		DrawDebugLine(GetWorld(), GetActorLocation() + GetActorForwardVector() * 60.f, Tip, FColor::Cyan, false, 0.25f, 0, 10.f);
-		Strike(900.f, 0.95f, 20.f);
-		return;
+		// Lance: frost gathers on the spear, then a crystal bolt flies along the way she faces.
+		Swing();
+		const float Release = GetKit().HitAt;
+		TWeakObjectPtr<AShardboundCharacter> Self(this);
+		AShardboundEffect::Play(World, Release, [Self, Release](float Age, const FVector&, FSketch& Sketch)
+		{
+			if (!Self.IsValid())
+			{
+				return false;
+			}
+			const FVector Tip = Self->WeaponTip();
+			for (int32 I = 0; I < 6; ++I)
+			{
+				const FVector Way = FRotator(I * 67.f - 60.f, I * 60.f + Age * 300.f, 0.f).Vector();
+				const float Far = 90.f * (1.f - Age / Release) + 14.f;
+				Sketch.Gem(Tip + Way * (Far + 30.f), Tip + Way * Far, 7.f, ShardboundFx::Ice, ShardboundFx::Teal);
+			}
+			return true;
+		});
+		After(Release, [this]()
+		{
+			const FVector Front = GetActorForwardVector();
+			const FVector From = GetActorLocation() + Front * 80.f + FVector(0.0, 0.0, 20.0);
+			// It stops at the guardian if that is in the way.
+			float Reach = 900.f;
+			for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
+			{
+				const FVector To = It->GetActorLocation() - GetActorLocation();
+				const double Along = FVector::DotProduct(To, Front);
+				if (!It->IsFallen() && Along > 0.0 && Along < Reach && (To - Front * Along).Size2D() < AShardboundGuardian::BodyRadius + 30.f)
+				{
+					Reach = FMath::Max(90.f, Along - AShardboundGuardian::BodyRadius);
+				}
+			}
+			const float Flight = Reach / 3600.f;
+			AShardboundEffect::Play(GetWorld(), Flight + 0.16f, [=](float Age, const FVector&, FSketch& Sketch)
+			{
+				const float Out = FMath::Min(Age / Flight, 1.f) * Reach;
+				const float Thin = FMath::Clamp((Flight + 0.16f - Age) / 0.16f, 0.f, 1.f);
+				const FVector Head = From + Front * Out;
+				Sketch.Ribbon({ From, FMath::Lerp(From, Head, 0.6f), Head }, { 1.f, 36.f * Thin, 8.f * Thin }, FVector::UpVector, ShardboundFx::Teal);
+				Sketch.Ribbon({ From, Head }, { 1.f, 22.f * Thin }, FVector::CrossProduct(Front, FVector::UpVector), ShardboundFx::White);
+				if (Age < Flight)
+				{
+					Sketch.Gem(Head - Front * 70.f, Head + Front * 40.f, 24.f, ShardboundFx::Ice, ShardboundFx::Teal);
+				}
+				return true;
+			});
+			After(Flight, [this, From, Front, Reach]()
+			{
+				const FVector End = From + Front * Reach;
+				ShardboundFx::Impact(GetWorld(), End, ShardboundFx::Ice, 110.f);
+				ShardboundFx::Debris(GetWorld(), FVector(End.X, End.Y, End.Z - 40.0), 130.f, 9, ShardboundFx::Ice, ShardboundFx::Teal, 13.f);
+				Strike(900.f, 0.95f, 20.f);
+			});
+		});
 	}
+	else if (Slot == 1)
+	{
+		// Shatterfield: frost races over a circle, then spikes of ice break out of it.
+		const FVector At = GroundAim(800.f);
+		const float Delay = 0.35f, Radius = 220.f;
+		AShardboundEffect::Play(World, Delay + 0.75f, [=](float Age, const FVector&, FSketch& Sketch)
+		{
+			const float Grow = FMath::Min(1.f, Age / Delay);
+			const float Thin = FMath::Clamp((Delay + 0.75f - Age) / 0.25f, 0.f, 1.f);
+			const FVector Floor = At + FVector(0.0, 0.0, 9.0);
+			Sketch.Arc(Floor, FVector::ForwardVector, FVector::RightVector, Radius, 14.f * Thin, 0.f, 360.f, ShardboundFx::Teal);
+			Sketch.Arc(Floor, FVector::ForwardVector, FVector::RightVector, Radius * Grow * 0.8f, 8.f * Thin, 0.f, 360.f, ShardboundFx::Ice);
+			if (Age > Delay)
+			{
+				FRandomStream Chance(7);
+				const float Rise = FMath::Min(1.f, (Age - Delay) / 0.07f) * Thin;
+				for (int32 I = 0; I < 16; ++I)
+				{
+					const float Angle = 2.f * PI * I / 11.f + Chance.FRand();
+					const float Far = Radius * (I < 11 ? Chance.FRandRange(0.65f, 0.95f) : Chance.FRandRange(0.1f, 0.4f));
+					const FVector Base = At + FVector(FMath::Cos(Angle) * Far, FMath::Sin(Angle) * Far, 0.0);
+					const FVector Lean(FMath::Cos(Angle) * 0.3, FMath::Sin(Angle) * 0.3, 1.0);
+					Sketch.Gem(Base - Lean * 15.f, Base + Lean * Chance.FRandRange(80.f, 180.f) * Rise, 22.f * Rise + 1.f, ShardboundFx::Ice, ShardboundFx::Teal);
+				}
+			}
+			return true;
+		});
+		ShardboundFx::Cracks(World, At, Radius, ShardboundFx::Ice, Delay, 0.6f);
+		After(Delay, [this, At, Radius]()
+		{
+			ShardboundFx::Shockwave(GetWorld(), At, Radius + 30.f, ShardboundFx::White, 0.25f);
+			Blast(At, At, Radius, 12.f, ShardboundFx::Ice);
+		});
+	}
+	else if (Slot == 2)
+	{
+		Dash(440.f);
+	}
+	else
+	{
+		// Starfall: a star is drawn on the ground, and a comet comes down on it.
+		const FVector At = GroundAim(900.f);
+		const float Delay = 0.8f, Radius = 300.f;
+		Swing();
+		AShardboundEffect::Play(World, Delay, [=](float Age, const FVector&, FSketch& Sketch)
+		{
+			const float Grow = FMath::Min(1.f, Age / 0.3f);
+			const FVector Floor = At + FVector(0.0, 0.0, 9.0);
+			Sketch.Arc(Floor, FVector::ForwardVector, FVector::RightVector, Radius, 16.f, 0.f, 360.f * Grow, ShardboundFx::Teal);
+			Sketch.Arc(Floor, FVector::ForwardVector, FVector::RightVector, Radius * 0.72f, 7.f, 0.f, -360.f * Grow, ShardboundFx::White);
+			// A five-pointed star, turning slowly.
+			TArray<FVector> Path;
+			TArray<float> Width;
+			for (int32 I = 0; I <= 5; ++I)
+			{
+				const float Angle = Age * 0.8f + I * 4.f * PI / 5.f;
+				Path.Add(Floor + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0) * Radius * 0.72f * Grow);
+				Width.Add(9.f);
+			}
+			Sketch.Ribbon(Path, Width, FVector::UpVector, ShardboundFx::Teal);
+			// The comet.
+			const float Fall = FMath::Square(Age / Delay);
+			const FVector Sky = At + FVector(-500.0, -250.0, 1500.0);
+			const FVector Head = FMath::Lerp(Sky, At, Fall);
+			const FVector Back = (Sky - At).GetSafeNormal();
+			Sketch.Ribbon({ Head + Back * 650.f * Fall, Head + Back * 200.f * Fall, Head }, { 1.f, 60.f, 90.f }, FVector(1.0, -1.0, 0.0).GetSafeNormal(), ShardboundFx::Teal);
+			Sketch.Gem(Head + Back * 130.f, Head - Back * 60.f, 60.f, ShardboundFx::White, ShardboundFx::Ice, 4.f);
+			return true;
+		});
+		After(Delay, [this, At, Radius]()
+		{
+			UWorld* Ground = GetWorld();
+			ShardboundFx::Impact(Ground, At + FVector(0.0, 0.0, 80.0), ShardboundFx::Teal, 280.f);
+			ShardboundFx::Shockwave(Ground, At, Radius + 80.f, ShardboundFx::White, 0.35f);
+			ShardboundFx::Debris(Ground, At, Radius, 18, ShardboundFx::Stone, ShardboundFx::DarkStone, 26.f);
+			ShardboundFx::Cracks(Ground, At, Radius, ShardboundFx::Teal, 0.08f, 1.f);
+			Blast(At, At, Radius, 60.f, ShardboundFx::Ice);
+		});
+	}
+}
 
-	// Stands in for the real effect: shows that the key and the aim arrive.
-	static const FColor Colours[AbilityCount] = { FColor::Cyan, FColor::Green, FColor::Orange, FColor::Magenta };
-	DrawDebugSphere(GetWorld(), GetActorLocation() + Aim * 400.f, 80.f, 16, Colours[Slot], false, 0.4f, 0, 3.f);
+void AShardboundCharacter::CaelAbility(int32 Slot)
+{
+	UWorld* World = GetWorld();
+	TWeakObjectPtr<AShardboundCharacter> Self(this);
+	if (Slot == 0)
+	{
+		// Cleave: a full turn of the blade.
+		Swing();
+		AShardboundEffect::Play(World, 0.42f, [Self](float Age, const FVector&, FSketch& Sketch)
+		{
+			if (!Self.IsValid())
+			{
+				return false;
+			}
+			const float Sweep = FMath::Min(1.f, Age / 0.22f);
+			const float Thin = FMath::Clamp((0.42f - Age) / 0.2f, 0.f, 1.f);
+			const FVector Centre = Self->GetActorLocation() + FVector(0.0, 0.0, -5.0);
+			const FVector U = Self->GetActorRightVector(), V = Self->GetActorForwardVector();
+			const float Head = 400.f * Sweep;
+			Sketch.Arc(Centre, U, V, 185.f, 70.f * Thin, Head - 330.f, Head, ShardboundFx::Amber, true);
+			Sketch.Arc(Centre, U, V, 212.f, 16.f * Thin, Head - 250.f, Head, ShardboundFx::Gold, true);
+			Sketch.Arc(Centre, U, V, 140.f, 9.f * Thin, Head - 200.f, Head - 20.f, ShardboundFx::White, true);
+			return true;
+		});
+		const FVector Feet(GetActorLocation().X, GetActorLocation().Y, 0.0);
+		ShardboundFx::Debris(World, Feet, 240.f, 12, ShardboundFx::Gold, ShardboundFx::DeepAmber, 9.f);
+		After(0.15f, [this]()
+		{
+			Strike(220.f, -1.f, 30.f);
+		});
+	}
+	else if (Slot == 1)
+	{
+		// Guard: plates of gold circle him until they are spent or their time is up.
+		Shield = 40.f;
+		ShieldLeft = 4.f;
+		AShardboundEffect::Play(World, 4.f, [Self](float Age, const FVector&, FSketch& Sketch)
+		{
+			if (!Self.IsValid() || Self->Shield <= 0.f)
+			{
+				return false;
+			}
+			const float In = FMath::Min(1.f, Age / 0.18f);
+			const FVector Centre = Self->GetActorLocation();
+			for (int32 Plate = 0; Plate < 3; ++Plate)
+			{
+				const float From = Age * 110.f + Plate * 120.f;
+				const float Radius = 95.f + 60.f * (1.f - In);
+				const auto At = [&Centre, Radius](float Degrees, float High)
+				{
+					return Centre + FVector(FMath::Cos(FMath::DegreesToRadians(Degrees)) * Radius, FMath::Sin(FMath::DegreesToRadians(Degrees)) * Radius, High);
+				};
+				for (int32 Step = 0; Step < 4; ++Step)
+				{
+					const float A = From + Step * 11.f, B = A + 11.f;
+					Sketch.Quad(At(A, -12.f), At(B, -12.f), At(B, 34.f), At(A, 34.f), Step < 2 ? ShardboundFx::Gold : ShardboundFx::Amber);
+				}
+				for (const float High : { -12.f, 34.f })
+				{
+					Sketch.Arc(Centre + FVector(0.0, 0.0, High), FVector::ForwardVector, FVector::RightVector, Radius, 4.f, From, From + 44.f, ShardboundFx::Ink, false, 0.f);
+				}
+				for (const float Edge : { From, From + 44.f })
+				{
+					Sketch.Ribbon({ At(Edge, -12.f), At(Edge, 34.f) }, { 4.f, 4.f }, (At(Edge, 0.f) - Centre).GetSafeNormal(), ShardboundFx::Ink, 0.f);
+				}
+			}
+			return true;
+		});
+	}
+	else if (Slot == 2)
+	{
+		// Lunge: blade forward, and a cut mark on what he passes through.
+		Swing();
+		Dash(480.f);
+		After(DashSeconds + 0.02f, [this]()
+		{
+			const FVector At = GetActorLocation() + GetActorForwardVector() * 110.f + FVector(0.0, 0.0, 20.0);
+			const FVector Right = GetActorRightVector();
+			AShardboundEffect::Play(GetWorld(), 0.28f, [At, Right](float Age, const FVector&, FSketch& Sketch)
+			{
+				const float Thin = FMath::Clamp((0.28f - Age) / 0.18f, 0.f, 1.f);
+				for (const float Lean : { 1.f, -1.f })
+				{
+					const FVector Arm = (Right * Lean + FVector::UpVector).GetSafeNormal() * 120.f;
+					Sketch.Ribbon({ At - Arm, At, At + Arm }, { 1.f, 24.f * Thin, 1.f }, FVector::CrossProduct(Right, FVector::UpVector), Lean > 0.f ? ShardboundFx::Amber : ShardboundFx::White);
+				}
+				return true;
+			});
+		});
+	}
+	else
+	{
+		// Faultline: the sword is driven down, the ground splits and slabs heave up.
+		Swing();
+		const FVector At(GetActorLocation().X, GetActorLocation().Y, 0.0);
+		const float Delay = 0.5f, Radius = 380.f;
+		ShardboundFx::Cracks(World, At, Radius, ShardboundFx::Amber, Delay, 0.8f);
+		After(Delay, [this, At, Radius]()
+		{
+			AShardboundEffect::Play(GetWorld(), 0.75f, [At, Radius](float Age, const FVector&, FSketch& Sketch)
+			{
+				FRandomStream Chance(11);
+				const float Rise = FMath::Min(1.f, Age / 0.08f) * FMath::Clamp((0.75f - Age) / 0.3f, 0.f, 1.f);
+				for (int32 I = 0; I < 14; ++I)
+				{
+					const float Angle = 2.f * PI * I / 14.f + Chance.FRand() * 0.3f;
+					const FVector Way(FMath::Cos(Angle), FMath::Sin(Angle), 0.0);
+					const FVector Base = At + Way * Radius * (I % 2 ? 0.55f : 0.85f);
+					Sketch.Gem(Base - FVector(0.0, 0.0, 30.0), Base + (FVector::UpVector + Way * 0.5f) * Chance.FRandRange(90.f, 170.f) * Rise, 38.f * Rise + 1.f, ShardboundFx::Stone, ShardboundFx::DarkStone, 3.f);
+				}
+				return true;
+			});
+			ShardboundFx::Shockwave(GetWorld(), At, Radius + 40.f, ShardboundFx::Gold, 0.3f);
+			ShardboundFx::Debris(GetWorld(), At, Radius, 16, ShardboundFx::Amber, ShardboundFx::DeepAmber, 14.f);
+			Blast(At, At, Radius, 65.f, ShardboundFx::Amber);
+		});
+	}
 }
 
 void AShardboundCharacter::Dodge()
@@ -397,6 +866,8 @@ void AShardboundCharacter::Dodge()
 	}
 	DodgeReadyAt = Now + DodgeCooldown;
 	DodgeLeft = DodgeSeconds;
+	DashSpeed = DodgeSpeed;
+	ShardboundFx::Debris(GetWorld(), FVector(GetActorLocation().X, GetActorLocation().Y, 0.0), 90.f, 6, ShardboundFx::Dust, ShardboundFx::Stone, 10.f);
 
 	// Dodge the way the hero is moving, or forward when standing still.
 	const FVector Moving = GetCharacterMovement()->GetCurrentAcceleration().GetSafeNormal2D();

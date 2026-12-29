@@ -3,13 +3,10 @@
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
-#include "Engine/StaticMesh.h"
 #include "Kismet/GameplayStatics.h"
-#include "Materials/MaterialInstanceDynamic.h"
 #include "ShardboundCharacter.h"
-#include "UObject/ConstructorHelpers.h"
+#include "ShardboundEffects.h"
 
 #define GUARDIAN_HOME TEXT("/Game/Shardbound/Characters/Guardian/")
 
@@ -31,21 +28,6 @@ AShardboundGuardian::AShardboundGuardian()
 	Figure->SetRelativeLocation(FVector(0.f, 0.f, -HalfHeight - 10.f));
 	Figure->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	auto Make = [this](const TCHAR* Name)
-	{
-		UStaticMeshComponent* Made = CreateDefaultSubobject<UStaticMeshComponent>(Name);
-		Made->SetupAttachment(Solid);
-		Made->SetStaticMesh(Cylinder.Object);
-		Made->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Made->SetCastShadow(false);
-		// The mark stays where it was put while the guardian moves.
-		Made->SetAbsolute(true, true, true);
-		Made->SetVisibility(false);
-		return Made;
-	};
-	Edge = Make(TEXT("Edge"));
-	Fill = Make(TEXT("Fill"));
 }
 
 void AShardboundGuardian::BeginPlay()
@@ -69,14 +51,6 @@ void AShardboundGuardian::BeginPlay()
 		Figure->SetRelativeScale3D(FVector(100.0));
 	}
 
-	UMaterialInterface* Plain = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-	const TPair<UStaticMeshComponent*, FLinearColor> Colours[] = { { Edge, FLinearColor(0.25f, 0.02f, 0.01f) }, { Fill, FLinearColor(1.f, 0.22f, 0.02f) } };
-	for (const TPair<UStaticMeshComponent*, FLinearColor>& Entry : Colours)
-	{
-		UMaterialInstanceDynamic* Colour = UMaterialInstanceDynamic::Create(Plain, this);
-		Colour->SetVectorParameterValue(TEXT("Color"), Entry.Value);
-		Entry.Key->SetMaterial(0, Colour);
-	}
 	Restore();
 }
 
@@ -84,12 +58,9 @@ void AShardboundGuardian::Restore()
 {
 	State = EState::Waiting;
 	Health = MaxHealth;
-	FlashLeft = 0.f;
 	SetActorLocationAndRotation(Home, HomeFacing);
 	Figure->SetRelativeLocation(FVector(0.f, 0.f, -HalfHeight - 10.f));
 	Solid->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-	Edge->SetVisibility(false);
-	Fill->SetVisibility(false);
 	Play(Idle, true, 1.f);
 }
 
@@ -103,12 +74,34 @@ bool AShardboundGuardian::IsMarked(const FVector& Point) const
 	return State == EState::Windup && FVector::Dist2D(Point, Mark) <= SlamRadius;
 }
 
-void AShardboundGuardian::Show(UStaticMeshComponent* Shown, float Radius, float Height)
+void AShardboundGuardian::Warn()
 {
-	// The engine's cylinder is 100 across.
-	Shown->SetWorldLocation(FVector(Mark.X, Mark.Y, Height));
-	Shown->SetWorldScale3D(FVector(Radius / 50.f, Radius / 50.f, 0.02f));
-	Shown->SetVisibility(true);
+	// Red means danger: a rim exactly on the edge of what will be hit, and a fill that reaches it as the blow lands.
+	TWeakObjectPtr<AShardboundGuardian> Self(this);
+	const int32 This = ++Attack;
+	const FVector Centre(Mark.X, Mark.Y, 0.0);
+	AShardboundEffect::Play(GetWorld(), WindupSeconds, [Self, This, Centre](float Age, const FVector&, FSketch& Sketch)
+	{
+		if (!Self.IsValid() || Self->Attack != This || Self->State != EState::Windup)
+		{
+			return false;
+		}
+		const float Part = FMath::Min(1.f, Age / WindupSeconds);
+		const FVector U = FVector::ForwardVector, V = FVector::RightVector;
+		Sketch.Arc(Centre + FVector(0.0, 0.0, 8.0), U, V, SlamRadius - 8.f, 16.f, 0.f, 360.f, ShardboundFx::Red);
+		Sketch.Arc(Centre + FVector(0.0, 0.0, 7.0), U, V, (SlamRadius - 16.f) * Part, 9.f, 0.f, 360.f, ShardboundFx::Flame);
+		// Teeth round the rim, pointing in, more urgent as the time runs out.
+		for (int32 I = 0; I < 16; ++I)
+		{
+			const float Angle = 2.f * PI * I / 16.f;
+			const FVector Way(FMath::Cos(Angle), FMath::Sin(Angle), 0.0), Side(-Way.Y, Way.X, 0.0);
+			const FVector Root = Centre + Way * (SlamRadius - 14.f) + FVector(0.0, 0.0, 8.5);
+			const FVector Tip = Root - Way * (18.f + 45.f * Part);
+			Sketch.Quad(Root + Side * 17.f, Tip, Tip, Root - Side * 17.f, ShardboundFx::DarkRed);
+		}
+		return true;
+	});
+	ShardboundFx::Cracks(GetWorld(), Centre, SlamRadius * 0.85f, ShardboundFx::DarkRed, WindupSeconds, 0.05f);
 }
 
 void AShardboundGuardian::Play(UAnimSequence* Animation, bool bLoop, float Rate)
@@ -150,8 +143,6 @@ void AShardboundGuardian::Hurt(float Damage)
 	{
 		State = EState::Fallen;
 		Timer = 0.f;
-		Edge->SetVisibility(false);
-		Fill->SetVisibility(false);
 		Solid->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Figure->SetPlayRate(0.f);
 	}
@@ -166,13 +157,6 @@ void AShardboundGuardian::Tick(float DeltaTime)
 		return;
 	}
 	Timer += DeltaTime;
-
-	// The burst stays lit for a moment after it lands.
-	if (FlashLeft > 0.f && (FlashLeft -= DeltaTime) <= 0.f)
-	{
-		Fill->SetVisibility(false);
-		Edge->SetVisibility(false);
-	}
 
 	const float Distance = FVector::Dist2D(Target->GetActorLocation(), GetActorLocation());
 	if (State == EState::Fallen)
@@ -189,8 +173,6 @@ void AShardboundGuardian::Tick(float DeltaTime)
 	if (State != EState::Waiting && State != EState::Returning && bLost)
 	{
 		State = EState::Returning;
-		Edge->SetVisibility(false);
-		Fill->SetVisibility(false);
 	}
 
 	switch (State)
@@ -220,29 +202,31 @@ void AShardboundGuardian::Tick(float DeltaTime)
 		{
 			State = EState::Windup;
 			Timer = 0.f;
-			FlashLeft = 0.f;
-			Mark = Target->GetActorLocation();
+					Mark = Target->GetActorLocation();
 			FVector Way = Mark - GetActorLocation();
 			Way.Z = 0.0;
 			SetActorRotation(Way.Rotation());
 			// The fists land two thirds of the way through the clip; time that to the end of the warning.
 			Play(Slam, false, Slam ? Slam->GetPlayLength() * 2.f / 3.f / WindupSeconds : 1.f);
-			Show(Edge, SlamRadius, 8.f);
-			Show(Fill, 1.f, 10.f);
+			Warn();
 		}
 		break;
 	case EState::Windup:
 		if (Timer < WindupSeconds)
 		{
-			Show(Fill, SlamRadius * Timer / WindupSeconds, 10.f);
 			break;
 		}
 		if (IsMarked(Target->GetActorLocation()))
 		{
 			Target->TakeHit(SlamDamage);
 		}
-		Show(Fill, SlamRadius, 12.f);
-		FlashLeft = 0.15f;
+		{
+			const FVector Centre(Mark.X, Mark.Y, 0.0);
+			ShardboundFx::Impact(GetWorld(), Centre + FVector(0.0, 0.0, 60.0), ShardboundFx::Flame, 130.f);
+			ShardboundFx::Shockwave(GetWorld(), Centre, SlamRadius + 60.f, ShardboundFx::Flame, 0.3f);
+			ShardboundFx::Debris(GetWorld(), Centre, SlamRadius, 14, ShardboundFx::Stone, ShardboundFx::DarkStone, 24.f);
+			ShardboundFx::Cracks(GetWorld(), Centre, SlamRadius, ShardboundFx::DarkRed, 0.05f, 0.9f);
+		}
 		State = EState::Recovering;
 		Timer = 0.f;
 		Figure->SetPlayRate(1.f);

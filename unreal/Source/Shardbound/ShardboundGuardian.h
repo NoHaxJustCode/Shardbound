@@ -8,7 +8,6 @@ class AShardboundCharacter;
 class UAnimSequence;
 class UCapsuleComponent;
 class USkeletalMeshComponent;
-class UStaticMeshComponent;
 
 /**
  * The stone guardian. It notices the hero, walks up and slams a marked circle; standing outside the circle
@@ -62,13 +61,6 @@ private:
 	UPROPERTY()
 	TObjectPtr<USkeletalMeshComponent> Figure;
 
-	/** The warning: the whole area, and the part that fills as the timer runs. */
-	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> Edge;
-
-	UPROPERTY()
-	TObjectPtr<UStaticMeshComponent> Fill;
-
 	UPROPERTY()
 	TObjectPtr<UAnimSequence> Idle;
 
@@ -84,14 +76,14 @@ private:
 	EState State = EState::Waiting;
 	float Health = MaxHealth;
 	float Timer = 0.f;
-	float FlashLeft = 0.f;
 	FVector Home = FVector::ZeroVector;
 	FRotator HomeFacing = FRotator::ZeroRotator;
 	FVector Mark = FVector::ZeroVector;
 
 	AShardboundCharacter* Hero() const;
-	UStaticMeshComponent* Disc(const FLinearColor& Colour);
-	void Show(UStaticMeshComponent* Shown, float Radius, float Height);
+	/** Draws the warning on the ground for as long as this wind-up lasts. */
+	void Warn();
+	int32 Attack = 0;
 	void Play(UAnimSequence* Animation, bool bLoop, float Rate);
 	/** Walks toward a point and faces it. */
 	void Head(const FVector& Target, float DeltaTime);

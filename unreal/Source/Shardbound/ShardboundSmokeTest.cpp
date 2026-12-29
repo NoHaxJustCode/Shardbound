@@ -267,10 +267,23 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 			Check(TEXT("the guardian notices and walks up"), Stone->IsEngaged() && Stone->GetActorLocation().X < Start.X - 100.0);
 			Check(TEXT("the slam marks where the hero stands"), Stone->IsMarked(At));
 			FScreenshotRequest::RequestScreenshot(TEXT("warning"), true, false);
-			Wait = 1.4f;
+			Wait = 0.3f;
 		}
 		else if (Step == 30)
 		{
+			// Wait for the blow itself, and picture it a moment after it lands.
+			static bool bLanded = false;
+			if (!bLanded)
+			{
+				bLanded = Hero->GetHealth() < Hero->GetMaxHealth();
+				static int32 Looks = 0;
+				if (bLanded || ++Looks < 150)
+				{
+					Wait = bLanded ? 0.08f : 0.02f;
+					return;
+				}
+			}
+			FScreenshotRequest::RequestScreenshot(TEXT("slam"), false, false);
 			Check(TEXT("standing in the mark hurts"), Hero->GetHealth() < Hero->GetMaxHealth());
 		}
 		else if (Step == 31)
@@ -429,6 +442,48 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		else
 		{
 			Player->SetViewTarget(Hero);
+		}
+	}
+	else if (Step >= 53 && Step < 53 + 4 * 2 * 4 && Hero->Playing() && TActorIterator<AShardboundGuardian>(GetWorld()))
+	{
+		// Every ability of both heroes against the guardian: set up, press, then look as it lands.
+		AShardboundGuardian* Stone = *TActorIterator<AShardboundGuardian>(GetWorld());
+		const int32 Index = (Step - 53) / 4, Part = (Step - 53) % 4;
+		const int32 Who = Index / 4, Slot = Index % 4;
+		const FKey Key = Keys->KeyFor(*FString::Printf(TEXT("Ability%d"), Slot + 1));
+		// Seconds after the key at which the picture is best, and how far off to stand.
+		static const float Moment[2][4] = { { 0.47f, 0.43f, 0.14f, 0.9f }, { 0.13f, 0.5f, 0.17f, 0.56f } };
+		static const float Distance[2][4] = { { 600.f, 550.f, 330.f, 650.f }, { 250.f, 600.f, 340.f, 330.f } };
+		if (Part == 0)
+		{
+			Stone->Restore();
+			Hero->Become(Who);
+			const FVector Spot = Stone->GetActorLocation() - FVector(Distance[Who][Slot], 0.0, 0.0);
+			Hero->SetActorLocation(FVector(Spot.X, Spot.Y, At.Z));
+			Player->SetViewTarget(Hero);
+			Player->SetControlRotation(FRotator(-14.f, 0.f, 0.f));
+			Wait = 0.9f;
+		}
+		else if (Part == 1)
+		{
+			Start.X = Stone->GetHealth();
+			Send(Key, true);
+			Wait = Moment[Who][Slot];
+		}
+		else if (Part == 2)
+		{
+			Send(Key, false);
+			FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("fx_%s_%d"), Hero->GetKit().Name, Slot + 1), false, false);
+			// Cael's Guard does no harm; it is the only one with a shield.
+			if (Who == 1 && Slot == 1)
+			{
+				Check(TEXT("Guard gives a shield"), Hero->GetShield() > 0.f);
+			}
+			Wait = 1.5f;
+		}
+		else if (Who != 1 || Slot != 1)
+		{
+			Check(*FString::Printf(TEXT("%s ability %d hurts the guardian"), Hero->GetKit().Name, Slot + 1), Stone->GetHealth() < Start.X);
 		}
 	}
 	else
