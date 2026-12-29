@@ -51,6 +51,7 @@ void AShardboundHUD::DrawHUD()
 		float Width = 0.f;
 		float Height = 0.f;
 		GetTextSize(Shield, Width, Height, GEngine->GetSmallFont());
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X + 156.f - Width, Canvas->ClipY - 72.f, Width + 8.f, Height + 4.f);
 		DrawText(Shield, FLinearColor(1.f, 0.8f, 0.4f), X + 160.f - Width, Canvas->ClipY - 70.f, GEngine->GetSmallFont());
 	}
 	const AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(PlayerOwner);
@@ -122,6 +123,12 @@ void AShardboundHUD::DrawHUD()
 		}
 		const FString Hint = FString::Printf(TEXT("%s: attack    Tab: change hero    Esc: settings"),
 			*Keys->KeyFor(TEXT("Attack")).GetDisplayName(false).ToString());
+		// A dark backing, because the pale cobbles swallow small light text.
+		float HintWidth = 0.f;
+		float HintHeight = 0.f;
+		GetTextSize(Hint, HintWidth, HintHeight, GEngine->GetSmallFont());
+		HintWidth = FMath::Min(HintWidth, Canvas->ClipX - 32.f);
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X - HintWidth * 0.5f - 8.f, Canvas->ClipY - 27.f, HintWidth + 16.f, HintHeight + 4.f);
 		CentreText(Hint, X, Canvas->ClipY - 25.f, Canvas->ClipX - 32.f, GEngine->GetSmallFont(), 1.f,
 			FLinearColor(1.f, 1.f, 1.f, 0.75f));
 	}
