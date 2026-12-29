@@ -1,6 +1,8 @@
 #include "ShardboundHUD.h"
 
 #include "Engine/Canvas.h"
+#include "ShardboundActionHUD.h"
+#include "ShardboundKeyBindings.h"
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
 #include "ShardboundCharacter.h"
@@ -31,7 +33,7 @@ void AShardboundHUD::DrawHUD()
 	const auto Bar = [this, X](float Top, float Width, float Fraction, const FLinearColor& Colour, const TCHAR* Name)
 	{
 		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.6f), X - Width * 0.5f - 2.f, Top - 2.f, Width + 4.f, 18.f);
-		DrawRect(Colour, X - Width * 0.5f, Top, Width * Fraction, 14.f);
+		DrawRect(Colour, X - Width * 0.5f, Top, Width * FMath::Clamp(Fraction, 0.f, 1.f), 14.f);
 		DrawText(Name, FLinearColor::White, X - Width * 0.5f, Top - 22.f, GEngine->GetMediumFont());
 	};
 	const auto Say = [this, X](const TCHAR* Words, float Top, const FLinearColor& Colour)
@@ -43,6 +45,14 @@ void AShardboundHUD::DrawHUD()
 	};
 
 	Bar(Canvas->ClipY - 48.f, 320.f, Hero->GetHealth() / Hero->GetMaxHealth(), FLinearColor(0.1f, 0.75f, 0.65f), Hero->GetKit().Name);
+	if (Hero->GetShield() > 0.f)
+	{
+		const FString Shield = FString::Printf(TEXT("SHIELD +%d"), FMath::CeilToInt(Hero->GetShield()));
+		float Width = 0.f;
+		float Height = 0.f;
+		GetTextSize(Shield, Width, Height, GEngine->GetSmallFont());
+		DrawText(Shield, FLinearColor(1.f, 0.8f, 0.4f), X + 160.f - Width, Canvas->ClipY - 70.f, GEngine->GetSmallFont());
+	}
 	const AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(PlayerOwner);
 	if (Player && Player->IsInSettings())
 	{
@@ -64,7 +74,56 @@ void AShardboundHUD::DrawHUD()
 	}
 	else
 	{
-		DrawText(TEXT("Tab: change hero    Esc: sound and shake"), FLinearColor(1.f, 1.f, 1.f, 0.6f), 16.f, Canvas->ClipY - 30.f, GEngine->GetSmallFont());
+		using namespace ShardboundActionHUD;
+		const FLayout Strip = Layout(Canvas->ClipX, Canvas->ClipY);
+		const UShardboundKeyBindings* Keys = GetDefault<UShardboundKeyBindings>();
+		const float Scale = Strip.Scale;
+		// Text is constrained to its card, including long remapped mouse/keyboard names.
+		const auto CentreText = [this](const FString& Text, float Centre, float Top, float AvailableWidth,
+			UFont* Font, float TextScale, const FLinearColor& Colour)
+		{
+			float Width = 0.f;
+			float Height = 0.f;
+			GetTextSize(Text, Width, Height, Font, TextScale);
+			if (Width > AvailableWidth && Width > 0.f)
+			{
+				TextScale *= AvailableWidth / Width;
+				Width = AvailableWidth;
+			}
+			DrawText(Text, Colour, Centre - Width * 0.5f, Top, Font, TextScale);
+		};
+
+		for (int32 Slot = 0; Slot < Count; ++Slot)
+		{
+			const bool bDodge = Slot == Count - 1;
+			const FName Action = bDodge ? FName(TEXT("Dodge")) : FName(*FString::Printf(TEXT("Ability%d"), Slot + 1));
+			const EState Status = State(Hero->IsAlive(), bDodge ? Hero->IsDodgeReady() : Hero->IsAbilityReady(Slot));
+			const bool bReady = Status == EState::Ready;
+			const FLinearColor Accent = bReady ? (Hero->GetHeroIndex() == 0 ? FLinearColor(0.35f, 0.9f, 0.86f) : FLinearColor(1.f, 0.75f, 0.32f))
+				: Status == EState::Down ? FLinearColor(0.92f, 0.56f, 0.55f) : FLinearColor(0.66f, 0.71f, 0.77f);
+			const float Left = Strip.CardLeft(Slot);
+			const float Top = Strip.Top;
+			const float Width = Strip.CardWidth;
+			const float Height = Strip.CardHeight;
+			const float Centre = Left + Width * 0.5f;
+			// Layered translucent panels with a highlight rim; contrast does not depend on the town background.
+			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.35f), Left + 2.f * Scale, Top + 3.f * Scale, Width, Height);
+			DrawRect(FLinearColor(0.035f, 0.055f, 0.085f, bReady ? 0.86f : 0.94f), Left, Top, Width, Height);
+			DrawRect(FLinearColor(0.22f, 0.3f, 0.39f, 0.3f), Left, Top, Width, 24.f * Scale);
+			DrawRect(FLinearColor(Accent.R, Accent.G, Accent.B, bReady ? 0.85f : 0.35f), Left, Top, Width, 2.f * Scale);
+			DrawRect(FLinearColor(0.75f, 0.86f, 0.95f, 0.18f), Left, Top + Height - Scale, Width, Scale);
+			const FKey Bound = Keys->KeyFor(Action);
+			const FString Key = Bound.IsValid() ? Bound.GetDisplayName(false).ToString() : FString(TEXT("Unbound"));
+			CentreText(Key, Centre, Top + 4.f * Scale, Width - 12.f * Scale, GEngine->GetMediumFont(), Scale, FLinearColor::White);
+			CentreText(ActionName(Hero->GetHeroIndex(), Slot), Centre, Top + 27.f * Scale, Width - 8.f * Scale,
+				GEngine->GetMediumFont(), Scale, FLinearColor(0.95f, 0.97f, 1.f));
+			CentreText(StateText(Status), Centre, Top + 50.f * Scale, Width - 8.f * Scale,
+				GEngine->GetSmallFont(), Scale, Accent);
+		}
+		const FString Hint = FString::Printf(TEXT("%s: attack    Tab: change hero    Esc: settings"),
+			*Keys->KeyFor(TEXT("Attack")).GetDisplayName(false).ToString());
+		CentreText(Hint, X, Canvas->ClipY - 25.f, Canvas->ClipX - 32.f, GEngine->GetSmallFont(), 1.f,
+			FLinearColor(1.f, 1.f, 1.f, 0.75f));
 	}
 	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
 	{
