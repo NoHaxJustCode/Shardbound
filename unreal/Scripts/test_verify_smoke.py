@@ -18,7 +18,7 @@ def full_log():
 
 class SmokeGateTests(unittest.TestCase):
     def test_complete(self):
-        self.assertEqual(len(smoke.REQUIRED), 64)
+        self.assertEqual(len(smoke.REQUIRED), 67)
         self.assertEqual(smoke.verify(full_log())[1], [])
 
     def test_subset_even_if_zero_failures(self):

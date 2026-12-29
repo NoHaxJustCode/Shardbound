@@ -18,6 +18,9 @@
 AShardboundPlayerController::AShardboundPlayerController()
 {
 	bShowMouseCursor = false;
+	// PlayerTick owns the raw settings shortcuts, so it must run during a world pause.
+	PrimaryActorTick.bTickEvenWhenPaused = true;
+	bShouldPerformFullTickWhenPaused = true;
 }
 
 void AShardboundPlayerController::BeginPlay()
@@ -52,6 +55,35 @@ void AShardboundPlayerController::CaptureMouse(bool bCapture)
 		FInputModeGameAndUI Mode;
 		Mode.SetHideCursorDuringCapture(false);
 		SetInputMode(Mode);
+	}
+}
+
+void AShardboundPlayerController::ToggleSettings()
+{
+	if (bMouseCaptured)
+	{
+		// Pause first: never take inputs away from the player while the fight is running.
+		if (!IsPaused())
+		{
+			if (!SetPause(true))
+			{
+				ClientMessage(TEXT("Cannot pause the game right now."));
+				return;
+			}
+			bPausedForSettings = true;
+		}
+		CaptureMouse(false);
+	}
+	else
+	{
+		// Do not remove a pause that another system owns.
+		if (bPausedForSettings && IsPaused() && !SetPause(false))
+		{
+			ClientMessage(TEXT("Cannot resume the game right now."));
+			return;
+		}
+		bPausedForSettings = false;
+		CaptureMouse(true);
 	}
 }
 
@@ -122,7 +154,7 @@ void AShardboundPlayerController::Rebind(FName Action, const FString& KeyName)
 	}
 	else
 	{
-		ClientMessage(FString::Printf(TEXT("No action %s or key %s"), *Action.ToString(), *KeyName));
+		ClientMessage(FString::Printf(TEXT("Cannot bind %s to %s (invalid, reserved or unsupported key)"), *Action.ToString(), *KeyName));
 	}
 }
 
@@ -130,10 +162,10 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
 
-	// Escape frees the mouse, for example to close the window, and takes it back.
+	// Escape pauses combat and opens settings; the second press resumes.
 	if (WasInputKeyJustPressed(EKeys::Escape))
 	{
-		CaptureMouse(!bMouseCaptured);
+		ToggleSettings();
 	}
 
 	if (IsInSettings())
@@ -154,6 +186,8 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 			}
 			ShardboundSound::Play(this, "guard");
 		}
+		// Settings owns its shortcuts; do not select a hero or change aim while paused.
+		return;
 	}
 
 	// Tab brings the choice of hero back, but not in the middle of a fight.
