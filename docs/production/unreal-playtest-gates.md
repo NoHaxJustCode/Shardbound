@@ -1,0 +1,40 @@
+# Unreal first-playtest verification gate (UE-QA-01)
+
+Status: proposed QA gate for D043, based on UE 5.9 baseline `fb59ff2`; no gameplay or canon changes. The old Godot sprint plan remains historical.
+
+## Why
+
+The engine smoke actor skips asset-dependent steps if imported assets are absent. Its final zero-failures line alone does not prove the town, guardian, hero animations, abilities or sounds were tested. The full-playtest gate requires the 64 named baseline checks, zero failures, and exactly one UE 5.9 completion.
+
+## Run
+
+1. Build and import with `unreal/Play.cmd` on the editor machine, then close the game.
+2. Use a fresh log filename for each run (do not reuse a previous pass). Run the editor with `<uproject> -game -windowed -SmokeTest -log=smoke-full.log` and wait for exit without touching input.
+3. From the repo root:
+   ```powershell
+   python unreal/Scripts/verify_smoke.py unreal/Saved/Logs/smoke-full.log
+   python -m unittest discover -s unreal/Scripts -p test_verify_smoke.py
+   ```
+4. Record commit, log filename, run time, exit status, coverage and any failures. Do not commit logs, screenshots containing private information or generated assets. A partial/missing log is a failed full gate, not a product failure diagnosis.
+5. Update the required check names in the verifier and tests whenever the smoke contract intentionally changes. New unique passing checks are allowed; duplicate markers or appended runs are not.
+
+## Human playtest (not replaced by automation)
+
+- Both heroes: choose, move around the house, enter/exit, aim, dodge and use all four skills; verify readable controls and recovery.
+- Guardian: recognize danger without reading docs; dodge and avoid damage, attack until defeated using real inputs, deliberately lose, then restart. The automated victory currently directly reduces guardian health; it is not proof of a fair full fight.
+- Check ability visual/damage alignment while moving and turning, telegraph accuracy, input/animation responsiveness, collision and camera in tight places.
+- Check sound readability and volume, shake-off setting, performance and comfort. Audio log calls do not prove audibility.
+- Capture findings with hero, action, expected/observed result and reproduction steps. Do not mark D043 accepted until the owner has played the actual first 15 minutes.
+
+## Next dispatch candidates
+
+- UE-UX-01: HUD action strip reflects live key remaps and readiness, no fabricated timers; both heroes, dodge, settings and death state; visual review at narrow and wide sizes.
+- UE-COMBAT-01: Mira Q projectile damage must follow its visible launch path after the hero turns or moves. Regression: hit along original path, miss off-path, enforce intended range. Keep tuning provisional.
+- UE-COMBAT-02: decide and test height and obstacle rules for melee/projectiles/area attacks; avoid unapproved gameplay changes.
+- UE-QA-02: full win through real input without direct health mutation; record time-to-kill, damage taken and ability use. Review settings pause behavior separately.
+
+These are proposed task IDs for the Unreal migration, not claims of completion or changes to approved design.
+
+## Baseline evidence (2026-12-29)
+
+The verifier was run against the existing smoke.log ending at 02:42:31 UTC: 64/64 required checks, zero reported failures. This is Claude's existing run, not a new editor run. The verifier's 13 Python unit tests passed locally. The independent reviewer found a split-session log edge case; it was fixed and covered by two additional tests. Human playtest and packaged build remain pending.
