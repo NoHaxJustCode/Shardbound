@@ -26,6 +26,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogSmoke, Log, All);
 AShardboundSmokeTest::AShardboundSmokeTest()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;
 }
 
 void AShardboundSmokeTest::Send(const FKey& Key, bool bDown)
@@ -56,7 +57,10 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	Wait -= DeltaTime;
+	const double RealNow = FPlatformTime::Seconds();
+	const float RealDelta = LastRealTick > 0.0 ? static_cast<float>(RealNow - LastRealTick) : DeltaTime;
+	LastRealTick = RealNow;
+	Wait -= UGameplayStatics::IsGamePaused(this) ? RealDelta : DeltaTime;
 	if (Wait > 0.f)
 	{
 		return;
@@ -80,6 +84,12 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 	static const FVector Ways[] = { FVector(1, 0, 0), FVector(0, 1, 0), FVector(-1, 0, 0), FVector(0, -1, 0) };
 	if (Step < 8)
 	{
+		if (Step == 0)
+		{
+			// Ensure the shake assertions do not depend on a saved user preference.
+			bOriginalShake = GetDefault<UShardboundSettings>()->bShake;
+			GetMutableDefault<UShardboundSettings>()->bShake = true;
+		}
 		const int32 Move = Step / 2;
 		if (Step % 2 == 0)
 		{
@@ -319,12 +329,55 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 			Send(Keys->KeyFor(TEXT("Attack")), false);
 			Check(TEXT("the thrust hurts the guardian"), Stone->GetHealth() < Start.X);
 			FScreenshotRequest::RequestScreenshot(TEXT("fight"), true, false);
-			Stone->Hurt(Stone->GetHealth());
-			Wait = 1.f;
+			// Set up a fresh full-health encounter; no health mutation or teleport during the fight.
+			Stone->Restore();
+			Hero->Become(0);
+			Face();
+			FightTicks = 0;
+			Wait = 0.6f;
 		}
 		else if (Step == 36)
 		{
-			Check(TEXT("the guardian can be beaten"), Stone->IsFallen());
+			// Exercise actual input, movement, cooldowns, and the encounter until victory or timeout.
+			const FKey AttackKey = Keys->KeyFor(TEXT("Attack"));
+			const FKey DodgeKey = Keys->KeyFor(TEXT("Dodge"));
+			const FKey ForwardKey = Keys->KeyFor(TEXT("MoveForward"));
+			const FKey BackKey = Keys->KeyFor(TEXT("MoveBack"));
+			const FKey LanceKey = Keys->KeyFor(TEXT("Ability1"));
+			const FKey FieldKey = Keys->KeyFor(TEXT("Ability2"));
+			const FKey StarKey = Keys->KeyFor(TEXT("Ability4"));
+			const FKey Pulsed[] = { AttackKey, DodgeKey, LanceKey, FieldKey, StarKey };
+			if (!Stone->IsFallen() && Hero->IsAlive() && ++FightTicks < 600)
+			{
+				const FVector To = Stone->GetActorLocation() - At;
+				Player->SetControlRotation(FRotator(-10.f, To.Rotation().Yaw, 0.f));
+				const bool bDanger = Stone->IsMarked(At);
+				const bool bBack = Stone->IsWindingUp() && bDanger;
+				const bool bForward = !Stone->IsWindingUp() && To.Size2D() > Hero->GetKit().Reach + AShardboundGuardian::BodyRadius - 40.f;
+				if (bFightBack != bBack) { Send(BackKey, bBack); bFightBack = bBack; }
+				if (bFightForward != bForward) { Send(ForwardKey, bForward); bFightForward = bForward; }
+				if (FightTicks % 2 == 0)
+				{
+					// Each press is separated from the last by a release so Enhanced Input sees Started.
+					if (bBack && Hero->IsDodgeReady()) { Send(DodgeKey, true); }
+					else if (!bDanger)
+					{
+						if (Hero->IsAbilityReady(0)) { Send(LanceKey, true); }
+						else if (Hero->IsAbilityReady(1)) { Send(FieldKey, true); }
+						else if (Hero->IsAbilityReady(3)) { Send(StarKey, true); }
+						else if (To.Size2D() <= Hero->GetKit().Reach + AShardboundGuardian::BodyRadius) { Send(AttackKey, true); }
+					}
+				}
+				else { for (const FKey& Key : Pulsed) { Send(Key, false); } }
+				Wait = 0.15f;
+				return;
+			}
+			for (const FKey& Key : Pulsed) { Send(Key, false); }
+			Send(ForwardKey, false);
+			Send(BackKey, false);
+			bFightForward = bFightBack = false;
+			Check(TEXT("the guardian can be beaten"), Stone->IsFallen() && Hero->IsAlive());
+			UE_LOG(LogSmoke, Display, TEXT("Real-input fight: %d ticks, hero health %.1f, guardian health %.1f"), FightTicks, Hero->GetHealth(), Stone->GetHealth());
 			FScreenshotRequest::RequestScreenshot(TEXT("won"), true, false);
 			Stone->Restore();
 			Face();
@@ -497,6 +550,11 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 	{
 		Send(EKeys::Escape, false);
 		Check(TEXT("Escape shows the settings"), CastChecked<AShardboundPlayerController>(Player)->IsInSettings());
+		Check(TEXT("settings pauses world"), UGameplayStatics::IsGamePaused(this));
+		PauseHealth = Hero->GetHealth();
+		PauseWorldTime = GetWorld()->GetTimeSeconds();
+		PauseHeroLocation = At;
+		if (TActorIterator<AShardboundGuardian> Stone(GetWorld()); Stone) { PauseGuardianLocation = Stone->GetActorLocation(); }
 		Start.X = GetDefault<UShardboundSettings>()->bShake;
 		Send(EKeys::Five, true);
 	}
@@ -504,21 +562,35 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 	{
 		Send(EKeys::Five, false);
 		Check(TEXT("5 switches screen shake"), GetDefault<UShardboundSettings>()->bShake != (Start.X != 0.0));
+		bool bGuardianStill = true;
+		if (TActorIterator<AShardboundGuardian> Stone(GetWorld()); Stone) { bGuardianStill = Stone->GetActorLocation().Equals(PauseGuardianLocation); }
+		Check(TEXT("settings freezes combat"), UGameplayStatics::IsGamePaused(this) && Hero->GetHealth() == PauseHealth && At.Equals(PauseHeroLocation) && bGuardianStill
+			&& FMath::IsNearlyEqual(GetWorld()->GetTimeSeconds(), PauseWorldTime));
 		FScreenshotRequest::RequestScreenshot(TEXT("settings"), true, false);
 		Wait = 1.f;
 	}
 	else if (Step == 88)
 	{
 		GetMutableDefault<UShardboundSettings>()->bShake = false;
+		const float PreviousShake = Hero->GetShake();
 		Hero->Shake(10.f);
-		Check(TEXT("no shake when it is off"), Hero->GetShake() < 0.1f);
-		GetMutableDefault<UShardboundSettings>()->bShake = Start.X != 0.0;
+		Check(TEXT("no shake when it is off"), FMath::IsNearlyEqual(Hero->GetShake(), PreviousShake));
+		GetMutableDefault<UShardboundSettings>()->bShake = bOriginalShake;
 		for (const TCHAR* Cue : { TEXT("lance_hit"), TEXT("sword_hit"), TEXT("hero_hurt"), TEXT("lance_cast"), TEXT("cleave_cast"), TEXT("rush"),
 			TEXT("guard"), TEXT("mark_cast"), TEXT("big_mark"), TEXT("blast"), TEXT("big_blast"), TEXT("dodge"), TEXT("circle_warning"),
 			TEXT("slam"), TEXT("enemy_down"), TEXT("victory"), TEXT("defeat"), TEXT("footstep_concrete") })
 		{
 			Check(*FString::Printf(TEXT("sound %s played"), Cue), ShardboundSound::Played(Cue) > 0);
 		}
+	}
+	else if (Step == 89)
+	{
+		Send(EKeys::Escape, true);
+	}
+	else if (Step == 90)
+	{
+		Send(EKeys::Escape, false);
+		Check(TEXT("Escape resumes gameplay"), !UGameplayStatics::IsGamePaused(this) && !CastChecked<AShardboundPlayerController>(Player)->IsInSettings());
 	}
 	else
 	{
