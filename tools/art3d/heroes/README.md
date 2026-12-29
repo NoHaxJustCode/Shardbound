@@ -7,11 +7,13 @@
 Python 3.13 with `bpy` 5.3.1, numpy, scipy, scikit-image, opencv-python and OpenEXR. No GPU needed; about 4 minutes in all.
 
 ```
-python mira.py            # builds her in the rest pose: build/mira.blend
-python game.py model      # light meshes, baked textures, skeleton: build/game.blend
+python hero.py            # builds Mira in the rest pose: build/mira.blend
+python game.py model      # light meshes, baked textures, skeleton: build/mira_game.blend
 python game.py export     # animations and FBX files into art-source/characters/mira
 DST=<files>/ python cel.py turn out.png    # loads the FBX files back in and draws them in the approved look
 ```
+
+Put `WHO=cael` in front of any of these for Cael. **Cael's design is waiting for the owner's yes**; he has only an idle pose, and his files are not in `art-source` yet.
 
 `cel.py` also takes `face`, `front` or `back`, and reads `ANIM`, `FRAME`, `YAWS`, `FACE=ALL_Joy`. `check.py` (older, painted light) reads `VIEW=turn,height,width` (195,10,1.6 is close behind her), `AT=x,y,z`, `PX`, `SPP` and `FACE=ALL_Joy`. `source/mira.blend` is the finished rig, to open directly.
 
@@ -19,8 +21,10 @@ DST=<files>/ python cel.py turn out.png    # loads the FBX files back in and dra
 |---|---|
 | `kit.py` | Small mesh toolkit |
 | `base.py` | Loads the base body, its weights, expressions and distance field; pose solver with weapon grip |
-| `wear.py`, `hair.py` | Clothes, armour, simulated cloth, spear; hair |
-| `mira.py` | Flat colours and hems; runs the two above |
+| `common.py` | Shared: face pictures, clothes grown from the body, cloth, hair clumps |
+| `wear.py`, `hair.py` | Mira: clothes, armour, cloth, spear; hair |
+| `cael_wear.py`, `cael_hair.py` | Cael: the same |
+| `hero.py` | Flat colours and hems; runs the two above |
 | `anim.py` | Skeleton, hanging-cloth movement, and the four animations as poses in code |
 | `game.py` | Mesh reduction, texture baking, FBX export |
 | `cel.py` | **The approved look**: flat colour, one hard shadow, outlines. The Unreal shader should match it |

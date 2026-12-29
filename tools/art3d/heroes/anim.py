@@ -5,11 +5,11 @@ from scipy.interpolate import PchipInterpolator
 from base import *
 FPS, S1, S2, sin, cos, pi = 30, 1.07, 107., math.sin, math.cos, math.pi
 APOSE = {}
-for r, s in (("", 1), ("R", -1)): APOSE.update({"hand" + r: (-.004, s * (.108 + .330), 1.307 - .275), "elbow" + r: (-1, 0, 0), "curl" + r: (6, 8, 6), "thumb" + r: .25})
+for r, s in (("", 1), ("R", -1)): APOSE.update({"elbow" + r: (-1, 0, 0), "curl" + r: (6, 8, 6), "thumb" + r: .25})
 class Skeleton:
     scale = S1
     def __init__(s, J, chains):
-        s.J, s.chains = J, chains; R0 = solve(J, APOSE); s.R0 = {k: (R0[k] if k.rstrip("R")[:3] in ("arm", "for", "han", "Thu", "Ind", "Mid", "Rin", "Lit") else np.eye(4)) for k in R0}; at = lambda b, p: xf(s.R0[b], p); m = lambda a, b, t: a * (1 - t) + b * t
+        s.J, s.chains = J, chains; ap = dict(APOSE); [ap.__setitem__("hand" + r, tuple(J["sho" + r] + A(0, y * .768, -.640) * .992 * (np.linalg.norm(J["elb" + r] - J["sho" + r]) + np.linalg.norm(J["wri" + r] - J["elb" + r])))) for r, y in (("", 1), ("R", -1))]; R0 = solve(J, ap); s.R0 = {k: (R0[k] if k.rstrip("R")[:3] in ("arm", "for", "han", "Thu", "Ind", "Mid", "Rin", "Lit") else np.eye(4)) for k in R0}; at = lambda b, p: xf(s.R0[b], p); m = lambda a, b, t: a * (1 - t) + b * t
         B = s.B = []; add = lambda n, p, k, h, t: B.append((n, p, k, np.asarray(h, float), np.asarray(t, float))); hips, sp, ch, c2, nk, hd = (J[k] for k in ("hips", "spine", "chest", "chest2", "neck", "head")); up = A(0, 0, .1)
         add("root", None, "root", A(0, 0, 0), up); add("pelvis", "root", "hips", hips, sp); add("spine_01", "pelvis", "spine", sp, m(sp, ch, .5)); add("spine_02", "spine_01", "spine", m(sp, ch, .5), ch); add("spine_03", "spine_02", "chest", ch, m(ch, c2, .5)); add("spine_04", "spine_03", "chest", m(ch, c2, .5), c2); add("spine_05", "spine_04", "chest2", c2, nk); add("neck_01", "spine_05", "neck", nk, m(nk, hd, .5)); add("neck_02", "neck_01", "neck", m(nk, hd, .5), hd); add("head", "neck_02", "head", hd, hd + up)
         for r, l in (("", "_l"), ("R", "_r")):
@@ -80,7 +80,7 @@ class Skeleton:
                     a = D[:3, :3] @ unit(j[q + 1] - j[q]); b = unit(P[q + 1] - P[q]); x = np.cross(a, b); si = np.linalg.norm(x); R_ = Rotation.from_rotvec(x / (si + 1e-9) * math.atan2(si, a @ b)).as_matrix() if si > 1e-6 else np.eye(3); D = D.copy(); D[:3, :3] = R_ @ D[:3, :3]; D[:3, 3] = P[q] - D[:3, :3] @ j[q]; F[i][f"{c}_{q + 1}"] = D
         return F + ([F[0]] if loop else [])
     def key(s, arm, F, name):
-        arm.animation_data_clear(); act = bpy.data.actions.new("A_Mira_" + name); arm.animation_data_create().action = act; R = {b.name: np.array(b.matrix_local) for b in arm.data.bones}; Z, Zi = np.diag([S2, S2, S2, 1.]), np.diag([1 / S2] * 3 + [1.]); t = np.arange(len(F), dtype=float)
+        arm.animation_data_clear(); act = bpy.data.actions.new("A_" + name); arm.animation_data_create().action = act; R = {b.name: np.array(b.matrix_local) for b in arm.data.bones}; Z, Zi = np.diag([S2, S2, S2, 1.]), np.diag([1 / S2] * 3 + [1.]); t = np.arange(len(F), dtype=float)
         for n, p, k, *_ in s.B:
             rel = np.linalg.inv(R[p]) @ R[n] if p else R[n]; pk = next((b[2] for b in s.B if b[0] == p), None); L = []
             for f in F: P = Z @ f[k] @ Zi @ R[n]; Q = Z @ f[pk] @ Zi @ R[p] if p else np.eye(4); L.append(np.linalg.inv(rel) @ np.linalg.inv(Q) @ P)
@@ -126,4 +126,10 @@ def lance():
         for k in q: c = int(np.prod(shp[k])) if shp[k] else 1; p[k] = v[i:i + c].reshape(shp[k]) if shp[k] else float(v[i]); i += c
         p["shaft"] = (tuple(p["shaft"][0]), tuple(p["shaft"][1])); return p
     return n, False, 0., pose
-ANIMS = {"Idle": idle, "Walk": walk, "Run": run, "Lance_Attack": lance}
+# ---- Cael: sword low in the right hand, the gauntlet hand loose, weight on the back leg
+CSTAND = dict(STAND, move=(0, 0, -.030), hips=(0, 0, -16), spine=(0, 1, 5), chest=(0, 0, 5), chest2=(0, 2, 4), neck=(0, 2, 1), head=(0, -2, 3), shaft=((.10, -.33, .870), (.62, -.30, -.72)), roll=(.72, 0, .62), gripR=0., elbowR=(-1, -.45, .1), curlR=(62, 84, 58), hand=(.02, .330, .900), elbow=(-1, .55, 0), curl=(26, 34, 22), foot=(.10, .125, .121), footR=(-.09, -.115, .121), step=(10, 0, 0), stepR=(-34, 0, 0))
+def cael_idle():
+    def pose(t):
+        a = 2 * pi * t; b, c = sin(a), sin(a - .9); p = dict(CSTAND); p.update(move=(.004 * sin(a), .008 * cos(a), -.030 - .004 * b), chest=(0, -1.2 * b, 5), chest2=(0, 2 - 1.0 * c, 4), neck=(0, 2 + .8 * c, 1), head=(.8 * cos(a), -2 + 1.0 * c, 3 + 1.5 * sin(a + .6)), hand=(.02 + .004 * c, .330 + .004 * b, .900 + .006 * b), shaft=((.10, -.33, .870 + .004 * b), (.62, -.30, -.72))); return p
+    return 90, True, .25, pose
+ANIMS = dict(mira={"Idle": idle, "Walk": walk, "Run": run, "Lance_Attack": lance}, cael={"Idle": cael_idle})

@@ -399,37 +399,43 @@ for ob in list(sc.collection.objects):
     ob.data.materials.append(material(ob.name.split("#")[0]))
 
 # ------------------------------------------------------------ the Lancer
-hero_at, hero_yaw = dict(day=((-.35, -9.6, 0), 100), front=((-.35, -10.1, 0), -66), face=((-1.05, -8.6, 0), -58))[kind]
-before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f"{MIRA}/SK_Mira.fbx"); mira = [o for o in bpy.data.objects if o not in before]
-arm = next(o for o in mira if o.type == "ARMATURE")
-# The clip file has its own rest pose, so its keys cannot be played on the mesh's skeleton. Import its skeleton too and
-# have every bone follow it in world space.
-before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f"{MIRA}/A_Mira_Idle.fbx")
-clip = next(o for o in bpy.data.objects if o not in before and o.type == "ARMATURE")
-for pb in arm.pose.bones:
-    if pb.name in clip.pose.bones:
-        c = pb.constraints.new("COPY_TRANSFORMS"); c.target, c.subtarget = clip, pb.name
-sc.frame_set(1)
-holder = bpy.data.objects.new("holder", None); sc.collection.objects.link(holder)
-holder.location = hero_at; holder.rotation_euler.z = math.radians(hero_yaw)
-for o in (arm, clip):
-    while o.parent: o = o.parent
-    o.parent = holder
-bpy.context.view_layer.update()
-before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f"{MIRA}/SM_Mira_Spear.fbx")
-for o in [o for o in bpy.data.objects if o not in before and o.type == "MESH"]:
-    scale = o.matrix_world.to_scale().x
-    loc, q, _ = (arm.matrix_world @ arm.pose.bones["weapon_r"].matrix).decompose()
-    o.matrix_world = Matrix.Translation(loc) @ q.to_matrix().to_4x4() @ Matrix.Scale(scale, 4)
-    mira.append(o)
+# HEROES: who stands where, as name:folder:x:y:yaw, separated by commas
+place = dict(day=(-.35, -9.6, 100), front=(-.35, -10.1, -66), face=(-1.05, -8.6, -58))[kind]
+mira = []
+for who in os.environ.get("HEROES", f"Mira:{MIRA}").split(","):
+    NM, DIR, *at = who.split(":"); at = [float(q) for q in at] or place; hero_at, hero_yaw = (at[0], at[1], 0), at[2]; ARM = dict(Mira="Spear", Cael="Sword")[NM]
+    before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f"{DIR}/SK_{NM}.fbx"); one = [o for o in bpy.data.objects if o not in before]
+    arm = next(o for o in one if o.type == "ARMATURE")
+    # The clip file has its own rest pose, so its keys cannot be played on the mesh's skeleton. Import its skeleton too and
+    # have every bone follow it in world space.
+    before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f"{DIR}/A_{NM}_Idle.fbx")
+    clip = next(o for o in bpy.data.objects if o not in before and o.type == "ARMATURE")
+    for pb in arm.pose.bones:
+        if pb.name in clip.pose.bones:
+            c = pb.constraints.new("COPY_TRANSFORMS"); c.target, c.subtarget = clip, pb.name
+    sc.frame_set(1)
+    holder = bpy.data.objects.new("holder", None); sc.collection.objects.link(holder)
+    holder.location = hero_at; holder.rotation_euler.z = math.radians(hero_yaw)
+    for o in (arm, clip):
+        while o.parent: o = o.parent
+        o.parent = holder
+    bpy.context.view_layer.update()
+    before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f"{DIR}/SM_{NM}_{ARM}.fbx")
+    for o in [o for o in bpy.data.objects if o not in before and o.type == "MESH"]:
+        scale = o.matrix_world.to_scale().x
+        loc, q, _ = (arm.matrix_world @ arm.pose.bones["weapon_r"].matrix).decompose()
+        o.matrix_world = Matrix.Translation(loc) @ q.to_matrix().to_4x4() @ Matrix.Scale(scale, 4)
+        one.append(o)
+    mira += one
+TEX = {q.split(":")[0]: q.split(":")[1] for q in os.environ.get("HEROES", f"Mira:{MIRA}").split(",")}
 cache = {}
 for o in mira:
     if o.type != "MESH": continue
     for i, m in enumerate(o.data.materials):
         slot = m.name.split(".")[0][2:]
         part = slot.split("_")[1]
-        role = {"Face": "hskin", "Eyes": "hskin", "Body": "hskin", "Hair": "hhair", "Cloth": "hcloth", "Gear": "hgear", "Spear": "hspear"}[part]
-        if slot not in cache: cache[slot] = material(role, f"{MIRA}/T_{slot}_D.png", part == "Eyes")
+        role = {"Face": "hskin", "Eyes": "hskin", "Body": "hskin", "Hair": "hhair", "Cloth": "hcloth", "Gear": "hgear", "Spear": "hspear", "Sword": "hspear"}[part]
+        if slot not in cache: cache[slot] = material(role, f"{TEX[slot.split("_")[0]]}/T_{slot}_D.png", part == "Eyes")
         o.data.materials[i] = cache[slot]
 
 # ------------------------------------------------------------ camera, light, render

@@ -1,5 +1,5 @@
 # ---- hair: a few large, sharp clumps over a smooth cap, tied in a high ponytail
-r_ = np.random.default_rng(7); HC, HR = A(-.010, 0, 1.512), A(.103, .101, .108); HS = lambda p: J["head"] + (np.asarray(p) - J["head"]) * (.86 / .90)
+r_ = np.random.default_rng(7); HC, HR = A(-.010, 0, 1.512), A(.103, .101, .108); HS = lambda p: J["head"] + (np.asarray(p) - J["head"]) * (HEAD / .90)
 C_HA, C_HD, C_HL = "#3b9294", "#2b6c74", "#8fd0c6"
 def hair_image():
     """Three strips side by side: fringe with a jagged shine, plain, and ponytail with a long streak. Roots at the top."""
@@ -8,15 +8,6 @@ def hair_image():
     pts(2, [(.50, .10), (.66, .16), (.62, .34), (.55, .50), (.52, .32), (.44, .40), (.40, .20)])
     a = cv2.resize(q, (w, h), interpolation=cv2.INTER_AREA)[..., None] / 255.; im = im * (1 - a) + hexc(C_HL) * a; return image("hair", im)
 HAIR = material("hair", "#ffffff", .42, img=hair_image()); HV, HF, HU, HT = [], [], [], []
-def lock(P, w, d, N, kind=1, m=22, n=12, peak=.34, root=.55, tip=.85, tail=None):
-    """One clump: a ridged blade of hair that swells from the root and ends in a sharp point."""
-    P = catmull([A(*p) for p in P], m); t = np.linspace(0, 1, m); W = w * np.where(t < peak, root + (1 - root) * np.sin(np.pi / 2 * t / peak), np.clip((1 - t) / (1 - peak), 0, 1) ** tip) + .0002
-    tg = unit(np.gradient(P, axis=0)); N_ = np.broadcast_to(N(P) if callable(N) else N, P.shape); X_ = unit(np.cross(tg, N_)); Y_ = np.cross(X_, tg); a = np.linspace(0, 2 * np.pi, n, endpoint=False); ca, sa = np.cos(a), np.sin(a); sh = np.where(sa > 0, sa ** 1.25, -.35 * np.abs(sa)); k = sum(len(x) for x in HV)
-    HV.append((P[:, None] + X_[:, None] * (W[:, None] * ca)[..., None] + Y_[:, None] * ((W * d / w)[:, None] * sh)[..., None]).reshape(-1, 3)); HF.extend(tuple(i + k for i in q[::-1]) for q in grid_faces(m, n)); HU.append(np.c_[np.tile((kind + .5 + .46 * ca) / 3, m), np.repeat(1 - t, n)]); HT.append(np.repeat(np.full(m, -1.) if tail is None else tail * t, n))
-nrm = lambda P: unit((P - HC) / HR ** 2)
-def on(az, el, k=1.): a, e = math.radians(az), math.radians(el); return HC + HR * k * A(math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))
-def arc(p, q, lift=1.03, k=6):   # path over the skull
-    a, b = (p - HC) / HR, (q - HC) / HR; return [HC + HR * unit(a * (1 - t) + b * t) * (np.linalg.norm(a) * (1 - t) + np.linalg.norm(b) * t) * (1 + (lift - 1) * math.sin(math.pi * t)) for t in np.linspace(0, 1, k)]
 TAIL = on(180, 46, 1.05)
 v, f = sphere(1, n=48, m=36); v = HC + v * HR * 1.035; keep = lambda q: (HC[2] + .42 * HR[2] < v[list(q)][:, 2].mean()) or (v[list(q)][:, 0].mean() < -.022 and v[list(q)][:, 2].mean() > HC[2] - .66 * HR[2]); put("scalp", HS(v), [q for q in f if keep(q)], material("scalp", C_HA), bone="head", uv=np.tile([.5, .5], (len(v), 1)))
 for az, el, w in ((180, -46, .026), (148, -44, .028), (-148, -44, .028), (118, -30, .030), (-118, -30, .030), (92, -6, .030), (-92, -6, .030), (66, 24, .028), (-66, 24, .028), (40, 46, .026), (-40, 46, .026), (12, 58, .024), (-14, 58, .024)):

@@ -350,5 +350,5 @@ def p_head_z(p):  # height of the eyes: just under the middle of her face
 if __name__ == "__main__":
     src, out = sys.argv[1], sys.argv[2]; os.makedirs(out, exist_ok=True)
     T = textures()
-    for name, kind, danger in (("day", "day", False), ("front", "front", False), ("face", "face", False)):
+    for name, kind, danger in [q for q in (("day", "day", False), ("front", "front", False), ("face", "face", False)) if os.path.exists(f"{src}/{q[1]}_id.exr")]:
         cv2.imwrite(f"{out}/{name}.png", draw(src, kind, T, danger)[..., ::-1]); print(name, flush=True)

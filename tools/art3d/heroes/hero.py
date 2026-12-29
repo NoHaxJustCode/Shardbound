@@ -1,9 +1,9 @@
-"""Mira, the Lancer. `python mira.py` builds build/mira.blend; render.py then makes the pictures."""
+"""Builds a hero in the rest pose. `python hero.py` makes Mira, the Lancer; `WHO=cael python hero.py` makes Cael, the Blade. Result: build/<name>.blend."""
 import os, pickle
 from base import *
 import cv2, time
 HERE = os.path.dirname(os.path.abspath(__file__)) + "/"; OUT = os.environ.get("OUT", HERE + "build/"); os.makedirs(OUT, exist_ok=True)
-B = Body(HERE + "source/HairSample_Female.glb"); J = B.j; BN = B.bones
+WHO = os.environ.get("WHO", "mira"); HEAD, FZ, NECK = dict(mira=(.86, 0., 1.352), cael=(.87, .119, 1.462))[WHO]; B = Body(HERE + "source/HairSample_%s.glb" % ("Female" if WHO == "mira" else "Male"), HEAD, FZ, *((.24, .13, (.88, .90, .90, .88)) if WHO == "mira" else (.36, .05, (.95, .95, .95, .93)))); J = B.j; BN = B.bones
 M = {b: np.eye(4) for b in BN}; PIECES = []   # everything is built in the rest pose; game.py puts it on a skeleton
 CH = {}   # hanging parts: chain name -> (parent bone, joints), filled in by wear.py and hair.py
 def rgb(h): return lin(h)
@@ -36,8 +36,10 @@ def image(name, a):
     h, w = a.shape[:2]; im = bpy.data.images.new(name, w, h, alpha=True); q = np.ones((h, w, 4), np.float32); q[..., :a.shape[2]] = a; im.pixels.foreach_set(q[::-1].ravel()); im.pack(); return im
 def pix(im): a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], 4)[::-1].copy()
 C_IV, C_TE, C_INK, C_GO, C_LE, C_CH, C_ST = "#e6dcc8", "#2f7b7e", "#27333f", "#c49a4a", "#4b3a38", "#2d2e37", "#a7b0b6"
+C_SK, C_SS, C_BR, IRIS = "#f2d2bf", "#c98f88", "#173940", ("#14323a", "#24767a", "#1a4f58", "#74d3c4", "#0d1c22")
+if WHO == "cael": C_TE, C_INK, C_LE, C_CH, C_ST = "#c4642c", "#2f2b38", "#5a4034", "#26242c", "#9aa0aa"; C_SK, C_SS, C_BR, IRIS = "#ecc6ae", "#bd8279", "#1d1a22", ("#3a1f12", "#b8641f", "#6e3514", "#f4b04a", "#1a0f0c")   # C_TE is his orange
 IVORY = material("ivory", C_IV); TEAL = material("teal", C_TE); INKC = material("ink", C_INK); CHAR = material("charcoal", C_CH)
-GOLD = material("gold", C_GO, .3, 1.); STEEL = material("steel", C_ST, .25, 1.); LEATHER = DARKL = material("leather", C_LE, .5); GEM = material("gem", "#7fe0d2", .15); WOOD = material("shaft", "#39323a", .5)
+GOLD = material("gold", C_GO, .3, 1.); STEEL = material("steel", C_ST, .25, 1.); LEATHER = DARKL = material("leather", C_LE, .5); GEM = material("gem", "#7fe0d2" if WHO == "mira" else "#ffb545", .15); WOOD = material("shaft", "#39323a", .5)
 # ------------------------------------------------------------------ clean cloth: flat colour, one hem, one emblem
 hexc = lambda x: np.array([int(x[i:i + 2], 16) / 255 for i in (1, 3, 5)])
 def shard(cx, cy, s): return [np.array([(cx, cy - 1.25 * s), (cx + .42 * s, cy - .15 * s), (cx + .10 * s, cy + .55 * s), (cx - .02 * s, cy - .2 * s)]), np.array([(cx - .10 * s, cy - .95 * s), (cx - .10 * s, cy + .05 * s), (cx + .02 * s, cy + 1.2 * s), (cx - .45 * s, cy - .05 * s)])]
@@ -73,4 +75,5 @@ def cloth(name, G, img, nu, nv, W=None, bone=None):
     v, f = sheet(G, nu, nv); uv = np.c_[np.tile(np.linspace(0, 1, nv), nu), np.repeat(np.linspace(1, 0, nu), nv)]
     m = material(name, "#ffffff", .85, img=img)
     return put(name, v, f, m, W=None if W is None else W(v), bone=bone, uv=uv)
-exec(open(HERE + "wear.py").read()); exec(open(HERE + "hair.py").read()); bpy.ops.wm.save_as_mainfile(filepath=OUT + "mira.blend", compress=True); pickle.dump(dict(j=J, chains=CH, bones=BN, keys=B.keys), open(OUT + "rig.pkl", "wb"))
+for f in ("common.py", *(("wear.py", "hair.py") if WHO == "mira" else ("cael_wear.py", "cael_hair.py"))): exec(compile(open(HERE + f).read(), f, "exec"))
+bpy.ops.wm.save_as_mainfile(filepath=OUT + WHO + ".blend", compress=True); pickle.dump(dict(j=J, chains=CH, bones=BN, keys=B.keys), open(OUT + WHO + ".pkl", "wb"))

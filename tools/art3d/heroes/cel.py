@@ -2,12 +2,12 @@
 `python cel.py <shot> <out.png> [street.png]`. Shots: face, front, back (these two stand in the street), turn (four sides on grey)."""
 import sys, os, math, bpy, numpy as np, cv2
 from mathutils import Vector, Matrix
-DST = os.environ.get("DST", "/tmp/mira_new/"); BL = os.environ.get("BLEND", os.path.dirname(os.path.abspath(__file__)) + "/build/game.blend"); shot, out = sys.argv[1:3]; W, H = 1600, 900; SS = float(os.environ.get("SS", 1.5)); INK = "#15131a"
+WHO = os.environ.get("WHO", "mira"); NM = WHO.capitalize(); ARM = "Spear" if WHO == "mira" else "Sword"; DST = os.environ.get("DST", os.path.dirname(os.path.abspath(__file__)) + "/../../../art-source/characters/" + WHO + "/"); shot, out = sys.argv[1:3]; W, H = 1600, 900; SS = float(os.environ.get("SS", 1.5)); INK = "#15131a"
 lin = lambda h: [(lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)]
-SH = dict(Face="#c98f88", Eyes="#d8cfd8", Body="#c98f88", Hair="#7d86a8", Cloth="#8f88ab", Gear="#857fa3", Spear="#857fa3")   # what shade does to each colour (multiplied)
+SH = dict(Face="#c98f88", Eyes="#d8cfd8", Body="#c98f88", Hair="#7d86a8", Cloth="#8f88ab", Gear="#857fa3", Spear="#857fa3", Sword="#857fa3")   # what shade does to each colour (multiplied)
 def hero(at=(0, 0, 0), yaw=0, line=.0022, sun=(-.3, -.75, .55), spear=True):
-    before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=DST + "SK_Mira.fbx"); O = [o for o in bpy.data.objects if o not in before]; arm = next(o for o in O if o.type == "ARMATURE")
-    before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=DST + f"A_Mira_{os.environ.get('ANIM', 'Idle')}.fbx"); clip = next(o for o in bpy.data.objects if o not in before and o.type == "ARMATURE")
+    before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=DST + f"SK_{NM}.fbx"); O = [o for o in bpy.data.objects if o not in before]; arm = next(o for o in O if o.type == "ARMATURE")
+    before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=DST + f"A_{NM}_{os.environ.get('ANIM', 'Idle')}.fbx"); clip = next(o for o in bpy.data.objects if o not in before and o.type == "ARMATURE")
     for b in arm.pose.bones:
         if b.name in clip.pose.bones: c = b.constraints.new("COPY_TRANSFORMS"); c.target, c.subtarget = clip, b.name
     bpy.context.scene.frame_set(int(os.environ.get("FRAME", 1))); h = bpy.data.objects.new("holder", None); bpy.context.scene.collection.objects.link(h); h.location = at; h.rotation_euler.z = math.radians(yaw)
@@ -16,7 +16,7 @@ def hero(at=(0, 0, 0), yaw=0, line=.0022, sun=(-.3, -.75, .55), spear=True):
         for k in (o.data.shape_keys.key_blocks if o.type == "MESH" and o.data.shape_keys else ()): k.value = float(k.name in os.environ.get("FACE", "").split(","))
     bpy.context.view_layer.update(); L = Vector(sun).normalized()
     if spear:
-        before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=DST + "SM_Mira_Spear.fbx"); o = next(o for o in bpy.data.objects if o not in before and o.type == "MESH"); sc = o.matrix_world.to_scale().x; loc, q, _ = (arm.matrix_world @ arm.pose.bones["weapon_r"].matrix).decompose(); o.matrix_world = Matrix.Translation(loc) @ q.to_matrix().to_4x4() @ Matrix.Scale(sc, 4); M = o.matrix_world.copy(); o.parent = h; o.matrix_world = M; O.append(o)
+        before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=DST + f"SM_{NM}_{ARM}.fbx"); o = next(o for o in bpy.data.objects if o not in before and o.type == "MESH"); sc = o.matrix_world.to_scale().x; loc, q, _ = (arm.matrix_world @ arm.pose.bones["weapon_r"].matrix).decompose(); o.matrix_world = Matrix.Translation(loc) @ q.to_matrix().to_4x4() @ Matrix.Scale(sc, 4); M = o.matrix_world.copy(); o.parent = h; o.matrix_world = M; O.append(o)
     ink = shell(); cache = {}
     for o in [o for o in O if o.type == "MESH" and "Head" in o.name]:   # eyes are drawn, so they get no outline of their own
         old = set(bpy.data.objects); bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.separate(type="MATERIAL"); bpy.ops.object.mode_set(mode="OBJECT"); O += [x for x in bpy.data.objects if x not in old]
@@ -35,14 +35,14 @@ def nodes(name):
 def shell():
     m, t, o = nodes("hull"); e = t.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = (*lin(INK), 1); r = t.nodes.new("ShaderNodeBsdfTransparent"); g = t.nodes.new("ShaderNodeNewGeometry"); x = t.nodes.new("ShaderNodeMixShader"); l = t.nodes.new("ShaderNodeLightPath"); a = t.nodes.new("ShaderNodeMath"); a.operation = "MAXIMUM"; t.links.new(g.outputs["Backfacing"], a.inputs[0]); a.inputs[1].default_value = 0; t.links.new(a.outputs[0], x.inputs[0]); t.links.new(e.outputs[0], x.inputs[1]); t.links.new(r.outputs[0], x.inputs[2]); t.links.new(x.outputs[0], o.inputs[0]); return m
 def cel(k, L):
-    m, t, o = nodes("cel_" + k); N, K = t.nodes, t.links; i = N.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(DST + f"T_Mira_{k}_D.png", check_existing=True); g = N.new("ShaderNodeNewGeometry")
+    m, t, o = nodes("cel_" + k); N, K = t.nodes, t.links; i = N.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(DST + f"T_{NM}_{k}_D.png", check_existing=True); g = N.new("ShaderNodeNewGeometry")
     def math_(op, a, b): n = N.new("ShaderNodeMath"); n.operation = op; [K.new(q, n.inputs[j]) if hasattr(q, "links") else setattr(n.inputs[j], "default_value", q) for j, q in enumerate((a, b))]; return n.outputs[0]
     def dot(v): n = N.new("ShaderNodeVectorMath"); n.operation = "DOT_PRODUCT"; K.new(g.outputs["Normal"], n.inputs[0]); K.new(v, n.inputs[1]) if hasattr(v, "links") else setattr(n.inputs[1], "default_value", v); return n.outputs["Value"]
     def mul(a, c, f, mode="MULTIPLY"): n = N.new("ShaderNodeMix"); n.data_type = "RGBA"; n.blend_type = mode; K.new(f, n.inputs[0]); K.new(a, n.inputs[6]); n.inputs[7].default_value = (*c, 1); return n.outputs[2]
     c = i.outputs[0]
     if k != "Eyes": c = mul(c, lin(SH[k]), math_("LESS_THAN", dot(L), {"Face": -.12, "Body": .05, "Hair": .02, "Cloth": -.06}.get(k, .10)), "DARKEN" if k in ("Face", "Body") else "MULTIPLY")
-    if k in ("Gear", "Spear"):   # metal: one hard glint and one dark band
-        s = N.new("ShaderNodeSeparateColor"); q = N.new("ShaderNodeTexImage"); q.image = bpy.data.images.load(DST + f"T_Mira_{k}_ORM.png", check_existing=True); q.image.colorspace_settings.name = "Non-Color"; K.new(q.outputs[0], s.inputs[0]); metal = math_("MULTIPLY", math_("GREATER_THAN", s.outputs[2], .5), math_("LESS_THAN", s.outputs[1], .275))
+    if k in ("Gear", "Spear", "Sword"):   # metal: one hard glint and one dark band
+        s = N.new("ShaderNodeSeparateColor"); q = N.new("ShaderNodeTexImage"); q.image = bpy.data.images.load(DST + f"T_{NM}_{k}_ORM.png", check_existing=True); q.image.colorspace_settings.name = "Non-Color"; K.new(q.outputs[0], s.inputs[0]); metal = math_("MULTIPLY", math_("GREATER_THAN", s.outputs[2], .5), math_("LESS_THAN", s.outputs[1], .275))
         h = N.new("ShaderNodeVectorMath"); h.operation = "ADD"; K.new(g.outputs["Incoming"], h.inputs[0]); h.inputs[1].default_value = L; h2 = N.new("ShaderNodeVectorMath"); h2.operation = "NORMALIZE"; K.new(h.outputs[0], h2.inputs[0]); c = mul(c, (1.9, 1.85, 1.75), math_("MULTIPLY", metal, math_("GREATER_THAN", dot(h2.outputs[0]), .955)))
     e = N.new("ShaderNodeEmission"); K.new(c, e.inputs[0]); last = e.outputs[0]
     if k == "Eyes": x = N.new("ShaderNodeMixShader"); r = N.new("ShaderNodeBsdfTransparent"); K.new(i.outputs[1], x.inputs[0]); K.new(r.outputs[0], x.inputs[1]); K.new(last, x.inputs[2]); last = x.outputs[0]
@@ -62,7 +62,9 @@ if __name__ == "__main__":
         for y in [float(x) for x in os.environ.get("YAWS", "-90,-45,0,90").split(",")]: h.rotation_euler.z = math.radians(y); r.append(rim(draw(500, 900), 1.2))
         a = np.hstack(r); bg = np.float32([.70, .74, .76])
     else:
-        q = SHOTS[shot]; arm, h = hero(q["at"], q["yaw"], q["line"], q["sun"], spear=shot != "face")
+        q = SHOTS[shot]; pl = os.environ.get("PLACE")   # x,y,turn
+        if pl: x, y, t = [float(k) for k in pl.split(",")]; q["at"], q["yaw"] = (x, y, 0), t
+        arm, h = hero(q["at"], q["yaw"], q["line"], q["sun"], spear=shot != "face")
         if shot == "face": hd = arm.matrix_world @ arm.pose.bones["head"].head; q["look"] = hd + Vector((.17, 0, .03)); q["pos"] = q["look"] + Vector((0, -1.55, 0))
         camera(q["pos"], q["look"], q["lens"]); a = rim(draw(), q["px"] * SS); bg = cv2.resize(cv2.imread(sys.argv[3]), (a.shape[1], a.shape[0]), interpolation=cv2.INTER_CUBIC).astype(np.float32) / 255 if len(sys.argv) > 3 else np.float32([.70, .74, .76])
     im = a[..., :3] * a[..., 3:] + bg * (1 - a[..., 3:]); cv2.imwrite(out, (cv2.resize(im, None, fx=1 / SS, fy=1 / SS, interpolation=cv2.INTER_AREA).clip(0, 1) * 255).astype(np.uint8))
