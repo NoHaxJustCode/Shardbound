@@ -33,10 +33,12 @@ for k, m in B.m.items():
     if "Face_00" in k or "Body" in k: v = v
     put("skin_" + k[11:20], v, m["f"], mt, W=W, uv=m["uv"]); o = PIECES[-1]; o["face"] = bool(m["shapes"])
     if m["shapes"]:
+        D = {nm.split("Fcl_")[-1]: q - m["v"] for nm, q in zip(B.keys, m["shapes"])}
+        if WHO == "cael":   # his everyday face is calm with a slight smile (the owner's choice); the stern one is a shape for fights
+            rest = .45 * D["MTH_Fun"] + .15 * D["BRW_Sorrow"]; v = v + rest; o.data.vertices.foreach_set("co", v.astype(np.float32).ravel()); D["ALL_Serious"] = .45 * D["BRW_Angry"] + .25 * D["EYE_Angry"] - rest
         o.shape_key_add(name="Basis")
-        for nm, q in zip(B.keys, m["shapes"]):
-            d = q - m["v"]
-            if np.abs(d).max() > 1e-5: k_ = o.shape_key_add(name=nm.split("Fcl_")[-1], from_mix=False); k_.data.foreach_set("co", (v + d).astype(np.float32).ravel()); k_.value = 0
+        for nm, d in D.items():
+            if np.abs(d).max() > 1e-5: k_ = o.shape_key_add(name=nm, from_mix=False); k_.data.foreach_set("co", (v + d).astype(np.float32).ravel()); k_.value = 0
 # ---- close-fitting pieces, grown outward from the skin
 def worn(name, fn, lo, hi, mat, res=.004, blur=2.2, bone=None, only=None):
     v, f, n = B.shell(fn, lo, hi, res, blur); print(name, len(v), round(time.time() - t0), flush=True); o = put(name, v, f, mat, bone=bone, W=None if bone else B.weigh(v, only=only)); m = o.modifiers.new("smooth", "SMOOTH"); m.factor = .5; m.iterations = 5; return o
