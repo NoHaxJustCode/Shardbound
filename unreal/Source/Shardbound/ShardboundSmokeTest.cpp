@@ -354,12 +354,14 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 				const bool bDanger = Stone->IsMarked(At);
 				const bool bBack = Stone->IsWindingUp() && bDanger;
 				const bool bForward = !Stone->IsWindingUp() && To.Size2D() > Hero->GetKit().Reach + AShardboundGuardian::BodyRadius - 40.f;
+				// A dodge goes where the hero is already heading, so back must have been held since the last look.
+				const bool bWasBacking = bFightBack;
 				if (bFightBack != bBack) { Send(BackKey, bBack); bFightBack = bBack; }
 				if (bFightForward != bForward) { Send(ForwardKey, bForward); bFightForward = bForward; }
 				if (FightTicks % 2 == 0)
 				{
 					// Each press is separated from the last by a release so Enhanced Input sees Started.
-					if (bBack && Hero->IsDodgeReady()) { Send(DodgeKey, true); }
+					if (bBack && bWasBacking && Hero->IsDodgeReady()) { Send(DodgeKey, true); }
 					else if (!bDanger)
 					{
 						if (Hero->IsAbilityReady(0)) { Send(LanceKey, true); }
