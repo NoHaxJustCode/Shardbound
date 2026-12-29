@@ -46,3 +46,8 @@ The smoke victory now starts from full health and uses attack, ability, movement
 The new C++ has not been compiled or exercised: the isolated UnrealBuildTool attempt was denied access to its AppData configuration path before compilation. Run the build, the Unreal automation tests, a fresh full smoke log, and the manual checks before accepting. Prototype tuning is unchanged; a full win must be demonstrated, not assumed.
 
 Controls: reserved menu keys and invalid inputs are rejected; malformed saved overrides are normalized without duplicate bindings. Existing saved valid assignments retain the same config schema. The controller, key binding and control-test translation units and the corrected smoke-test translation unit each compiled to isolated objects with existing UE 5.9 generated headers/PCH. Independent source review passed. The 13 updated Python verifier tests passed, and the old 64/67 log was correctly rejected. This is not a linked build or a fresh runtime test.
+
+## Fixes from the first full run (2026-12-29, UE 5.9)
+
+- The real-input fight pressed Dodge in the same frame as Back, so the hero dodged toward the guardian and lost (hero 0, guardian 106). The test now dodges only once Back has been held. Three runs: 67/67, won with the hero at 100.
+- With settings pausing the world, the music kept playing but 1/2 did not change its volume until resume. The music now ticks while paused, with its fades and timers held.

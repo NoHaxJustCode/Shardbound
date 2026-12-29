@@ -71,6 +71,8 @@ int32 ShardboundSound::Played(FName Cue)
 AShardboundMusic::AShardboundMusic()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	// The music plays on while settings pause the game, so the volume keys must still reach it.
+	PrimaryActorTick.bTickEvenWhenPaused = true;
 }
 
 UAudioComponent* AShardboundMusic::Track(const TCHAR* Name)
@@ -95,6 +97,11 @@ void AShardboundMusic::BeginPlay()
 void AShardboundMusic::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	// Paused, only the volume changes: fades and the calm and duck timers wait.
+	if (GetWorld()->IsPaused())
+	{
+		DeltaTime = 0.f;
+	}
 
 	bool bHunted = false;
 	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
