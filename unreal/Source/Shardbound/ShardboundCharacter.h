@@ -9,7 +9,7 @@ class UCameraComponent;
 class UMaterialInstanceDynamic;
 class USpringArmComponent;
 class UStaticMeshComponent;
-
+class FShardboundLancePath;
 /** What sets one playable hero apart. Distances are centimetres; numbers are provisional. */
 struct FHeroKit
 {
@@ -162,6 +162,10 @@ private:
 	FVector GroundAim(float Range) const;
 	/** Hurts the guardian if it is within Radius of the point, or of the line to it. */
 	void Blast(const FVector& From, const FVector& To, float Radius, float Damage, const FColor& Colour);
+	TSharedPtr<FShardboundLancePath> ActiveLance;
+	void LaunchLance();
+	void AdvanceLance(float DeltaTime);
+	void CancelLance();
 	void MiraAbility(int32 Slot);
 	void CaelAbility(int32 Slot);
 	void Dash(float Distance);
