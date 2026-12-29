@@ -17,53 +17,90 @@ const TArray<FShardboundKeyBinding>& UShardboundKeyBindings::Defaults()
 	return Table;
 }
 
-FKey UShardboundKeyBindings::KeyFor(FName Action) const
+namespace
 {
-	for (const FShardboundKeyBinding& Binding : Overrides)
+	FShardboundKeyBinding* FindAction(TArray<FShardboundKeyBinding>& Bindings, FName Action)
 	{
-		if (Binding.Action == Action && Binding.Key.IsValid())
+		return Bindings.FindByPredicate([Action](const FShardboundKeyBinding& Entry) { return Entry.Action == Action; });
+	}
+
+	// Swap on conflict, preserving the invariant that each action has exactly one distinct key.
+	bool ApplyBinding(TArray<FShardboundKeyBinding>& Bindings, FName Action, FKey Key)
+	{
+		FShardboundKeyBinding* Wanted = FindAction(Bindings, Action);
+		if (!Wanted)
 		{
-			return Binding.Key;
+			return false;
+		}
+		FShardboundKeyBinding* Owner = Bindings.FindByPredicate([Key](const FShardboundKeyBinding& Entry) { return Entry.Key == Key; });
+		if (Owner && Owner != Wanted)
+		{
+			Owner->Key = Wanted->Key;
+		}
+		Wanted->Key = Key;
+		return true;
+	}
+}
+
+bool UShardboundKeyBindings::IsAssignableKey(FKey Key)
+{
+	return Key.IsValid() && Key.IsBindableToActions() && Key.IsDigital() && !Key.IsButtonAxis()
+		&& !Key.IsTouch() && !Key.IsGesture() && !Key.IsVirtual() && !Key.IsDeprecated()
+		&& Key != EKeys::AnyKey && Key != EKeys::Escape && Key != EKeys::Tab
+		&& Key != EKeys::One && Key != EKeys::Two && Key != EKeys::Three && Key != EKeys::Four && Key != EKeys::Five;
+}
+
+TArray<FShardboundKeyBinding> UShardboundKeyBindings::Resolve(const TArray<FShardboundKeyBinding>& Saved)
+{
+	TArray<FShardboundKeyBinding> Result = Defaults();
+	TSet<FName> SeenActions;
+	TSet<FKey> SeenKeys;
+	for (const FShardboundKeyBinding& Entry : Saved)
+	{
+		// Keep the first valid assignment in malformed config, not duplicate or reserved keys.
+		if (IsAssignableKey(Entry.Key) && !SeenActions.Contains(Entry.Action) && !SeenKeys.Contains(Entry.Key)
+			&& ApplyBinding(Result, Entry.Action, Entry.Key))
+		{
+			SeenActions.Add(Entry.Action);
+			SeenKeys.Add(Entry.Key);
 		}
 	}
-	for (const FShardboundKeyBinding& Binding : Defaults())
+	return Result;
+}
+
+FKey UShardboundKeyBindings::KeyFor(FName Action) const
+{
+	TArray<FShardboundKeyBinding> Bindings = Resolve(Overrides);
+	if (const FShardboundKeyBinding* Binding = FindAction(Bindings, Action))
 	{
-		if (Binding.Action == Action)
-		{
-			return Binding.Key;
-		}
+		return Binding->Key;
 	}
 	return EKeys::Invalid;
 }
 
-bool UShardboundKeyBindings::Rebind(FName Action, FKey Key)
+bool UShardboundKeyBindings::Rebind(FName Action, FKey Key, bool bPersist)
 {
-	const FKey Old = KeyFor(Action);
-	if (!Old.IsValid() || !Key.IsValid())
+	if (!IsAssignableKey(Key))
 	{
 		return false;
 	}
-	for (const FShardboundKeyBinding& Binding : Defaults())
+	TArray<FShardboundKeyBinding> Bindings = Resolve(Overrides);
+	if (!ApplyBinding(Bindings, Action, Key))
 	{
-		if (Binding.Action != Action && KeyFor(Binding.Action) == Key)
+		return false;
+	}
+	// Rebuild the saved overrides from the effective mapping, also dropping any stale entries.
+	Overrides.Reset();
+	for (int32 I = 0; I < Bindings.Num(); ++I)
+	{
+		if (Bindings[I].Key != Defaults()[I].Key)
 		{
-			Set(Binding.Action, Old);
+			Overrides.Add(Bindings[I]);
 		}
 	}
-	Set(Action, Key);
-	SaveConfig();
+	if (bPersist)
+	{
+		SaveConfig();
+	}
 	return true;
-}
-
-void UShardboundKeyBindings::Set(FName Action, FKey Key)
-{
-	for (FShardboundKeyBinding& Binding : Overrides)
-	{
-		if (Binding.Action == Action)
-		{
-			Binding.Key = Key;
-			return;
-		}
-	}
-	Overrides.Add({ Action, Key });
 }

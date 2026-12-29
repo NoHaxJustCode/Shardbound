@@ -38,3 +38,11 @@ These are proposed task IDs for the Unreal migration, not claims of completion o
 ## Baseline evidence (2026-12-29)
 
 The verifier was run against the existing smoke.log ending at 02:42:31 UTC: 64/64 required checks, zero reported failures. This is Claude's existing run, not a new editor run. The verifier's 13 Python unit tests passed locally. The independent reviewer found a split-session log edge case; it was fixed and covered by two additional tests. Human playtest and packaged build remain pending.
+
+## UE-QA-02 and UE-CONTROLS-01 (staged 2026-12-29)
+
+The smoke victory now starts from full health and uses attack, ability, movement and dodge inputs until victory/death/timeout rather than forcing guardian health to zero. Position and facing are initialized by the fixture; the harness aims via control rotation during the encounter. This is an integration test, not a replacement for a human playtest. Loss still uses a low-health fixture for deterministic reset coverage. Three new required checks cover pausing, freezing actor positions/health, and resuming; the full verifier now requires 67 checks. The historical 64-check log is deliberately insufficient for this version.
+
+The new C++ has not been compiled or exercised: the isolated UnrealBuildTool attempt was denied access to its AppData configuration path before compilation. Run the build, the Unreal automation tests, a fresh full smoke log, and the manual checks before accepting. Prototype tuning is unchanged; a full win must be demonstrated, not assumed.
+
+Controls: reserved menu keys and invalid inputs are rejected; malformed saved overrides are normalized without duplicate bindings. Existing saved valid assignments retain the same config schema. The controller, key binding and control-test translation units and the corrected smoke-test translation unit each compiled to isolated objects with existing UE 5.9 generated headers/PCH. Independent source review passed. The 13 updated Python verifier tests passed, and the old 64/67 log was correctly rejected. This is not a linked build or a fresh runtime test.

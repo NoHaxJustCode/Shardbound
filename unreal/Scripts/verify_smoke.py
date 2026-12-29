@@ -32,7 +32,8 @@ GROUPS = {
         *(f"Cael ability {n} hurts the guardian" for n in (1, 3, 4)),
         "Guard gives a shield",
     ),
-    "settings": ("Escape shows the settings", "5 switches screen shake", "no shake when it is off"),
+    "settings": ("Escape shows the settings", "settings pauses world", "5 switches screen shake",
+                 "settings freezes combat", "no shake when it is off", "Escape resumes gameplay"),
     "audio": tuple(f"sound {cue} played" for cue in (
         "lance_hit", "sword_hit", "hero_hurt", "lance_cast", "cleave_cast",
         "rush", "guard", "mark_cast", "big_mark", "blast", "big_blast",

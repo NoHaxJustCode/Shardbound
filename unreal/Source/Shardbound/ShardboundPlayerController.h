@@ -44,8 +44,10 @@ private:
 
 	bool bMouseCaptured = true;
 	bool bChoosing = false;
+	bool bPausedForSettings = false;
 
 	void CaptureMouse(bool bCapture);
+	void ToggleSettings();
 	void BuildMapping();
 	void Look(const FInputActionValue& Value);
 	void Move(const FInputActionValue& Value, FVector2D Direction);

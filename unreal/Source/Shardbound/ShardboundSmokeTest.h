@@ -23,6 +23,15 @@ private:
 	int32 Tries = 0;
 	float Wait = 8.f;
 	int32 Failures = 0;
+	int32 FightTicks = 0;
+	bool bFightForward = false;
+	bool bFightBack = false;
+	double LastRealTick = 0.0;
+	FVector PauseHeroLocation = FVector::ZeroVector;
+	FVector PauseGuardianLocation = FVector::ZeroVector;
+	float PauseHealth = 0.f;
+	double PauseWorldTime = 0.0;
+	bool bOriginalShake = true;
 	FVector Start = FVector::ZeroVector;
 
 	void Send(const FKey& Key, bool bDown);

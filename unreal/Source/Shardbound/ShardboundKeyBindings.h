@@ -29,12 +29,16 @@ public:
 
 	FKey KeyFor(FName Action) const;
 
-	/** Puts Key on Action. An action that already had Key takes the old one, so no key does two things. */
-	bool Rebind(FName Action, FKey Key);
+	/** Keyboard/mouse and digital input keys, excluding the fixed menu shortcuts. */
+	static bool IsAssignableKey(FKey Key);
+
+	/** Restore a unique, valid mapping from potentially stale or corrupt config entries. */
+	static TArray<FShardboundKeyBinding> Resolve(const TArray<FShardboundKeyBinding>& Saved);
+
+	/** Puts Key on Action, swapping any old owner. bPersist=false applies only in memory. */
+	bool Rebind(FName Action, FKey Key, bool bPersist = true);
 
 private:
 	UPROPERTY(Config)
 	TArray<FShardboundKeyBinding> Overrides;
-
-	void Set(FName Action, FKey Key);
 };
