@@ -21,7 +21,7 @@ def vnorm(v, f):
         for i in range(k): np.add.at(n, q[:, i], c)
     return unit(n)
 class Body:
-    def __init__(s, path, head=.86):
+    def __init__(s, path, head=.86, fz=0., squint=.24, jaw=.13, slim=(.88, .90, .90, .88), slant=.13):
         bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=path)
         rot = lambda v: np.c_[v[:, 1], -v[:, 0], v[:, 2]]
         arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]; s.J = {}
@@ -41,8 +41,9 @@ class Body:
         for o in list(bpy.data.objects): bpy.data.objects.remove(o)
         c = s.J["J_Bip_C_Head"] + A(0, 0, .0)
         def warp(v):   # calmer, narrower eyes for a grown fighter; the same bend for skin, lashes and every expression
-            w = np.exp(-(((np.abs(v[:, 1]) - .040) / .034) ** 2 + ((v[:, 2] - 1.482) / .030) ** 2) ** 2) * (v[:, 0] > .03); v = v.copy(); v[:, 2] += (1.476 - v[:, 2]) * .24 * w + (np.abs(v[:, 1]) - .034) * .13 * w
-            st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); f = st(.02, .06, v[:, 0]); lo = st(1.452, 1.405, v[:, 2]) * f; v[:, 1] *= 1 - .13 * lo; v[:, 2] -= .006 * st(1.440, 1.410, v[:, 2]) * f; return v   # a narrower jaw and a finer chin
+            v = v - [0, 0, fz]
+            w = np.exp(-(((np.abs(v[:, 1]) - .040) / .034) ** 2 + ((v[:, 2] - 1.482) / .030) ** 2) ** 2) * (v[:, 0] > .03); v = v.copy(); v[:, 2] += (1.476 - v[:, 2]) * squint * w + (np.abs(v[:, 1]) - .034) * slant * w
+            st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); f = st(.02, .06, v[:, 0]); lo = st(1.452, 1.405, v[:, 2]) * f; v[:, 1] *= 1 - jaw * lo; v[:, 2] -= .006 * st(1.440, 1.410, v[:, 2]) * f; return v + [0, 0, fz]   # a narrower jaw and a finer chin
         for q, m in s.m.items():   # smaller head for an adult, heroic build
             k = np.array([w.get("head", 0) for w in m["w"]])[:, None]; fit = lambda v: (lambda u: u * (1 - k) + (c + (u - c) * head) * k)(warp(v) if m["shapes"] else v); m["v"], m["shapes"] = fit(m["v"]), [fit(q) for q in m["shapes"]]
         J = s.J; g = lambda n: J["J_Bip_" + n]
@@ -53,7 +54,7 @@ class Body:
                 for i in (1, 2, 3): s.j[f"{f}{i}{r}"] = g(f"{a}_{f}{i}")
         # Slimmer limbs and waist: everything closes in on its own bone, joints stay where they are.
         q = s.m[[k for k in s.m if "Body" in k][0]]
-        for b, a, e, k in [x for r in ("", "R") for x in (("arm" + r, "sho" + r, "elb" + r, .88), ("fore" + r, "elb" + r, "wri" + r, .90), ("thigh" + r, "hip" + r, "kne" + r, .90), ("shin" + r, "kne" + r, "ank" + r, .88))]:
+        for b, a, e, k in [x for r in ("", "R") for x in (("arm" + r, "sho" + r, "elb" + r, slim[0]), ("fore" + r, "elb" + r, "wri" + r, slim[1]), ("thigh" + r, "hip" + r, "kne" + r, slim[2]), ("shin" + r, "kne" + r, "ank" + r, slim[3]))]:
             w = np.array([z.get(b, 0) / sum(z.values()) for z in q["w"]])[:, None]; d = unit(s.j[e] - s.j[a]); u = q["v"] - s.j[a]; q["v"] = q["v"] - (u - (u @ d)[:, None] * d) * (1 - k) * w
         w = np.array([(z.get("spine", 0) + z.get("chest", 0) + .6 * z.get("hips", 0)) / sum(z.values()) for z in q["w"]])[:, None]; q["v"] = q["v"] * (1 - w * [0, .06, 0])
         # Dense surface samples: weights and distance for everything that is worn.

@@ -1,4 +1,4 @@
-# Hero models: Mira, the Lancer
+# Hero models: Mira, the Lancer, and Cael, the Blade
 
 **Status: look approved by the owner ("perfect", 2026-12-28), exported.** Game files, import notes and the shader recipe: [art-source/characters/mira](../../../art-source/characters/mira/README.md). They have not judged the animations. Pictures: [the look](pictures/mira-look.jpg), [moves](pictures/mira-moves.jpg), [expressions](pictures/mira-expressions.png).
 
@@ -7,11 +7,13 @@
 Python 3.13 with `bpy` 5.3.1, numpy, scipy, scikit-image, opencv-python and OpenEXR. No GPU needed; about 4 minutes in all.
 
 ```
-python mira.py            # builds her in the rest pose: build/mira.blend
-python game.py model      # light meshes, baked textures, skeleton: build/game.blend
+python hero.py            # builds Mira in the rest pose: build/mira.blend
+python game.py model      # light meshes, baked textures, skeleton: build/mira_game.blend
 python game.py export     # animations and FBX files into art-source/characters/mira
 DST=<files>/ python cel.py turn out.png    # loads the FBX files back in and draws them in the approved look
 ```
+
+Put `WHO=cael` in front of any of these for Cael. **His look is approved too ("yes its good", 2026-12-29)** and exported: [art-source/characters/cael](../../../art-source/characters/cael/README.md). Pictures: [the look](pictures/cael-look.jpg), [moves](pictures/cael-moves.jpg), [expressions](pictures/cael-expressions.png). `HAIR_ONLY=1` builds just his head, for quick work on hair; `STYLE=1` to `3` are haircuts the owner turned down, `4` is the approved one.
 
 `cel.py` also takes `face`, `front` or `back`, and reads `ANIM`, `FRAME`, `YAWS`, `FACE=ALL_Joy`. `check.py` (older, painted light) reads `VIEW=turn,height,width` (195,10,1.6 is close behind her), `AT=x,y,z`, `PX`, `SPP` and `FACE=ALL_Joy`. `source/mira.blend` is the finished rig, to open directly.
 
@@ -19,8 +21,10 @@ DST=<files>/ python cel.py turn out.png    # loads the FBX files back in and dra
 |---|---|
 | `kit.py` | Small mesh toolkit |
 | `base.py` | Loads the base body, its weights, expressions and distance field; pose solver with weapon grip |
-| `wear.py`, `hair.py` | Clothes, armour, simulated cloth, spear; hair |
-| `mira.py` | Flat colours and hems; runs the two above |
+| `common.py` | Shared: face pictures, clothes grown from the body, cloth, hair clumps |
+| `wear.py`, `hair.py` | Mira: clothes, armour, cloth, spear; hair |
+| `cael_wear.py`, `cael_hair.py` | Cael: the same |
+| `hero.py` | Flat colours and hems; runs the two above |
 | `anim.py` | Skeleton, hanging-cloth movement, and the four animations as poses in code |
 | `game.py` | Mesh reduction, texture baking, FBX export |
 | `cel.py` | **The approved look**: flat colour, one hard shadow, outlines. The Unreal shader should match it |
@@ -29,7 +33,7 @@ DST=<files>/ python cel.py turn out.png    # loads the FBX files back in and dra
 
 ## Base models and licence
 
-`source/HairSample_Female.glb` (Mira) and `source/HairSample_Male.glb` (meant for Cael, the Blade; not used yet) are pixiv's VRoid Studio sample models. They are the original `.vrm` files, renamed.
+`source/HairSample_Female.glb` (Mira) and `source/HairSample_Male.glb` (Cael) are pixiv's VRoid Studio sample models. They are the original `.vrm` files, renamed.
 
 - Licence: **CC0**, commercial use allowed. It is stated inside each file and on pixiv's [help page](https://vroid.pixiv.help/hc/en-us/articles/4402614652569).
 - Downloaded 2026-12-28 from the `vroid` folder of `github.com/madjin/vrm-samples`.
@@ -54,6 +58,8 @@ So: never sculpt faces or bodies from scratch, and check the face close up befor
 - Fringe and neck shadows are painted into the skin. Everything else is shaded by the shader.
 - The camera is close behind the hero, so the back view matters most.
 - Keep the fringe above the eyes, for cutscenes.
+- Hair starts close to the real skull, and its black outline is checked first. A round shell with lines cut into it reads as a helmet: the owner called Cael's first hair "terrible". Keep the sides close to the head.
+- Resting faces look friendly; stern is an expression ("face is too serious looking").
 - Weapon and armour must visibly change the character. Keep them as separate pieces on one skeleton.
 
 ## Known limits
@@ -66,6 +72,6 @@ So: never sculpt faces or bodies from scratch, and check the face close up befor
 ## Next steps
 
 1. Import this version into Unreal and build the shader from the recipe.
-2. Cael, the Blade, from the male base with the same scripts.
+2. Import Cael into Unreal the same way (his README lists what differs).
 3. The rest of both kits (W, E, R), dodge, jump, hit, fall, talk, and gestures for cutscenes.
 4. A second outfit and spear for gear changes.
