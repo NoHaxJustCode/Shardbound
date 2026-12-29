@@ -3,7 +3,9 @@ import os, pickle
 from base import *
 import cv2, time
 HERE = os.path.dirname(os.path.abspath(__file__)) + "/"; OUT = os.environ.get("OUT", HERE + "build/"); os.makedirs(OUT, exist_ok=True)
-WHO = os.environ.get("WHO", "mira"); HEAD, FZ, NECK = dict(mira=(.86, 0., 1.352), cael=(.87, .119, 1.462))[WHO]; B = Body(HERE + "source/HairSample_%s.glb" % ("Female" if WHO == "mira" else "Male"), HEAD, FZ, *((.24, .13, (.88, .90, .90, .88)) if WHO == "mira" else (.36, .05, (.95, .95, .95, .93)))); J = B.j; BN = B.bones
+WHO = os.environ.get("WHO", "mira")
+MOOD = [float(x) for x in os.environ.get("MOOD", ".18,.05,-.02").split(",")]   # Cael's resting face: how narrow the eyes are, how much they slant, how far the brows angle down
+HEAD, FZ, NECK = dict(mira=(.86, 0., 1.352), cael=(.87, .119, 1.462))[WHO]; B = Body(HERE + "source/HairSample_%s.glb" % ("Female" if WHO == "mira" else "Male"), HEAD, FZ, *((.24, .13, (.88, .90, .90, .88)) if WHO == "mira" else (MOOD[0], .05, (.95, .95, .95, .93), MOOD[1]))); J = B.j; BN = B.bones
 M = {b: np.eye(4) for b in BN}; PIECES = []   # everything is built in the rest pose; game.py puts it on a skeleton
 CH = {}   # hanging parts: chain name -> (parent bone, joints), filled in by wear.py and hair.py
 def rgb(h): return lin(h)

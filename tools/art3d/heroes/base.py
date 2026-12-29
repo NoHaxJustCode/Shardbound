@@ -21,7 +21,7 @@ def vnorm(v, f):
         for i in range(k): np.add.at(n, q[:, i], c)
     return unit(n)
 class Body:
-    def __init__(s, path, head=.86, fz=0., squint=.24, jaw=.13, slim=(.88, .90, .90, .88)):
+    def __init__(s, path, head=.86, fz=0., squint=.24, jaw=.13, slim=(.88, .90, .90, .88), slant=.13):
         bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=path)
         rot = lambda v: np.c_[v[:, 1], -v[:, 0], v[:, 2]]
         arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]; s.J = {}
@@ -42,7 +42,7 @@ class Body:
         c = s.J["J_Bip_C_Head"] + A(0, 0, .0)
         def warp(v):   # calmer, narrower eyes for a grown fighter; the same bend for skin, lashes and every expression
             v = v - [0, 0, fz]
-            w = np.exp(-(((np.abs(v[:, 1]) - .040) / .034) ** 2 + ((v[:, 2] - 1.482) / .030) ** 2) ** 2) * (v[:, 0] > .03); v = v.copy(); v[:, 2] += (1.476 - v[:, 2]) * squint * w + (np.abs(v[:, 1]) - .034) * .13 * w
+            w = np.exp(-(((np.abs(v[:, 1]) - .040) / .034) ** 2 + ((v[:, 2] - 1.482) / .030) ** 2) ** 2) * (v[:, 0] > .03); v = v.copy(); v[:, 2] += (1.476 - v[:, 2]) * squint * w + (np.abs(v[:, 1]) - .034) * slant * w
             st = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1)); f = st(.02, .06, v[:, 0]); lo = st(1.452, 1.405, v[:, 2]) * f; v[:, 1] *= 1 - jaw * lo; v[:, 2] -= .006 * st(1.440, 1.410, v[:, 2]) * f; return v + [0, 0, fz]   # a narrower jaw and a finer chin
         for q, m in s.m.items():   # smaller head for an adult, heroic build
             k = np.array([w.get("head", 0) for w in m["w"]])[:, None]; fit = lambda v: (lambda u: u * (1 - k) + (c + (u - c) * head) * k)(warp(v) if m["shapes"] else v); m["v"], m["shapes"] = fit(m["v"]), [fit(q) for q in m["shapes"]]

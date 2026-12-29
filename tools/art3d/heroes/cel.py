@@ -5,6 +5,7 @@ from mathutils import Vector, Matrix
 WHO = os.environ.get("WHO", "mira"); NM = WHO.capitalize(); ARM = "Spear" if WHO == "mira" else "Sword"; DST = os.environ.get("DST", os.path.dirname(os.path.abspath(__file__)) + "/../../../art-source/characters/" + WHO + "/"); shot, out = sys.argv[1:3]; W, H = 1600, 900; SS = float(os.environ.get("SS", 1.5)); INK = "#15131a"
 lin = lambda h: [(lambda c: c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4)(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)]
 SH = dict(Face="#c98f88", Eyes="#d8cfd8", Body="#c98f88", Hair="#7d86a8", Cloth="#8f88ab", Gear="#857fa3", Spear="#857fa3", Sword="#857fa3")   # what shade does to each colour (multiplied)
+FACE = {q.split("=")[0]: float((q.split("=") + [1])[1]) for q in os.environ.get("FACE", "").split(",") if q}
 def hero(at=(0, 0, 0), yaw=0, line=.0022, sun=(-.3, -.75, .55), spear=True):
     before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=DST + f"SK_{NM}.fbx"); O = [o for o in bpy.data.objects if o not in before]; arm = next(o for o in O if o.type == "ARMATURE")
     before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=DST + f"A_{NM}_{os.environ.get('ANIM', 'Idle')}.fbx"); clip = next(o for o in bpy.data.objects if o not in before and o.type == "ARMATURE")
@@ -13,7 +14,7 @@ def hero(at=(0, 0, 0), yaw=0, line=.0022, sun=(-.3, -.75, .55), spear=True):
     bpy.context.scene.frame_set(int(os.environ.get("FRAME", 1))); h = bpy.data.objects.new("holder", None); bpy.context.scene.collection.objects.link(h); h.location = at; h.rotation_euler.z = math.radians(yaw)
     for o in (arm, clip): o.parent = h
     for o in O:
-        for k in (o.data.shape_keys.key_blocks if o.type == "MESH" and o.data.shape_keys else ()): k.value = float(k.name in os.environ.get("FACE", "").split(","))
+        for k in (o.data.shape_keys.key_blocks if o.type == "MESH" and o.data.shape_keys else ()): k.value = FACE.get(k.name, 0.)
     bpy.context.view_layer.update(); L = Vector(sun).normalized()
     if spear:
         before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=DST + f"SM_{NM}_{ARM}.fbx"); o = next(o for o in bpy.data.objects if o not in before and o.type == "MESH"); sc = o.matrix_world.to_scale().x; loc, q, _ = (arm.matrix_world @ arm.pose.bones["weapon_r"].matrix).decompose(); o.matrix_world = Matrix.Translation(loc) @ q.to_matrix().to_4x4() @ Matrix.Scale(sc, 4); M = o.matrix_world.copy(); o.parent = h; o.matrix_world = M; O.append(o)

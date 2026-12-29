@@ -18,7 +18,7 @@ for k, m in B.m.items():
             for c_, dy, rx, ry in ((IRIS[1], .02, .093, .222), (IRIS[2], -.06, .085, .150), (IRIS[3], .125, .060, .095), (IRIS[4], -.02, .046, .115)): q = disk(sh, (x, .505 + dy), rx, ry); a[..., :3] = a[..., :3] * (1 - q) + hexc(c_) * q
         a[..., 3] = crisp(a[..., 3]); tex = image("iris", a)
     elif "highlight" in low: a[..., :3] = 1; a[..., 3] = crisp(a[..., 3]); tex = image("hl", a)
-    elif "brow" in low: a[..., :3] = hexc(C_BR); a[..., 3] = crisp(cv2.dilate(a[..., 3], np.ones((9, 5))), .14); tex = image("brow", a); v[:, 2] -= .003 + .10 * (.030 - np.abs(v[:, 1]))
+    elif "brow" in low: a[..., :3] = hexc(C_BR); a[..., 3] = crisp(cv2.dilate(a[..., 3], np.ones((9, 5))), .14); tex = image("brow", a); v[:, 2] -= .003 * (WHO == "mira") + (.10 if WHO == "mira" else MOOD[2]) * (.030 - np.abs(v[:, 1]))
     elif "eyeline" in low or "lash" in low: a[..., :3] = hexc("#1b171d"); a[..., 3] = crisp(cv2.dilate(a[..., 3], np.ones((7, 3))) if "line" in low else a[..., 3], .35); tex = image(k, a)
     elif "mouth" in low: a[..., :3] = np.where(a[..., :1] > .85, a[..., :3], a[..., :3] * .8); a[: sh[0] // 2, : sh[1] // 2, :3] = hexc("#e9ddd8"); tex = image("mouth", a); v[:, 0] -= .005
     elif "white" in low: a[..., :3] = hexc("#f3eee8"); a[..., 3] = 1; tex = image("white", a)

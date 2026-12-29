@@ -58,7 +58,7 @@ prox = worn("proxy", lambda p, d: d - np.interp(Z(p), [0, .40, .46, .96, 1.04, 1
 simulate([q[:3] for q in SH], [prox], 32)
 from scipy.ndimage import gaussian_filter1d
 for o, *_ in SH[:2]:   # iron out the small crumples, keep the big folds
-    g = np.array([q.co for q in o.data.vertices]).reshape(46, 40, 3); k = gaussian_filter1d(gaussian_filter1d(g, 2.2, axis=1, mode="nearest"), 1.6, axis=0, mode="nearest"); k += (g[:, [0]] - k[:, [0]]) * np.exp(-np.arange(40) / 3.)[None, :, None] + (g[:, [-1]] - k[:, [-1]]) * np.exp(-np.arange(40)[::-1] / 3.)[None, :, None]; k[0] = g[0]; o.data.vertices.foreach_set("co", k.astype(np.float32).ravel()); o.data.update()
+    g = np.array([q.co for q in o.data.vertices]).reshape(46, 40, 3); top = g[0].copy(); g = gaussian_filter1d(g, 3., axis=0, mode="nearest"); g[0] = top; k = gaussian_filter1d(gaussian_filter1d(g, 2.2, axis=1, mode="nearest"), 1.6, axis=0, mode="nearest"); k += (g[:, [0]] - k[:, [0]]) * np.exp(-np.arange(40) / 3.)[None, :, None] + (g[:, [-1]] - k[:, [-1]]) * np.exp(-np.arange(40)[::-1] / 3.)[None, :, None]; k[0] = g[0]; o.data.vertices.foreach_set("co", k.astype(np.float32).ravel()); o.data.update()
 [chains(*q) for q in SH]; bpy.data.objects.remove(prox); print("cloth", round(time.time() - t1), flush=True)
 for o in [q[0] for q in SH]:
     q = o.modifiers.new("smooth", "SMOOTH"); q.factor = .5; q.iterations = 10 if o.name.startswith("cape") else 3; s = o.modifiers.new("t", "SOLIDIFY"); s.thickness = .006; s.offset = 0; c = o.name.startswith("cape"); s.material_offset = int(c)
