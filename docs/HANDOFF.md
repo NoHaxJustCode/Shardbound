@@ -57,7 +57,7 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 
 ## Unfinished team work
 
-Character art: the Lancer (Mira) has her final look, approved by the owner ("perfect", 2026-12-28: smooth and sharp, in the direction of Persona 5), and is rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. It is in the Unreal project with the flat shading and outlines described there; the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Next is Cael, in the same look.
+Character art: the Lancer (Mira) has her final look, approved by the owner ("perfect", 2026-12-28: smooth and sharp, in the direction of Persona 5), and is rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. It is in the Unreal project with the flat shading and outlines described there; the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Cael (the Blade) is approved in the same look ("yes its good", 2026-12-29), animated (idle, walk, run, sword attack) and exported in [art-source/characters/cael](../art-source/characters/cael/README.md), whose README lists what differs from Mira's import; he is not in Unreal yet.
 
 World art: draft 3D models, a town-corner render and their source are in [art3d](../art3d/README.md) and `tools/art3d/world/`. It is on `main` (PR 43). Nothing is import-tested in Unreal.
 
