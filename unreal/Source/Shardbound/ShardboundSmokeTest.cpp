@@ -17,6 +17,7 @@
 #include "ShardboundGuardian.h"
 #include "ShardboundKeyBindings.h"
 #include "ShardboundPlayerController.h"
+#include "ShardboundSound.h"
 #include "ShardboundTown.h"
 #include "UnrealClient.h"
 
@@ -266,6 +267,7 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		{
 			Check(TEXT("the guardian notices and walks up"), Stone->IsEngaged() && Stone->GetActorLocation().X < Start.X - 100.0);
 			Check(TEXT("the slam marks where the hero stands"), Stone->IsMarked(At));
+			Check(TEXT("the fight music takes over"), TActorIterator<AShardboundMusic>(GetWorld()) && TActorIterator<AShardboundMusic>(GetWorld())->IsPlayingFight());
 			FScreenshotRequest::RequestScreenshot(TEXT("warning"), true, false);
 			Wait = 0.3f;
 		}
@@ -284,6 +286,7 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 				}
 			}
 			FScreenshotRequest::RequestScreenshot(TEXT("slam"), false, false);
+			Check(TEXT("the slam shakes the view"), Hero->GetShake() > 0.f);
 			Check(TEXT("standing in the mark hurts"), Hero->GetHealth() < Hero->GetMaxHealth());
 		}
 		else if (Step == 31)
@@ -484,6 +487,37 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		else if (Who != 1 || Slot != 1)
 		{
 			Check(*FString::Printf(TEXT("%s ability %d hurts the guardian"), Hero->GetKit().Name, Slot + 1), Stone->GetHealth() < Start.X);
+		}
+	}
+	else if (Step == 85)
+	{
+		Send(EKeys::Escape, true);
+	}
+	else if (Step == 86)
+	{
+		Send(EKeys::Escape, false);
+		Check(TEXT("Escape shows the settings"), CastChecked<AShardboundPlayerController>(Player)->IsInSettings());
+		Start.X = GetDefault<UShardboundSettings>()->bShake;
+		Send(EKeys::Five, true);
+	}
+	else if (Step == 87)
+	{
+		Send(EKeys::Five, false);
+		Check(TEXT("5 switches screen shake"), GetDefault<UShardboundSettings>()->bShake != (Start.X != 0.0));
+		FScreenshotRequest::RequestScreenshot(TEXT("settings"), true, false);
+		Wait = 1.f;
+	}
+	else if (Step == 88)
+	{
+		GetMutableDefault<UShardboundSettings>()->bShake = false;
+		Hero->Shake(10.f);
+		Check(TEXT("no shake when it is off"), Hero->GetShake() < 0.1f);
+		GetMutableDefault<UShardboundSettings>()->bShake = Start.X != 0.0;
+		for (const TCHAR* Cue : { TEXT("lance_hit"), TEXT("sword_hit"), TEXT("hero_hurt"), TEXT("lance_cast"), TEXT("cleave_cast"), TEXT("rush"),
+			TEXT("guard"), TEXT("mark_cast"), TEXT("big_mark"), TEXT("blast"), TEXT("big_blast"), TEXT("dodge"), TEXT("circle_warning"),
+			TEXT("slam"), TEXT("enemy_down"), TEXT("victory"), TEXT("defeat"), TEXT("footstep_concrete") })
+		{
+			Check(*FString::Printf(TEXT("sound %s played"), Cue), ShardboundSound::Played(Cue) > 0);
 		}
 	}
 	else

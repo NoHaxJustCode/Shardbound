@@ -13,6 +13,7 @@
 #include "InputMappingContext.h"
 #include "ShardboundCharacter.h"
 #include "ShardboundKeyBindings.h"
+#include "ShardboundSound.h"
 
 AShardboundPlayerController::AShardboundPlayerController()
 {
@@ -24,6 +25,7 @@ void AShardboundPlayerController::BeginPlay()
 	Super::BeginPlay();
 
 	CaptureMouse(true);
+	GetWorld()->SpawnActor<AShardboundMusic>();
 	// The game opens on the choice of hero, unless the command line has already made it.
 	FString Wanted;
 	bChoosing = !FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")) && !FParse::Value(FCommandLine::Get(), TEXT("Hero="), Wanted);
@@ -134,6 +136,26 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 		CaptureMouse(!bMouseCaptured);
 	}
 
+	if (IsInSettings())
+	{
+		UShardboundSettings* Settings = GetMutableDefault<UShardboundSettings>();
+		const float Music = (WasInputKeyJustPressed(EKeys::Two) ? 0.1f : 0.f) - (WasInputKeyJustPressed(EKeys::One) ? 0.1f : 0.f);
+		const float Effects = (WasInputKeyJustPressed(EKeys::Four) ? 0.1f : 0.f) - (WasInputKeyJustPressed(EKeys::Three) ? 0.1f : 0.f);
+		const bool bToggle = WasInputKeyJustPressed(EKeys::Five);
+		if (Music != 0.f || Effects != 0.f || bToggle)
+		{
+			Settings->MusicVolume = FMath::Clamp(Settings->MusicVolume + Music, 0.f, 1.f);
+			Settings->EffectsVolume = FMath::Clamp(Settings->EffectsVolume + Effects, 0.f, 1.f);
+			Settings->bShake ^= bToggle;
+			// The self-test must leave the player's choices alone.
+			if (!FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")))
+			{
+				Settings->SaveConfig();
+			}
+			ShardboundSound::Play(this, "guard");
+		}
+	}
+
 	// Tab brings the choice of hero back, but not in the middle of a fight.
 	if (WasInputKeyJustPressed(EKeys::Tab))
 	{
@@ -144,7 +166,7 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 		}
 		bChoosing = !bFighting && !bChoosing;
 	}
-	if (bChoosing)
+	if (bChoosing && !IsInSettings())
 	{
 		const int32 Picked = WasInputKeyJustPressed(EKeys::One) ? 0 : WasInputKeyJustPressed(EKeys::Two) ? 1 : INDEX_NONE;
 		AShardboundCharacter* Chooser = GetPawn<AShardboundCharacter>();
@@ -184,7 +206,7 @@ void AShardboundPlayerController::Look(const FInputActionValue& Value)
 void AShardboundPlayerController::Move(const FInputActionValue& Value, FVector2D Direction)
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing)
+	if (Hero && !bChoosing && !IsInSettings())
 	{
 		Hero->Steer(Direction);
 	}
@@ -193,7 +215,7 @@ void AShardboundPlayerController::Move(const FInputActionValue& Value, FVector2D
 void AShardboundPlayerController::Attack()
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing)
+	if (Hero && !bChoosing && !IsInSettings())
 	{
 		Hero->Attack();
 	}
@@ -202,7 +224,7 @@ void AShardboundPlayerController::Attack()
 void AShardboundPlayerController::Ability(int32 Slot)
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing)
+	if (Hero && !bChoosing && !IsInSettings())
 	{
 		Hero->UseAbility(Slot);
 	}
@@ -211,7 +233,7 @@ void AShardboundPlayerController::Ability(int32 Slot)
 void AShardboundPlayerController::Dodge()
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing)
+	if (Hero && !bChoosing && !IsInSettings())
 	{
 		Hero->Dodge();
 	}

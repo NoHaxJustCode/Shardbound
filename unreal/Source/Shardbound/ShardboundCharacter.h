@@ -64,6 +64,10 @@ public:
 	void SetHealth(float Value) { Health = Value; }
 	float GetShield() const { return Shield; }
 
+	/** A jolt of the view, in centimetres, that dies away at once. Does nothing if the player turned shake off. */
+	void Shake(float Strength);
+	float GetShake() const { return ShakeStrength; }
+
 	/** The animation playing now, or nothing without Mira. */
 	const UAnimSequence* Playing() const { return Current; }
 
@@ -140,6 +144,10 @@ private:
 	float Shield = 0.f;
 	float ShieldLeft = 0.f;
 	float PauseLeft = 0.f;
+	float ShakeStrength = 0.f;
+	float Stride = 0.f;
+	void Jolt(float DeltaTime);
+	void Step(float DeltaTime);
 
 	/** Blows that are on their way: seconds until each lands. */
 	TArray<TPair<float, TFunction<void()>>> Pending;

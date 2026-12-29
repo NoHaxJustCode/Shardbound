@@ -21,4 +21,8 @@ if defined MISSING (
   echo Importing the characters, this takes a minute...
   "%UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "%~dp0Shardbound.uproject" -run=pythonscript "-script=%~dp0Scripts\import_characters.py" -AllowCommandletRendering -unattended -nosplash
 )
+if not exist "%~dp0Content\Shardbound\Audio\town.uasset" (
+  echo Importing the sounds...
+  "%UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "%~dp0Shardbound.uproject" -run=pythonscript "-script=%~dp0Scripts\import_audio.py" -unattended -nosplash
+)
 start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0Shardbound.uproject" -game -windowed -ResX=1600 -ResY=900

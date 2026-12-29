@@ -16,6 +16,7 @@
 #include "ShardboundEffects.h"
 #include "ShardboundGameMode.h"
 #include "ShardboundGuardian.h"
+#include "ShardboundSound.h"
 #include "UObject/ConstructorHelpers.h"
 
 AShardboundCharacter::AShardboundCharacter()
@@ -201,6 +202,39 @@ void AShardboundCharacter::FallIntoShade(float DeltaTime)
 	}
 }
 
+void AShardboundCharacter::Shake(float Strength)
+{
+	if (GetDefault<UShardboundSettings>()->bShake)
+	{
+		ShakeStrength = FMath::Max(ShakeStrength, Strength);
+	}
+}
+
+void AShardboundCharacter::Jolt(float DeltaTime)
+{
+	// The camera alone moves, sideways and up, so the aim stays where it was.
+	ShakeStrength = FMath::Max(0.f, ShakeStrength - FMath::Max(ShakeStrength * 9.f, 4.f) * DeltaTime);
+	const float Time = GetWorld()->GetTimeSeconds() * 55.f;
+	Camera->SetRelativeLocation(FVector(0.f, FMath::PerlinNoise1D(Time), FMath::PerlinNoise1D(Time + 37.3f)) * ShakeStrength * 2.f);
+}
+
+void AShardboundCharacter::Step(float DeltaTime)
+{
+	const float Speed = FVector2D(GetVelocity().X, GetVelocity().Y).Size();
+	if (Speed < 50.f || DodgeLeft > 0.f || !GetCharacterMovement()->IsMovingOnGround())
+	{
+		// So that the first step is heard soon after setting off.
+		Stride = 60.f;
+		return;
+	}
+	Stride += Speed * DeltaTime;
+	if (Stride >= (Speed < 220.f ? 90.f : 170.f))
+	{
+		Stride = 0.f;
+		ShardboundSound::Play(this, "footstep_concrete");
+	}
+}
+
 void AShardboundCharacter::Animate(float DeltaTime)
 {
 	if (!Idle)
@@ -253,6 +287,8 @@ void AShardboundCharacter::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	FallIntoShade(DeltaTime);
 	Emote(DeltaTime);
+	Jolt(DeltaTime);
+	Step(DeltaTime);
 	if (!IsAlive())
 	{
 		// Back at the start after a moment, and the guardian back at its post.
@@ -340,6 +376,8 @@ void AShardboundCharacter::Strike(float Range, float Arc, float Damage)
 			ShardboundFx::Impact(GetWorld(), FVector(Spot.X, Spot.Y, GetActorLocation().Z + 20.0), Colour, 70.f);
 			// A beat of stillness sells the hit. Only her animation stops, never the game.
 			PauseLeft = 0.08f;
+			ShardboundSound::Play(this, HeroIndex == 0 ? "lance_hit" : "sword_hit");
+			Shake(4.f);
 		}
 	}
 }
@@ -355,6 +393,7 @@ void AShardboundCharacter::Blast(const FVector& From, const FVector& To, float R
 			It->Hurt(Damage);
 			const FVector Near = At + (GetActorLocation() - At).GetSafeNormal2D() * AShardboundGuardian::BodyRadius;
 			ShardboundFx::Impact(GetWorld(), Near, Colour, 100.f);
+			ShardboundSound::Play(this, HeroIndex == 0 ? "lance_hit" : "sword_hit");
 		}
 	}
 }
@@ -461,6 +500,8 @@ void AShardboundCharacter::TakeHit(float Damage)
 		const float Taken = FMath::Min(Shield, Damage);
 		Shield -= Taken;
 		Damage -= Taken;
+		ShardboundSound::Play(this, "block");
+		Shake(6.f);
 		ShardboundFx::Impact(GetWorld(), GetActorLocation() + FVector(0.0, 0.0, 20.0), ShardboundFx::Gold, Shield > 0.f ? 80.f : 150.f);
 		if (Shield <= 0.f)
 		{
@@ -470,11 +511,15 @@ void AShardboundCharacter::TakeHit(float Damage)
 	else
 	{
 		ShardboundFx::Impact(GetWorld(), GetActorLocation() + FVector(0.0, 0.0, 30.0), ShardboundFx::Red, 55.f);
+		ShardboundSound::Play(this, "hero_hurt");
+		Shake(10.f);
 	}
 	Health = FMath::Max(0.f, Health - Damage);
 	if (!IsAlive())
 	{
 		DownLeft = 4.f;
+		ShardboundSound::Play(this, "defeat");
+		AShardboundMusic::Duck(this);
 		StrikeIn = 0.f;
 		Pending.Reset();
 		LanceLeft = 0.f;
@@ -561,6 +606,7 @@ void AShardboundCharacter::Dash(float Distance)
 	Heading = Moving.IsNearlyZero() ? GetActorForwardVector() : Moving;
 	DashSpeed = Distance / DashSeconds;
 	DodgeLeft = DashSeconds;
+	ShardboundSound::Play(this, "rush");
 
 	const FColor Colour = HeroIndex == 0 ? ShardboundFx::Teal : ShardboundFx::Amber;
 	const FColor Second = HeroIndex == 0 ? ShardboundFx::White : ShardboundFx::Gold;
@@ -602,6 +648,7 @@ void AShardboundCharacter::MiraAbility(int32 Slot)
 	{
 		// Lance: frost gathers on the spear, then a crystal bolt flies along the way she faces.
 		Swing();
+		ShardboundSound::Play(this, "lance_cast");
 		const float Release = GetKit().HitAt;
 		TWeakObjectPtr<AShardboundCharacter> Self(this);
 		AShardboundEffect::Play(World, Release, [Self, Release](float Age, const FVector&, FSketch& Sketch)
@@ -662,6 +709,7 @@ void AShardboundCharacter::MiraAbility(int32 Slot)
 		// Shatterfield: frost races over a circle, then spikes of ice break out of it.
 		const FVector At = GroundAim(800.f);
 		const float Delay = 0.35f, Radius = 220.f;
+		ShardboundSound::Play(this, "mark_cast");
 		AShardboundEffect::Play(World, Delay + 0.75f, [=](float Age, const FVector&, FSketch& Sketch)
 		{
 			const float Grow = FMath::Min(1.f, Age / Delay);
@@ -688,6 +736,8 @@ void AShardboundCharacter::MiraAbility(int32 Slot)
 		After(Delay, [this, At, Radius]()
 		{
 			ShardboundFx::Shockwave(GetWorld(), At, Radius + 30.f, ShardboundFx::White, 0.25f);
+			ShardboundSound::Play(this, "blast");
+			Shake(6.f);
 			Blast(At, At, Radius, 12.f, ShardboundFx::Ice);
 		});
 	}
@@ -701,6 +751,7 @@ void AShardboundCharacter::MiraAbility(int32 Slot)
 		const FVector At = GroundAim(900.f);
 		const float Delay = 0.8f, Radius = 300.f;
 		Swing();
+		ShardboundSound::Play(this, "big_mark");
 		AShardboundEffect::Play(World, Delay, [=](float Age, const FVector&, FSketch& Sketch)
 		{
 			const float Grow = FMath::Min(1.f, Age / 0.3f);
@@ -733,6 +784,8 @@ void AShardboundCharacter::MiraAbility(int32 Slot)
 			ShardboundFx::Shockwave(Ground, At, Radius + 80.f, ShardboundFx::White, 0.35f);
 			ShardboundFx::Debris(Ground, At, Radius, 18, ShardboundFx::Stone, ShardboundFx::DarkStone, 26.f);
 			ShardboundFx::Cracks(Ground, At, Radius, ShardboundFx::Teal, 0.08f, 1.f);
+			ShardboundSound::Play(this, "big_blast");
+			Shake(14.f);
 			Blast(At, At, Radius, 60.f, ShardboundFx::Ice);
 		});
 	}
@@ -746,6 +799,7 @@ void AShardboundCharacter::CaelAbility(int32 Slot)
 	{
 		// Cleave: a full turn of the blade.
 		Swing();
+		ShardboundSound::Play(this, "cleave_cast");
 		AShardboundEffect::Play(World, 0.42f, [Self](float Age, const FVector&, FSketch& Sketch)
 		{
 			if (!Self.IsValid())
@@ -774,6 +828,7 @@ void AShardboundCharacter::CaelAbility(int32 Slot)
 		// Guard: plates of gold circle him until they are spent or their time is up.
 		Shield = 40.f;
 		ShieldLeft = 4.f;
+		ShardboundSound::Play(this, "guard");
 		AShardboundEffect::Play(World, 4.f, [Self](float Age, const FVector&, FSketch& Sketch)
 		{
 			if (!Self.IsValid() || Self->Shield <= 0.f)
@@ -834,6 +889,7 @@ void AShardboundCharacter::CaelAbility(int32 Slot)
 		Swing();
 		const FVector At(GetActorLocation().X, GetActorLocation().Y, 0.0);
 		const float Delay = 0.5f, Radius = 380.f;
+		ShardboundSound::Play(this, "big_mark");
 		ShardboundFx::Cracks(World, At, Radius, ShardboundFx::Amber, Delay, 0.8f);
 		After(Delay, [this, At, Radius]()
 		{
@@ -852,6 +908,8 @@ void AShardboundCharacter::CaelAbility(int32 Slot)
 			});
 			ShardboundFx::Shockwave(GetWorld(), At, Radius + 40.f, ShardboundFx::Gold, 0.3f);
 			ShardboundFx::Debris(GetWorld(), At, Radius, 16, ShardboundFx::Amber, ShardboundFx::DeepAmber, 14.f);
+			ShardboundSound::Play(this, "big_blast");
+			Shake(14.f);
 			Blast(At, At, Radius, 65.f, ShardboundFx::Amber);
 		});
 	}
@@ -867,6 +925,7 @@ void AShardboundCharacter::Dodge()
 	DodgeReadyAt = Now + DodgeCooldown;
 	DodgeLeft = DodgeSeconds;
 	DashSpeed = DodgeSpeed;
+	ShardboundSound::Play(this, "dodge");
 	ShardboundFx::Debris(GetWorld(), FVector(GetActorLocation().X, GetActorLocation().Y, 0.0), 90.f, 6, ShardboundFx::Dust, ShardboundFx::Stone, 10.f);
 
 	// Dodge the way the hero is moving, or forward when standing still.

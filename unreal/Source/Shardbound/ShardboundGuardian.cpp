@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "ShardboundCharacter.h"
 #include "ShardboundEffects.h"
+#include "ShardboundSound.h"
 
 #define GUARDIAN_HOME TEXT("/Game/Shardbound/Characters/Guardian/")
 
@@ -145,6 +146,13 @@ void AShardboundGuardian::Hurt(float Damage)
 		Timer = 0.f;
 		Solid->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Figure->SetPlayRate(0.f);
+		ShardboundSound::Play(this, "enemy_down");
+		ShardboundSound::Play(this, "victory");
+		AShardboundMusic::Duck(this);
+		if (AShardboundCharacter* Victor = Hero())
+		{
+			Victor->Shake(12.f);
+		}
 	}
 }
 
@@ -209,6 +217,7 @@ void AShardboundGuardian::Tick(float DeltaTime)
 			// The fists land two thirds of the way through the clip; time that to the end of the warning.
 			Play(Slam, false, Slam ? Slam->GetPlayLength() * 2.f / 3.f / WindupSeconds : 1.f);
 			Warn();
+			ShardboundSound::Play(this, "circle_warning");
 		}
 		break;
 	case EState::Windup:
@@ -222,6 +231,9 @@ void AShardboundGuardian::Tick(float DeltaTime)
 		}
 		{
 			const FVector Centre(Mark.X, Mark.Y, 0.0);
+			ShardboundSound::Play(this, "slam");
+			// Felt most where it lands, and a little from farther off.
+			Target->Shake(FVector::Dist2D(Target->GetActorLocation(), Centre) < SlamRadius * 2.f ? 12.f : 5.f);
 			ShardboundFx::Impact(GetWorld(), Centre + FVector(0.0, 0.0, 60.0), ShardboundFx::Flame, 130.f);
 			ShardboundFx::Shockwave(GetWorld(), Centre, SlamRadius + 60.f, ShardboundFx::Flame, 0.3f);
 			ShardboundFx::Debris(GetWorld(), Centre, SlamRadius, 14, ShardboundFx::Stone, ShardboundFx::DarkStone, 24.f);

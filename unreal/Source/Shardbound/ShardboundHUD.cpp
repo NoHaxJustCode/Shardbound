@@ -5,6 +5,7 @@
 #include "EngineUtils.h"
 #include "ShardboundCharacter.h"
 #include "ShardboundGuardian.h"
+#include "ShardboundSound.h"
 #include "ShardboundPlayerController.h"
 
 void AShardboundHUD::DrawHUD()
@@ -43,7 +44,19 @@ void AShardboundHUD::DrawHUD()
 
 	Bar(Canvas->ClipY - 48.f, 320.f, Hero->GetHealth() / Hero->GetMaxHealth(), FLinearColor(0.1f, 0.75f, 0.65f), Hero->GetKit().Name);
 	const AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(PlayerOwner);
-	if (Player && Player->IsChoosing())
+	if (Player && Player->IsInSettings())
+	{
+		const UShardboundSettings* Settings = GetDefault<UShardboundSettings>();
+		const float Top = Canvas->ClipY * 0.25f;
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.7f), X - 330.f, Top - 16.f, 660.f, 270.f);
+		Say(TEXT("SOUND AND SHAKE"), Top, FLinearColor::White);
+		const FLinearColor Choice(1.f, 0.85f, 0.4f);
+		Say(*FString::Printf(TEXT("Music %d%%    (1 / 2)"), FMath::RoundToInt(Settings->MusicVolume * 100.f)), Top + 55.f, Choice);
+		Say(*FString::Printf(TEXT("Effects %d%%    (3 / 4)"), FMath::RoundToInt(Settings->EffectsVolume * 100.f)), Top + 100.f, Choice);
+		Say(*FString::Printf(TEXT("Screen shake %s    (5)"), Settings->bShake ? TEXT("on") : TEXT("off")), Top + 145.f, Choice);
+		Say(TEXT("Escape to return"), Top + 200.f, FLinearColor(1.f, 1.f, 1.f, 0.7f));
+	}
+	else if (Player && Player->IsChoosing())
 	{
 		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X - 330.f, Canvas->ClipY * 0.28f - 16.f, 660.f, 150.f);
 		Say(TEXT("CHOOSE YOUR HERO"), Canvas->ClipY * 0.28f, FLinearColor::White);
@@ -51,7 +64,7 @@ void AShardboundHUD::DrawHUD()
 	}
 	else
 	{
-		DrawText(TEXT("Tab: change hero"), FLinearColor(1.f, 1.f, 1.f, 0.6f), 16.f, Canvas->ClipY - 30.f, GEngine->GetSmallFont());
+		DrawText(TEXT("Tab: change hero    Esc: sound and shake"), FLinearColor(1.f, 1.f, 1.f, 0.6f), 16.f, Canvas->ClipY - 30.f, GEngine->GetSmallFont());
 	}
 	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
 	{

@@ -21,6 +21,8 @@ public:
 
 	/** True while the choice of hero is on screen. */
 	bool IsChoosing() const { return bChoosing; }
+	/** True while Escape has freed the mouse, which also shows the sound and shake settings. */
+	bool IsInSettings() const { return !bMouseCaptured; }
 
 	/** Console command, for example: Rebind Dodge LeftShift */
 	UFUNCTION(Exec)
