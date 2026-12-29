@@ -12,6 +12,8 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "ShardboundGameMode.h"
 #include "ShardboundGuardian.h"
 #include "UObject/ConstructorHelpers.h"
@@ -63,33 +65,74 @@ AShardboundCharacter::AShardboundCharacter()
 void AShardboundCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	int32 Start = 0;
+	FString Wanted;
+	if (FParse::Value(FCommandLine::Get(), TEXT("Hero="), Wanted))
+	{
+		Start = Wanted == TEXT("Cael") ? 1 : 0;
+	}
+	Become(Start);
+}
 
-	const FString Home = TEXT("/Game/Shardbound/Characters/Mira/");
-	USkeletalMesh* Mira = LoadObject<USkeletalMesh>(nullptr, *(Home + TEXT("SK_Mira.SK_Mira")), nullptr, LOAD_NoWarn | LOAD_Quiet);
-	if (!Mira)
+const FHeroKit& AShardboundCharacter::Kit(int32 Index)
+{
+	static const FHeroKit Kits[HeroCount] = {
+		{ TEXT("Mira"), TEXT("Spear"), TEXT("Lance_Attack"), 126.f, 406.f, 0.4f, 100.f, 10.f, 300.f },
+		{ TEXT("Cael"), TEXT("Sword"), TEXT("Slash_Attack"), 128.f, 434.f, 0.37f, 130.f, 14.f, 120.f },
+	};
+	return Kits[FMath::Clamp(Index, 0, HeroCount - 1)];
+}
+
+void AShardboundCharacter::Become(int32 Index)
+{
+	HeroIndex = FMath::Clamp(Index, 0, HeroCount - 1);
+	const FHeroKit& Hero = GetKit();
+	Health = Hero.Health;
+	StrikeIn = LanceLeft = DodgeLeft = 0.f;
+	for (double& ReadyAt : AbilityReadyAt)
+	{
+		ReadyAt = 0.0;
+	}
+
+	const FString Home = FString::Printf(TEXT("/Game/Shardbound/Characters/%s/"), Hero.Name);
+	const FString MeshName = FString::Printf(TEXT("SK_%s"), Hero.Name);
+	USkeletalMesh* Figure = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s%s.%s"), *Home, *MeshName, *MeshName), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Figure)
 	{
 		return;
 	}
-	auto Clip = [&Home](const TCHAR* Name)
+	auto Clip = [&Home, &Hero](const TCHAR* Which)
 	{
-		return LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%sAnimations/%s.%s"), *Home, Name, Name));
+		const FString Name = FString::Printf(TEXT("A_%s_%s"), Hero.Name, Which);
+		return LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("%sAnimations/%s.%s"), *Home, *Name, *Name));
 	};
-	Idle = Clip(TEXT("A_Mira_Idle"));
-	Walk = Clip(TEXT("A_Mira_Walk"));
-	Run = Clip(TEXT("A_Mira_Run"));
-	Lance = Clip(TEXT("A_Mira_Lance_Attack"));
+	Idle = Clip(TEXT("Idle"));
+	Walk = Clip(TEXT("Walk"));
+	Run = Clip(TEXT("Run"));
+	Lance = Clip(Hero.AttackClip);
+	Current = nullptr;
+	Skins.Reset();
 
-	// Her pivot is between her feet, at the bottom of the capsule.
-	GetMesh()->SetSkeletalMesh(Mira);
+	// The pivot is between the feet, at the bottom of the capsule.
+	GetMesh()->EmptyOverrideMaterials();
+	GetMesh()->ClearMorphTargets();
+	GetMesh()->SetSkeletalMesh(Figure);
 	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -90.f));
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Body->SetVisibility(false);
 	Nose->SetVisibility(false);
 
-	if (UStaticMesh* Spear = LoadObject<UStaticMesh>(nullptr, *(Home + TEXT("SM_Mira_Spear.SM_Mira_Spear"))))
+	if (Weapon)
+	{
+		Weapon->DestroyComponent();
+		Weapon = nullptr;
+	}
+	const FString Arm = FString::Printf(TEXT("SM_%s_%s"), Hero.Name, Hero.Weapon);
+	if (UStaticMesh* Held3D = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s%s.%s"), *Home, *Arm, *Arm)))
 	{
 		UStaticMeshComponent* Held = NewObject<UStaticMeshComponent>(this);
-		Held->SetStaticMesh(Spear);
+		Weapon = Held;
+		Held->SetStaticMesh(Held3D);
 		Held->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Held->SetupAttachment(GetMesh(), TEXT("weapon_r"));
 		Held->RegisterComponent();
@@ -110,6 +153,26 @@ void AShardboundCharacter::Draw(UMeshComponent* Part)
 	{
 		Skins.Add(Part->CreateDynamicMaterialInstance(Index));
 	}
+}
+
+void AShardboundCharacter::Emote(float DeltaTime)
+{
+	// A blink takes 0.15 s, every few seconds.
+	constexpr float BlinkSeconds = 0.15f;
+	BlinkIn -= DeltaTime;
+	if (BlinkIn < -BlinkSeconds)
+	{
+		BlinkIn = FMath::FRandRange(2.f, 5.f);
+	}
+	const float Shut = !IsAlive() ? 1.f : BlinkIn < 0.f ? FMath::Sin(PI * -BlinkIn / BlinkSeconds) : 0.f;
+	GetMesh()->SetMorphTarget(TEXT("EYE_Close"), Shut);
+
+	bool bFighting = false;
+	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
+	{
+		bFighting |= It->IsEngaged();
+	}
+	GetMesh()->SetMorphTarget(TEXT("ALL_Serious"), bFighting ? 1.f : 0.f);
 }
 
 void AShardboundCharacter::FallIntoShade(float DeltaTime)
@@ -141,9 +204,9 @@ void AShardboundCharacter::Animate(float DeltaTime)
 		return;
 	}
 
-	// The speeds the walk and run were made for, so that her feet do not slide much.
-	constexpr float WalkPace = 126.f;
-	constexpr float RunPace = 406.f;
+	// Playing at the speeds the clips were made for keeps the feet from sliding much.
+	const float WalkPace = GetKit().WalkPace;
+	const float RunPace = GetKit().RunPace;
 	const FVector Flat(GetVelocity().X, GetVelocity().Y, 0.0);
 	const float Speed = Flat.Size();
 	// Backing away plays the same steps in reverse.
@@ -180,12 +243,13 @@ void AShardboundCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	FallIntoShade(DeltaTime);
+	Emote(DeltaTime);
 	if (!IsAlive())
 	{
 		// Back at the start after a moment, and the guardian back at its post.
 		if ((DownLeft -= DeltaTime) <= 0.f)
 		{
-			Health = MaxHealth;
+			Health = GetMaxHealth();
 			GetMesh()->SetRelativeRotation(FRotator::ZeroRotator);
 			SetActorLocation(FVector(0.0, 0.0, GetActorLocation().Z));
 			if (Controller)
@@ -202,8 +266,7 @@ void AShardboundCharacter::Tick(float DeltaTime)
 	Animate(DeltaTime);
 	if (StrikeIn > 0.f && (StrikeIn -= DeltaTime) <= 0.f)
 	{
-		// The basic thrust: the Godot game's range of 150 units.
-		Strike(300.f, 0.5f, 10.f);
+		Strike(GetKit().Reach, 0.5f, GetKit().Damage);
 	}
 
 	if (DodgeLeft > 0.f)
@@ -284,13 +347,13 @@ void AShardboundCharacter::Attack()
 			Current = nullptr;
 			Play(Lance, false, 1.f);
 			LanceLeft = Lance->GetPlayLength();
-			StrikeIn = 0.4f;
+			StrikeIn = GetKit().HitAt;
 		}
 		return;
 	}
 	// Without Mira, a line stands in for the thrust.
 	DrawDebugLine(GetWorld(), GetActorLocation(), GetActorLocation() + Aim * 180.f, FColor::White, false, 0.15f, 0, 8.f);
-	Strike(300.f, 0.5f, 10.f);
+	Strike(GetKit().Reach, 0.5f, GetKit().Damage);
 }
 
 void AShardboundCharacter::UseAbility(int32 Slot)
@@ -302,6 +365,14 @@ void AShardboundCharacter::UseAbility(int32 Slot)
 	}
 	AbilityReadyAt[Slot] = Now + 1.0;
 
+	if (Slot == 0 && HeroIndex == 1)
+	{
+		// Cleave: everything around him, 30 damage, every four seconds.
+		AbilityReadyAt[Slot] = Now + 4.0;
+		DrawDebugCircle(GetWorld(), GetActorLocation(), 220.f, 32, FColor::Orange, false, 0.25f, 0, 8.f, FVector::ForwardVector, FVector::RightVector, false);
+		Strike(220.f, -1.f, 30.f);
+		return;
+	}
 	if (Slot == 0)
 	{
 		// Lance: a bolt along the way she faces, 20 damage, every three seconds.

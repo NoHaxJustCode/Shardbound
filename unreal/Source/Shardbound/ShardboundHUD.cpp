@@ -5,6 +5,7 @@
 #include "EngineUtils.h"
 #include "ShardboundCharacter.h"
 #include "ShardboundGuardian.h"
+#include "ShardboundPlayerController.h"
 
 void AShardboundHUD::DrawHUD()
 {
@@ -40,7 +41,18 @@ void AShardboundHUD::DrawHUD()
 		DrawText(Words, Colour, X - Width * 0.5f, Top, GEngine->GetLargeFont(), 2.f);
 	};
 
-	Bar(Canvas->ClipY - 48.f, 320.f, Hero->GetHealth() / AShardboundCharacter::MaxHealth, FLinearColor(0.1f, 0.75f, 0.65f), TEXT("Mira"));
+	Bar(Canvas->ClipY - 48.f, 320.f, Hero->GetHealth() / Hero->GetMaxHealth(), FLinearColor(0.1f, 0.75f, 0.65f), Hero->GetKit().Name);
+	const AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(PlayerOwner);
+	if (Player && Player->IsChoosing())
+	{
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X - 330.f, Canvas->ClipY * 0.28f - 16.f, 660.f, 150.f);
+		Say(TEXT("CHOOSE YOUR HERO"), Canvas->ClipY * 0.28f, FLinearColor::White);
+		Say(TEXT("1  Mira, the Lancer        2  Cael, the Blade"), Canvas->ClipY * 0.28f + 60.f, FLinearColor(1.f, 0.85f, 0.4f));
+	}
+	else
+	{
+		DrawText(TEXT("Tab: change hero"), FLinearColor(1.f, 1.f, 1.f, 0.6f), 16.f, Canvas->ClipY - 30.f, GEngine->GetSmallFont());
+	}
 	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
 	{
 		if (It->IsEngaged())

@@ -7,6 +7,7 @@
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "InputKeyEventArgs.h"
@@ -15,6 +16,7 @@
 #include "ShardboundCharacter.h"
 #include "ShardboundGuardian.h"
 #include "ShardboundKeyBindings.h"
+#include "ShardboundPlayerController.h"
 #include "ShardboundTown.h"
 #include "UnrealClient.h"
 
@@ -269,11 +271,11 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		}
 		else if (Step == 30)
 		{
-			Check(TEXT("standing in the mark hurts"), Hero->GetHealth() < AShardboundCharacter::MaxHealth);
+			Check(TEXT("standing in the mark hurts"), Hero->GetHealth() < Hero->GetMaxHealth());
 		}
 		else if (Step == 31)
 		{
-			Hero->SetHealth(AShardboundCharacter::MaxHealth);
+			Hero->SetHealth(Hero->GetMaxHealth());
 			Send(Keys->KeyFor(TEXT("MoveBack")), true);
 			Wait = 0.1f;
 		}
@@ -290,7 +292,7 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		}
 		else if (Step == 34)
 		{
-			Check(TEXT("dodging out of the mark avoids the slam"), Hero->GetHealth() >= AShardboundCharacter::MaxHealth);
+			Check(TEXT("dodging out of the mark avoids the slam"), Hero->GetHealth() >= Hero->GetMaxHealth());
 			Face();
 			Start.X = Stone->GetHealth();
 			Send(Keys->KeyFor(TEXT("Attack")), true);
@@ -321,7 +323,7 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		}
 		else if (Step == 38)
 		{
-			Check(TEXT("both start again after a loss"), Hero->GetHealth() >= AShardboundCharacter::MaxHealth
+			Check(TEXT("both start again after a loss"), Hero->GetHealth() >= Hero->GetMaxHealth()
 				&& FVector::Dist2D(At, FVector::ZeroVector) < 50.0 && Stone->GetHealth() >= AShardboundGuardian::MaxHealth && !Stone->IsEngaged());
 		}
 	}
@@ -347,6 +349,86 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 			Check(Step == 40 ? TEXT("sunlit in the open") : TEXT("shaded behind the house"), Hero->IsInShade() == (Step == 42));
 			FScreenshotRequest::RequestScreenshot(Step == 40 ? TEXT("sun") : TEXT("shade"), false, false);
 			Wait = 2.f;
+		}
+	}
+	else if (Step >= 43 && Step <= 52 && Hero->Playing() && TActorIterator<AShardboundGuardian>(GetWorld()))
+	{
+		// Mira can blink; then choose Cael with the keys and run him through the same things.
+		AShardboundGuardian* Stone = *TActorIterator<AShardboundGuardian>(GetWorld());
+		const FString Now = Hero->Playing()->GetName();
+		if (Step == 43)
+		{
+			Check(TEXT("Mira has a blink"), Hero->GetMesh()->GetSkeletalMeshAsset()->FindMorphTarget(TEXT("EYE_Close")) != nullptr);
+			Player->SetViewTarget(Hero);
+			Stone->Restore();
+			Hero->SetActorLocation(FVector(600.0, 250.0, At.Z));
+			Player->SetControlRotation(FRotator(-8.f, 14.f, 0.f));
+			Send(EKeys::Tab, true);
+		}
+		else if (Step == 44)
+		{
+			Send(EKeys::Tab, false);
+			Check(TEXT("Tab offers the choice of hero"), CastChecked<AShardboundPlayerController>(Player)->IsChoosing());
+			FScreenshotRequest::RequestScreenshot(TEXT("choose"), true, false);
+			Wait = 1.f;
+		}
+		else if (Step == 45)
+		{
+			Send(EKeys::Two, true);
+		}
+		else if (Step == 46)
+		{
+			Send(EKeys::Two, false);
+			Check(TEXT("2 chooses Cael"), Hero->GetHeroIndex() == 1 && Now == TEXT("A_Cael_Idle") && Hero->GetHealth() == 130.f);
+			Check(TEXT("Cael has a blink and a serious face"), Hero->GetMesh()->GetSkeletalMeshAsset()->FindMorphTarget(TEXT("EYE_Close"))
+				&& Hero->GetMesh()->GetSkeletalMeshAsset()->FindMorphTarget(TEXT("ALL_Serious")));
+			FScreenshotRequest::RequestScreenshot(TEXT("cael"), false, false);
+			Send(Keys->KeyFor(TEXT("MoveForward")), true);
+			Wait = 0.4f;
+		}
+		else if (Step == 47)
+		{
+			Check(TEXT("Cael runs"), Now == TEXT("A_Cael_Run"));
+			FScreenshotRequest::RequestScreenshot(TEXT("cael_run"), false, false);
+			Send(Keys->KeyFor(TEXT("MoveForward")), false);
+			const FVector Near = Stone->GetActorLocation() - FVector(200.0, 0.0, 0.0);
+			Hero->SetActorLocation(FVector(Near.X, Near.Y, At.Z));
+			Player->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
+			Start.X = Stone->GetHealth();
+			Wait = 0.6f;
+		}
+		else if (Step == 48)
+		{
+			Send(Keys->KeyFor(TEXT("Attack")), true);
+			Wait = 0.45f;
+		}
+		else if (Step == 49)
+		{
+			Send(Keys->KeyFor(TEXT("Attack")), false);
+			Check(TEXT("Cael cuts the guardian"), Now == TEXT("A_Cael_Slash_Attack") && Stone->GetHealth() < Start.X);
+			FScreenshotRequest::RequestScreenshot(TEXT("cael_fight"), true, false);
+			Wait = 1.f;
+		}
+		else if (Step == 50)
+		{
+			const FVector From = At + Hero->GetActorForwardVector() * 230.0 + Hero->GetActorRightVector() * 60.0 + FVector(0.0, 0.0, 50.0);
+			Stone->Restore();
+			Hero->SetActorLocation(FVector(300.0, 100.0, At.Z));
+			Player->SetControlRotation(FRotator(0.f, 180.f, 0.f));
+			ACameraActor* Close = GetWorld()->SpawnActor<ACameraActor>(FVector(60.0, 30.0, At.Z + 40.0), FRotator(-6.f, 16.f, 0.f));
+			Close->GetCameraComponent()->SetConstraintAspectRatio(false);
+			Close->GetCameraComponent()->SetFieldOfView(55.f);
+			Player->SetViewTarget(Close);
+			Wait = 3.f;
+		}
+		else if (Step == 51)
+		{
+			FScreenshotRequest::RequestScreenshot(TEXT("cael_front"), false, false);
+			Wait = 2.f;
+		}
+		else
+		{
+			Player->SetViewTarget(Hero);
 		}
 	}
 	else

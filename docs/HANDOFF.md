@@ -4,7 +4,7 @@ Snapshot: 2026-12-28, 18:10 UTC. This page wins over older documents where they 
 
 ## The short version
 
-The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` and **builds and runs on Unreal 5.9**: third-person Lancer in a town corner with one guardian fight; the owner has tried an early build but not the fight. The next goal is one great first 15 minutes.
+The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` and **builds and runs on Unreal 5.9**: third-person Lancer or Blade in a town corner with one guardian fight; the owner has tried an early build but not the fight. The next goal is one great first 15 minutes.
 
 ## Decisions (details in the [decision register](production/decisions.md))
 
@@ -53,11 +53,11 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 | 3D effects | [design/effects-3d.md](design/effects-3d.md), `art-source/vfx/` | Designed, source art made, nothing built in Unreal |
 | Sound and music | `game/assets/audio/`, `tools/audio/` | In the Godot game. Claude cannot hear; levels only measured |
 | Interface | `game/scripts/ui/`, `game/shaders/glass.gdshader` | Approved look, to be rebuilt in Unreal |
-| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (2026-12-28), including the guardian fight. The town is in the approved drawn style; the restyled Lancer is in |
+| Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (2026-12-28), including the guardian fight. The town is in the approved drawn style; the restyled Lancer and Cael are in |
 
 ## Unfinished team work
 
-Character art: the Lancer (Mira) has her final look, approved by the owner ("perfect", 2026-12-28: smooth and sharp, in the direction of Persona 5), and is rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. It is in the Unreal project with the flat shading and outlines described there; the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Cael (the Blade) is approved in the same look ("yes its good", 2026-12-29), animated (idle, walk, run, sword attack) and exported in [art-source/characters/cael](../art-source/characters/cael/README.md), whose README lists what differs from Mira's import; he is not in Unreal yet.
+Character art: the Lancer (Mira) has her final look, approved by the owner ("perfect", 2026-12-28: smooth and sharp, in the direction of Persona 5), and is rigged with expressions, animated (idle, walk, run, lance attack) and exported in [art-source/characters/mira](../art-source/characters/mira/README.md), with import notes. It is in the Unreal project with the flat shading and outlines described there; the owner has not judged the animations. Her build scripts are in [tools/art3d/heroes](../tools/art3d/heroes/README.md). Cael (the Blade) is approved in the same look ("yes its good", 2026-12-29), animated (idle, walk, run, sword attack) and exported in [art-source/characters/cael](../art-source/characters/cael/README.md), whose README lists what differs from Mira's import; he is in the Unreal project as the second playable hero.
 
 World art: draft 3D models, a town-corner render and their source are in [art3d](../art3d/README.md) and `tools/art3d/world/`. It is on `main` (PR 43). Nothing is import-tested in Unreal.
 

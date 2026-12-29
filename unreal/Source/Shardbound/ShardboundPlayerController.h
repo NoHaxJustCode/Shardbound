@@ -19,6 +19,9 @@ public:
 
 	virtual void PlayerTick(float DeltaTime) override;
 
+	/** True while the choice of hero is on screen. */
+	bool IsChoosing() const { return bChoosing; }
+
 	/** Console command, for example: Rebind Dodge LeftShift */
 	UFUNCTION(Exec)
 	void Rebind(FName Action, const FString& KeyName);
@@ -38,6 +41,7 @@ private:
 	TMap<FName, TObjectPtr<UInputAction>> Actions;
 
 	bool bMouseCaptured = true;
+	bool bChoosing = false;
 
 	void CaptureMouse(bool bCapture);
 	void BuildMapping();

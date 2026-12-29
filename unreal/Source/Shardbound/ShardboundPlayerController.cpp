@@ -5,6 +5,10 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "ShardboundGuardian.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "ShardboundCharacter.h"
@@ -20,6 +24,9 @@ void AShardboundPlayerController::BeginPlay()
 	Super::BeginPlay();
 
 	CaptureMouse(true);
+	// The game opens on the choice of hero, unless the command line has already made it.
+	FString Wanted;
+	bChoosing = !FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")) && !FParse::Value(FCommandLine::Get(), TEXT("Hero="), Wanted);
 	if (PlayerCameraManager)
 	{
 		PlayerCameraManager->ViewPitchMin = -60.f;
@@ -127,6 +134,27 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 		CaptureMouse(!bMouseCaptured);
 	}
 
+	// Tab brings the choice of hero back, but not in the middle of a fight.
+	if (WasInputKeyJustPressed(EKeys::Tab))
+	{
+		bool bFighting = false;
+		for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
+		{
+			bFighting |= It->IsEngaged();
+		}
+		bChoosing = !bFighting && !bChoosing;
+	}
+	if (bChoosing)
+	{
+		const int32 Picked = WasInputKeyJustPressed(EKeys::One) ? 0 : WasInputKeyJustPressed(EKeys::Two) ? 1 : INDEX_NONE;
+		AShardboundCharacter* Chooser = GetPawn<AShardboundCharacter>();
+		if (Picked != INDEX_NONE && Chooser && Chooser->IsAlive())
+		{
+			Chooser->Become(Picked);
+			bChoosing = false;
+		}
+	}
+
 	// The hero aims at whatever is under the crosshair.
 	if (AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>())
 	{
@@ -155,7 +183,8 @@ void AShardboundPlayerController::Look(const FInputActionValue& Value)
 
 void AShardboundPlayerController::Move(const FInputActionValue& Value, FVector2D Direction)
 {
-	if (AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>())
+	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
+	if (Hero && !bChoosing)
 	{
 		Hero->Steer(Direction);
 	}
@@ -163,7 +192,8 @@ void AShardboundPlayerController::Move(const FInputActionValue& Value, FVector2D
 
 void AShardboundPlayerController::Attack()
 {
-	if (AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>())
+	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
+	if (Hero && !bChoosing)
 	{
 		Hero->Attack();
 	}
@@ -171,7 +201,8 @@ void AShardboundPlayerController::Attack()
 
 void AShardboundPlayerController::Ability(int32 Slot)
 {
-	if (AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>())
+	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
+	if (Hero && !bChoosing)
 	{
 		Hero->UseAbility(Slot);
 	}
@@ -179,7 +210,8 @@ void AShardboundPlayerController::Ability(int32 Slot)
 
 void AShardboundPlayerController::Dodge()
 {
-	if (AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>())
+	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
+	if (Hero && !bChoosing)
 	{
 		Hero->Dodge();
 	}

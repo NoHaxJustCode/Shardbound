@@ -10,7 +10,23 @@ class UMaterialInstanceDynamic;
 class USpringArmComponent;
 class UStaticMeshComponent;
 
-/** The hero the player controls, seen from a camera behind their right shoulder. Mira if she is imported, otherwise a cylinder. */
+/** What sets one playable hero apart. Distances are centimetres; numbers are provisional. */
+struct FHeroKit
+{
+	const TCHAR* Name;
+	const TCHAR* Weapon;
+	const TCHAR* AttackClip;
+	/** The speeds the walk and run clips were made for. */
+	float WalkPace;
+	float RunPace;
+	/** Seconds into the attack clip when the hit lands. */
+	float HitAt;
+	float Health;
+	float Damage;
+	float Reach;
+};
+
+/** The hero the player controls, seen from a camera behind their right shoulder. A cylinder until they are imported. */
 UCLASS()
 class AShardboundCharacter : public ACharacter
 {
@@ -32,7 +48,14 @@ public:
 	bool IsAbilityReady(int32 Slot) const;
 	bool IsDodgeReady() const;
 
-	static constexpr float MaxHealth = 100.f;
+	static constexpr int32 HeroCount = 2;
+	static const FHeroKit& Kit(int32 Index);
+
+	/** Becomes the given hero, fresh and at full health. */
+	void Become(int32 Index);
+	int32 GetHeroIndex() const { return HeroIndex; }
+	const FHeroKit& GetKit() const { return Kit(HeroIndex); }
+	float GetMaxHealth() const { return GetKit().Health; }
 
 	/** A blow that has landed. */
 	void TakeHit(float Damage);
@@ -89,7 +112,15 @@ private:
 	void FallIntoShade(float DeltaTime);
 
 	float LanceLeft = 0.f;
-	float Health = MaxHealth;
+	float Health = 100.f;
+	int32 HeroIndex = 0;
+	float BlinkIn = 2.f;
+
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> Weapon;
+
+	/** Blinking, and Cael's serious face while a fight is on. */
+	void Emote(float DeltaTime);
 	/** Seconds until the thrust in progress lands, and how long until the hero stands up again. */
 	float StrikeIn = 0.f;
 	float DownLeft = 0.f;

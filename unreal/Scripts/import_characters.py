@@ -99,7 +99,8 @@ def linear(colour):
 # What shade does to each of her surfaces: where it begins, its tint, and whether it darkens to the tint rather
 # than multiplying (skin, whose painted shadows must not darken twice).
 SHADE = {"Face": (-0.12, "#c98f88", True), "Body": (0.05, "#c98f88", True), "Hair": (0.02, "#7d86a8", False),
-         "Cloth": (-0.06, "#8f88ab", False), "Gear": (0.10, "#857fa3", False), "Spear": (0.10, "#857fa3", False)}
+         "Cloth": (-0.06, "#8f88ab", False), "Gear": (0.10, "#857fa3", False), "Spear": (0.10, "#857fa3", False),
+         "Sword": (0.10, "#857fa3", False)}
 
 
 def fresh(name, folder):
@@ -159,7 +160,7 @@ def drawn_material(slot, folder, textures):
         shaded = "min(D, T)" if darkest else "D * T"
         lines += f"float3 T = float3({', '.join(f'{v:.4f}' for v in linear(tint))});\n"
         lines += f"if (dot(N, Sun.rgb) < lerp({edge}, 1.01, InShadow)) c = {shaded};\n"
-        if part in ("Gear", "Spear"):
+        if part in ("Gear", "Spear", "Sword"):
             orm = textures["T_" + slot[2:] + "_ORM"]
             orm.set_editor_property("srgb", False)
             orm.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
@@ -239,6 +240,16 @@ spear = [a for a in import_file(os.path.join(mira, "SM_Mira_Spear.fbx"), f"{ROOT
 for index, entry in enumerate(spear.static_materials):
     spear.set_material(index, drawn_material("M_Mira_Spear", "Characters/Mira", skins))
 library.save_loaded_asset(spear)
+
+# Cael has his own skeleton. His outline is Mira's material.
+cael = os.path.join(ART, "characters", "cael")
+his = textures_from(cael, "Characters/Cael", "T_Cael")
+character(cael, "Characters/Cael", "SK_Cael.fbx",
+          ["A_Cael_Idle", "A_Cael_Walk", "A_Cael_Run", "A_Cael_Slash_Attack"], his, drawn=True)
+sword = [a for a in import_file(os.path.join(cael, "SM_Cael_Sword.fbx"), f"{ROOT}/Characters/Cael", mesh_options(False, True)) if isinstance(a, unreal.StaticMesh)][0]
+for index, entry in enumerate(sword.static_materials):
+    sword.set_material(index, drawn_material("M_Cael_Sword", "Characters/Cael", his))
+library.save_loaded_asset(sword)
 
 town = os.path.join(ART, "environment", "town")
 stone = textures_from(town, "Characters/Guardian", "T_Guardian")
