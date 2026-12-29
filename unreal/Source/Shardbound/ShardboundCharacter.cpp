@@ -7,6 +7,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "EngineUtils.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -16,6 +17,7 @@
 #include "ShardboundEffects.h"
 #include "ShardboundGameMode.h"
 #include "ShardboundGuardian.h"
+#include "ShardboundLancePath.h"
 #include "ShardboundSound.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -99,6 +101,8 @@ void AShardboundCharacter::Become(int32 Index)
 	Health = Hero.Health;
 	StrikeIn = LanceLeft = DodgeLeft = Shield = ShieldLeft = PauseLeft = 0.f;
 	Pending.Reset();
+	CancelLance();
+	DodgeReadyAt = 0.0;
 	for (double& ReadyAt : AbilityReadyAt)
 	{
 		ReadyAt = 0.0;
@@ -107,6 +111,21 @@ void AShardboundCharacter::Become(int32 Index)
 	const FString Home = FString::Printf(TEXT("/Game/Shardbound/Characters/%s/"), Hero.Name);
 	const FString MeshName = FString::Printf(TEXT("SK_%s"), Hero.Name);
 	USkeletalMesh* Figure = LoadObject<USkeletalMesh>(nullptr, *FString::Printf(TEXT("%s%s.%s"), *Home, *MeshName, *MeshName), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	// Always clear the old hero's visuals, even when the selected mesh is not imported.
+	// Preserve the selected kit and use the same stand-in as the initial prototype.
+	Idle = Walk = Run = Lance = Current = nullptr;
+	Skins.Reset();
+	GetMesh()->EmptyOverrideMaterials();
+	GetMesh()->ClearMorphTargets();
+	GetMesh()->SetSkeletalMesh(nullptr);
+	GetMesh()->SetVisibility(false);
+	Body->SetVisibility(true);
+	Nose->SetVisibility(true);
+	if (Weapon)
+	{
+		Weapon->DestroyComponent();
+		Weapon = nullptr;
+	}
 	if (!Figure)
 	{
 		return;
@@ -120,23 +139,14 @@ void AShardboundCharacter::Become(int32 Index)
 	Walk = Clip(TEXT("Walk"));
 	Run = Clip(TEXT("Run"));
 	Lance = Clip(Hero.AttackClip);
-	Current = nullptr;
-	Skins.Reset();
-
 	// The pivot is between the feet, at the bottom of the capsule.
-	GetMesh()->EmptyOverrideMaterials();
-	GetMesh()->ClearMorphTargets();
 	GetMesh()->SetSkeletalMesh(Figure);
+	GetMesh()->SetVisibility(true);
 	GetMesh()->SetRelativeLocation(FVector(0.f, 0.f, -90.f));
 	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Body->SetVisibility(false);
 	Nose->SetVisibility(false);
 
-	if (Weapon)
-	{
-		Weapon->DestroyComponent();
-		Weapon = nullptr;
-	}
 	const FString Arm = FString::Printf(TEXT("SM_%s_%s"), Hero.Name, Hero.Weapon);
 	if (UStaticMesh* Held3D = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s%s.%s"), *Home, *Arm, *Arm)))
 	{
@@ -315,6 +325,7 @@ void AShardboundCharacter::Tick(float DeltaTime)
 	{
 		Shield = 0.f;
 	}
+	AdvanceLance(DeltaTime);
 	// Taken out first, because a blow that lands may set up the next one.
 	TArray<TFunction<void()>> Due;
 	for (int32 I = Pending.Num() - 1; I >= 0; --I)
@@ -366,10 +377,23 @@ void AShardboundCharacter::Strike(float Range, float Arc, float Damage)
 	const FColor Colour = HeroIndex == 0 ? ShardboundFx::Teal : ShardboundFx::Amber;
 	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
 	{
-		FVector Way = It->GetActorLocation() - GetActorLocation();
+		const FVector Origin = GetActorLocation() + FVector(0.0, 0.0, 20.0);
+		const FVector Target = It->GetActorLocation();
+		const UCapsuleComponent* Capsule = It->FindComponentByClass<UCapsuleComponent>();
+		const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : AShardboundGuardian::BodyRadius;
+		FVector Way = Target - Origin;
 		Way.Z = 0.0;
-		if (!It->IsFallen() && Way.Size() - AShardboundGuardian::BodyRadius <= Range
-			&& FVector::DotProduct(Way.GetSafeNormal(), GetActorForwardVector()) >= Arc)
+		// A direct swing must be within the target's vertical extent and not pass through a wall.
+		FHitResult Block;
+		const FVector End(Target.X, Target.Y, Origin.Z);
+		FCollisionObjectQueryParams SolidObjects;
+		SolidObjects.AddObjectTypesToQuery(ECC_WorldStatic);
+		SolidObjects.AddObjectTypesToQuery(ECC_WorldDynamic);
+		const FCollisionQueryParams Query(NAME_None, false, this);
+		if (!It->IsFallen() && FMath::Abs(Origin.Z - Target.Z) <= HalfHeight
+			&& Way.Size() - AShardboundGuardian::BodyRadius <= Range
+			&& FVector::DotProduct(Way.GetSafeNormal(), GetActorForwardVector()) >= Arc
+			&& !GetWorld()->LineTraceSingleByObjectType(Block, Origin, End, SolidObjects, Query))
 		{
 			It->Hurt(Damage);
 			const FVector Spot = It->GetActorLocation() - Way.GetSafeNormal() * AShardboundGuardian::BodyRadius;
@@ -522,6 +546,7 @@ void AShardboundCharacter::TakeHit(float Damage)
 		AShardboundMusic::Duck(this);
 		StrikeIn = 0.f;
 		Pending.Reset();
+		CancelLance();
 		LanceLeft = 0.f;
 		DodgeLeft = 0.f;
 		GetCharacterMovement()->StopMovementImmediately();
@@ -641,6 +666,91 @@ void AShardboundCharacter::Dash(float Distance)
 	});
 }
 
+void AShardboundCharacter::CancelLance()
+{
+	if (ActiveLance)
+	{
+		ActiveLance->Cancel();
+		ActiveLance.Reset();
+	}
+}
+
+void AShardboundCharacter::LaunchLance()
+{
+	CancelLance();
+	// Lock world-space origin and direction when the wind-up releases. Damage and VFX now
+	// share this path; later player movement/camera rotation cannot redirect the launched bolt.
+	const FVector Origin = GetActorLocation() + FVector(0.0, 0.0, 20.0);
+	const TSharedRef<FShardboundLancePath> Path = MakeShared<FShardboundLancePath>(Origin, GetActorForwardVector());
+	ActiveLance = Path;
+	AShardboundEffect::Play(GetWorld(), FShardboundLancePath::MaxRange / FShardboundLancePath::Speed + 0.16f,
+		[Path](float Age, const FVector&, FSketch& Sketch)
+	{
+		if (Path->IsCancelled())
+		{
+			return false;
+		}
+		const FVector From = Path->GetOrigin(), Head = Path->GetHead(), Front = Path->GetDirection();
+		const float Thin = Path->IsFinished() ?
+			FMath::Clamp(1.f - (Age - Path->GetDistance() / FShardboundLancePath::Speed) / 0.16f, 0.f, 1.f) : 1.f;
+		if (Thin <= 0.f)
+		{
+			return false;
+		}
+		Sketch.Ribbon({ From, FMath::Lerp(From, Head, 0.6f), Head }, { 1.f, 36.f * Thin, 8.f * Thin }, FVector::UpVector, ShardboundFx::Teal);
+		Sketch.Ribbon({ From, Head }, { 1.f, 22.f * Thin }, FVector::CrossProduct(Front, FVector::UpVector), ShardboundFx::White);
+		if (!Path->IsFinished() && Path->GetDistance() > 1.f)
+		{
+			Sketch.Gem(Path->PointAt(FMath::Max(0.f, Path->GetDistance() - 110.f)), Head, 24.f, ShardboundFx::Ice, ShardboundFx::Teal);
+		}
+		return true;
+	});
+}
+
+void AShardboundCharacter::AdvanceLance(float DeltaTime)
+{
+	if (!ActiveLance)
+	{
+		return;
+	}
+	const TSharedPtr<FShardboundLancePath> Path = ActiveLance;
+	const float Next = Path->NextDistance(DeltaTime);
+	if (Next <= Path->GetDistance())
+	{
+		return;
+	}
+	FHitResult Hit;
+	FCollisionObjectQueryParams Objects;
+	Objects.AddObjectTypesToQuery(ECC_WorldStatic);
+	Objects.AddObjectTypesToQuery(ECC_WorldDynamic);
+	Objects.AddObjectTypesToQuery(ECC_Pawn);
+	const FCollisionQueryParams Query(NAME_None, false, this);
+	// Sweep each travelled interval, so a wall or guardian is hit at the first contact,
+	// with real capsule height and no tunnelling across frames.
+	const bool bBlocked = GetWorld()->SweepSingleByObjectType(Hit, Path->GetHead(), Path->PointAt(Next),
+		FQuat::Identity, Objects, FCollisionShape::MakeSphere(FShardboundLancePath::Radius), Query);
+	const float Fraction = bBlocked ? Hit.Time : 1.f;
+	Path->Advance(Next, Fraction, bBlocked);
+	if (!Path->IsFinished())
+	{
+		return;
+	}
+	const FVector End = bBlocked ? Hit.ImpactPoint : Path->GetHead();
+	if (AShardboundGuardian* Guardian = bBlocked ? Cast<AShardboundGuardian>(Hit.GetActor()) : nullptr)
+	{
+		if (!Guardian->IsFallen())
+		{
+			Guardian->Hurt(20.f);
+			PauseLeft = 0.08f;
+			ShardboundSound::Play(this, "lance_hit");
+			Shake(4.f);
+		}
+	}
+	ShardboundFx::Impact(GetWorld(), End, ShardboundFx::Ice, 110.f);
+	ShardboundFx::Debris(GetWorld(), FVector(End.X, End.Y, End.Z - 40.0), 130.f, 9, ShardboundFx::Ice, ShardboundFx::Teal, 13.f);
+	ActiveLance.Reset();
+}
+
 void AShardboundCharacter::MiraAbility(int32 Slot)
 {
 	UWorld* World = GetWorld();
@@ -666,43 +776,7 @@ void AShardboundCharacter::MiraAbility(int32 Slot)
 			}
 			return true;
 		});
-		After(Release, [this]()
-		{
-			const FVector Front = GetActorForwardVector();
-			const FVector From = GetActorLocation() + Front * 80.f + FVector(0.0, 0.0, 20.0);
-			// It stops at the guardian if that is in the way.
-			float Reach = 900.f;
-			for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
-			{
-				const FVector To = It->GetActorLocation() - GetActorLocation();
-				const double Along = FVector::DotProduct(To, Front);
-				if (!It->IsFallen() && Along > 0.0 && Along < Reach && (To - Front * Along).Size2D() < AShardboundGuardian::BodyRadius + 30.f)
-				{
-					Reach = FMath::Max(90.f, Along - AShardboundGuardian::BodyRadius);
-				}
-			}
-			const float Flight = Reach / 3600.f;
-			AShardboundEffect::Play(GetWorld(), Flight + 0.16f, [=](float Age, const FVector&, FSketch& Sketch)
-			{
-				const float Out = FMath::Min(Age / Flight, 1.f) * Reach;
-				const float Thin = FMath::Clamp((Flight + 0.16f - Age) / 0.16f, 0.f, 1.f);
-				const FVector Head = From + Front * Out;
-				Sketch.Ribbon({ From, FMath::Lerp(From, Head, 0.6f), Head }, { 1.f, 36.f * Thin, 8.f * Thin }, FVector::UpVector, ShardboundFx::Teal);
-				Sketch.Ribbon({ From, Head }, { 1.f, 22.f * Thin }, FVector::CrossProduct(Front, FVector::UpVector), ShardboundFx::White);
-				if (Age < Flight)
-				{
-					Sketch.Gem(Head - Front * 70.f, Head + Front * 40.f, 24.f, ShardboundFx::Ice, ShardboundFx::Teal);
-				}
-				return true;
-			});
-			After(Flight, [this, From, Front, Reach]()
-			{
-				const FVector End = From + Front * Reach;
-				ShardboundFx::Impact(GetWorld(), End, ShardboundFx::Ice, 110.f);
-				ShardboundFx::Debris(GetWorld(), FVector(End.X, End.Y, End.Z - 40.0), 130.f, 9, ShardboundFx::Ice, ShardboundFx::Teal, 13.f);
-				Strike(900.f, 0.95f, 20.f);
-			});
-		});
+		After(Release, [this]() { LaunchLance(); });
 	}
 	else if (Slot == 1)
 	{
