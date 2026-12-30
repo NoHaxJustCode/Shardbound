@@ -43,7 +43,7 @@ public:
 private:
 	enum class EState : uint8 { Waiting, Chasing, Windup, Recovering, Returning, Fallen };
 
-	// The Godot game's numbers, at two centimetres to its unit, except the recovery.
+	// Numbers from the prototype rules (reference/godot-rules), at two centimetres to its unit, except the recovery.
 	static constexpr float Sight = 840.f;
 	static constexpr float Leash = 2200.f;
 	static constexpr float Pace = 300.f;

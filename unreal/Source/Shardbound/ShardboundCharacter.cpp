@@ -609,7 +609,7 @@ void AShardboundCharacter::UseAbility(int32 Slot)
 	{
 		return;
 	}
-	// The Godot game's cooldowns. It also charged a resource, which is not here yet.
+	// Cooldowns carried over from the prototype rules, which also charged a resource that is not here yet.
 	static const double Cooldowns[HeroCount][AbilityCount] = { { 3.0, 8.0, 9.0, 25.0 }, { 4.0, 10.0, 7.0, 25.0 } };
 	AbilityReadyAt[Slot] = Now + Cooldowns[HeroIndex][Slot];
 	if (HeroIndex == 0)

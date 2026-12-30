@@ -7,7 +7,7 @@ After playtesting the 2D Godot build the owner asked for a fuller world, voiced 
 
 ## Decision
 - Unreal Engine 5.9, C++ for rules and input, Blueprints only for presentation wiring.
-- The Unreal project lives in `unreal/`. The Godot game stays in `game/`, `src/` and `tests/` as the working reference until the Unreal build replaces it. Do not add features to it.
+- The Unreal project lives in `unreal/`. The Godot game was removed from the active tree on 2026-12-29 (D046); what is still needed for the rebuild is in `reference/`.
 - Story, voices, sounds, music and design rules carry over. Combat, menus and saves are rebuilt.
 
 ## Consequences

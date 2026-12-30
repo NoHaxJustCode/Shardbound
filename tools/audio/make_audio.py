@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compose and render all Shardbound sound. Needs numpy and ffmpeg.
 
-    python tools/audio/make_audio.py            write game/assets/audio
+    python tools/audio/make_audio.py            write art-source/audio
     python tools/audio/make_audio.py sfx        only the sound effects
     python tools/audio/make_audio.py --out DIR  write somewhere else
 
@@ -22,7 +22,7 @@ import synth as s
 from effects import EFFECTS, TAKES, boom
 from synth import RATE, Mix, envelope, hz, parse
 
-OUT = Path(__file__).resolve().parents[2] / "game" / "assets" / "audio"
+OUT = Path(__file__).resolve().parents[2] / "art-source" / "audio"
 
 CHORDS = {
     "D": "D3 F#3 A3 D4", "G": "G2 B3 D4 F#4", "A": "A2 C#4 E4 A4", "Bm": "B2 D4 F#4 B4", "F#m": "F#2 C#4 F#4 A4",

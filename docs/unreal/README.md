@@ -1,7 +1,7 @@
 # Carrying Shardbound to Unreal
 
-The Godot game on `main` is the reference. Rebuild from this page and `data/`; when they disagree with the C#
-in `src/Shardbound.Core`, the C# and its tests (`tests/Shardbound.Core.Tests`) are right. All numbers are
+The retired Godot prototype is the starting point for these rules. Rebuild from this page and `data/`; when they
+disagree with the C# in [reference/godot-rules](../../reference/README.md), the C# and its tests are right. All numbers are
 provisional. The town plan is in [town.md](town.md).
 
 ## What carries over, and how
@@ -15,7 +15,7 @@ provisional. The town plan is in [town.md](town.md).
 | Factions | `data/factions.json` | DataTable |
 | Dialogue, facts | `data/story.json` | Import as text, choices, conditions, effects. The story team is rewriting the opening, so don't build that part from it |
 | Rules below | This page and the C# tests | Rewrite in C++; use the tests as the checklist |
-| Sounds, music | Audio files in `game/` | Import |
+| Sounds, music | Audio files in `art-source/audio/` | Imported by `unreal/Scripts/import_audio.py` |
 | Godot scripts, scenes, 2D sprites, menus | Nothing | Rebuild |
 | Save files | Nothing | New format; keep the stable IDs (`item.weapon.glass_edge`) |
 
@@ -95,13 +95,12 @@ What changes from the Godot rules, which assumed clicking:
   the layout.
 - Not needed: the 2D movement helpers and the save code.
 
-## Where the Godot game stopped (2026-12-28)
+## Where the Godot game stopped (2026-12-28, history)
 
-- **Works on `main`:** story playable as Mira or Cael, four abilities each, risky inscriptions, wild packs with
+- **Worked at commit `de1ab19`:** story playable as Mira or Cael, four abilities each, risky inscriptions, wild packs with
   four lesser enemy kinds, six story places including the Doorkeeper, side-story hooks, saves. Last run before
   the last merge: 175 unit tests, 90 of 90 engine checks and the full automated playthrough passed.
 - **Unfinished:** balance (never tuned by a human), a level curve for 10 hours, combat effects. Windows and
   feel were not checked for the latest work. Avinash's playtest verdict was strongly negative: flat world,
   no attachment.
-- **Next:** create the Unreal project; rebuild WASD movement, mouse aim and one fight; build the town in
-  [town.md](town.md) as one great first 15 minutes before adding regions.
+- **Next:** see [HANDOFF.md](../HANDOFF.md).
