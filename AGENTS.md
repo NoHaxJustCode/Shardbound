@@ -19,8 +19,8 @@
 1. Identify issue/backlog ID, its dependencies and acceptance criteria. Confirm scope and inspect the existing branch before edits.
 2. Keep one focused change per branch; avoid simultaneous edits to shared contracts. Do not rewrite history or force push.
 3. Preserve a playable prototype after every feature. Add tests for core behavior. Do not claim tests ran unless actually executed.
-4. New work is Unreal (`unreal/`, C++); the Godot game is reference only. Read docs/technical/unreal-setup.md and unreal-delivery.md first. Prefer simple, typed, data-driven modules; keep presentation/physics/input separate from rule logic. Avoid premature ECS, network services, or a bespoke scripting language.
-5. Route player and AI actions through common validation and execution. Use stable IDs and seeded RNG where reproducibility matters; don't store live Godot Nodes in domain/save state.
+4. Unreal 5.9 (`unreal/`, C++) and Blender are the only supported development, build and test tools (D046). `reference/` is read-only history: never extend or build it. Read docs/technical/unreal-setup.md and unreal-delivery.md first. Prefer simple, typed, data-driven modules; keep presentation/physics/input separate from rule logic. Avoid premature ECS, network services, or a bespoke scripting language.
+5. Route player and AI actions through common validation and execution. Use stable IDs and seeded RNG where reproducibility matters; don't store live engine objects in save state.
 6. Validate new content references and save compatibility. Add migration or document reset policy explicitly.
 7. Include a manual playthrough for user-facing changes; capture repro steps for bugs. If editor/runtime is unavailable, state exactly what was untested.
 8. Update relevant docs, backlog state and ADRs in the same change when scope/contract changes. Do not invent a completion status.
@@ -28,4 +28,4 @@
 10. Keep assets original/licensed and document provenance. Placeholder assets are encouraged for the first slice.
 
 ## Current priority
-Read [docs/HANDOFF.md](docs/HANDOFF.md) first. The game is moving to 3D in Unreal Engine 5.9 (D037); first get the project in `unreal/` compiling and playable (docs/technical/unreal-setup.md), then a great first 15 minutes (D043, proposed). Controls are WASD to move, mouse to aim and interact, remappable ability keys (D036). The Godot code is reference only: do not add features to it; C# and Godot wording above applies to it. The sprint plan, `plan.json` and the Godot skills are historical. The owner allows merging tested, reviewed work (D042), which replaces the no-merge rule in step 9. One writer per file, especially for Unreal binary assets.
+Read [docs/HANDOFF.md](docs/HANDOFF.md) first. The game is built in 3D in Unreal Engine 5.9 (D037, D046); the next goal is the opening in [UE-NAR-01](docs/production/unreal-opening-slice.md) (D045). Controls are WASD to move, mouse to aim and interact, remappable ability keys (D036). The owner allows merging tested, reviewed work (D042), which replaces the no-merge rule in step 9. One writer per file, especially for Unreal binary assets.

@@ -4,7 +4,7 @@ Snapshot: 2026-12-29 (ET). This page wins over older documents where they disagr
 
 ## The short version
 
-The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game on `main` is reference only. Unreal C++ is in `unreal/` and **builds and runs on Unreal 5.9**: third-person Lancer or Blade in a town corner with one guardian fight; the owner has tried an early build but not the fight. The next goal is one great first 15 minutes.
+The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game has been removed from the active tree (D046); it is at commit `de1ab19`, and what the rebuild still needs is in [reference/](../reference/README.md). Unreal C++ is in `unreal/` and **builds and runs on Unreal 5.9**: third-person Lancer or Blade in a town corner with one guardian fight; the owner has tried an early build but not the fight. The next goal is one great first 15 minutes.
 
 ## Decisions (details in the [decision register](production/decisions.md))
 
@@ -30,7 +30,7 @@ The owner confirmed D045: **narrated lore cinematic → cinematic choice of Mira
 | UE-COMBAT-03 / UE-UX-02 | Source compiled in isolation, draft [PR 56](https://github.com/NoHaxJustCode/Shardbound/pull/56). 14 verifier unit tests; 35 HUD helper assertions. Not yet merged or runtime-tested. | Codex implemented; Claude assigned full UE 5.9 independent integration, 68-check smoke and visual/manual verification. |
 | UE-COMBAT-04 | Guardian/Cael dodge-to-punish balance assigned; no results claimed. | Claude, Guardian files and independent tests. |
 | UE-NAR-01 | Owner confirmed sequence; implementation plan ready, no code or cutscene built. | PM and gameplay/UI/art/narrative/audio teams, then single editor integration. |
-| UE-REPO-01 | D046 Unreal-only repo cleanup assigned to Claude, changes and checks pending. | Audit/remove active Godot-only paths with recovery and dependency checks; preserve original/shared source assets used by Unreal. |
+| UE-REPO-01 | D046 Unreal-only cleanup: Godot removed, shared audio and fonts moved to `art-source/`. Merge waits for a fresh build and smoke test. | Audit/remove active Godot-only paths with recovery and dependency checks; preserve original/shared source assets used by Unreal. |
 | Packaging / human playtest | Pending. | Claude packaging readiness and QA; owner playtest once integrated slice works. |
 
 Previous [PR 53–55 verification](production/unreal-pr53-55-verification.md) is historical baseline, not evidence for PR 56 or the new opening. No new protagonist assets or later content expansion until the tutorial slice is demonstrably fun.
@@ -60,13 +60,13 @@ Approved: the glass interface ("UI is nice now"), the "Heavy" sound style, the f
 
 | Area | Where | State |
 |---|---|---|
-| Godot game: story to three endings, combat, inscriptions, UI, sound | `main` | Passed automated checks. Not played by the owner in its latest form |
+| Godot game: story to three endings, combat, inscriptions, UI, sound | commit `de1ab19` | Retired (D046) |
 | Rules and data for Unreal | [unreal/README.md](unreal/README.md), `unreal/data/` | Ready to use |
 | First town in 3D | [unreal/town.md](unreal/town.md) | Draft, not agreed with story or art |
 | Story | [story/README.md](story/README.md) | Status of each file listed there |
 | 3D effects | [design/effects-3d.md](design/effects-3d.md), `art-source/vfx/` | Designed, source art made, nothing built in Unreal |
-| Sound and music | `game/assets/audio/`, `tools/audio/` | In the Godot game. Claude cannot hear; levels only measured |
-| Interface | `game/scripts/ui/`, `game/shaders/glass.gdshader` | Approved look, to be rebuilt in Unreal |
+| Sound and music | `art-source/audio/`, `tools/audio/` | In the Unreal game. Claude cannot hear; levels only measured |
+| Interface | `reference/godot-ui/`, fonts in `art-source/ui/` | Approved look, to be rebuilt in Unreal |
 | Unreal project | `unreal/`, [setup and status](technical/unreal-setup.md), [delivery rules](technical/unreal-delivery.md) (proposed) | Builds on Unreal 5.9 and passes its self-test (2026-12-28), including the guardian fight. The town is in the approved drawn style; the restyled Lancer and Cael are in |
 
 ## Unfinished team work
@@ -89,9 +89,9 @@ The cutscene work stopped on a usage limit before reporting. Voice options and t
 
 ## Tests
 
-Godot reference, last gameplay run before the move (PR 36): 175 unit tests, 90 of 90 engine checks and the automated playthrough passed. Windows and feel were not checked for that work. Automated passes never count as the owner's view of how it feels. Commands are in the [README](../README.md).
+Godot reference, last gameplay run before the move (PR 36): 175 unit tests, 90 of 90 engine checks and the automated playthrough passed. Windows and feel were not checked for that work. Automated passes never count as the owner's view of how it feels. Those commands are at commit `de1ab19`; current tests are in the [README](../README.md).
 
-A macOS export preset exists (`game/export_presets.cfg`); the owner also plays on a Mac, but that build has never been run on one.
+The owner also plays on a Mac. No Unreal Mac build exists, and the game targets Windows.
 
 ## Earlier next-step notes (historical; current execution above supersedes)
 
@@ -112,4 +112,4 @@ A macOS export preset exists (`game/export_presets.cfg`); the owner also plays o
 
 ## Older material
 
-The sprint plan, `plan.json`, roadmap, technical docs, `.codex/`, `.claude/` and `.agents/` were written for the Godot prototype. Treat them as history. [AGENTS.md](../AGENTS.md) has the current working rules.
+The sprint plan, `plan.json`, backlog and roadmap are in [archive/godot](archive/godot/README.md). `technical/architecture.md`, `content-contracts.md` and `testing.md` were written for the Godot prototype; treat their engine details as history. [AGENTS.md](../AGENTS.md) has the current working rules.

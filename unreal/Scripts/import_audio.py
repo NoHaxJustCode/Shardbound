@@ -1,4 +1,4 @@
-"""Imports the Godot game's sounds and music, which are made by tools/audio, into /Game/Shardbound/Audio."""
+"""Imports the sounds and music in art-source/audio, which are made by tools/audio, into /Game/Shardbound/Audio."""
 import glob
 import os
 
@@ -6,7 +6,7 @@ import unreal
 
 ROOT = "/Game/Shardbound/Audio"
 REPO = os.path.abspath(os.path.join(unreal.Paths.project_dir(), ".."))
-AUDIO = os.path.join(REPO, "game", "assets", "audio")
+AUDIO = os.path.join(REPO, "art-source", "audio")
 
 files = glob.glob(os.path.join(AUDIO, "sfx", "*.wav"))
 files += [os.path.join(AUDIO, "music", name + ".ogg") for name in ("town", "combat")]

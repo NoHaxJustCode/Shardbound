@@ -1,0 +1,21 @@
+# Only what runs without Unreal. The build and self-test run on the editor machine.
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scripts parse
+        run: python3 -m compileall -q unreal/Scripts tools
+      - name: Smoke log verifier tests
+        run: python3 -m unittest discover -s unreal/Scripts -p "test_*.py"
+      - name: No Godot files outside the archive
+        run: |
+          ! git ls-files | grep -E '(^game/|^src/|^tests/|\.godot$|\.tscn$|\.gd$|\.sln$)'

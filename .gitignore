@@ -1,11 +1,4 @@
-# Godot editor caches and generated files
-.godot/
-.import/
-export/
-exports/
-build/
-bin/
-obj/
+# Editor and OS clutter. Unreal's own generated folders are in unreal/.gitignore.
 .vs/
 .idea/
 *.user
@@ -15,6 +8,7 @@ obj/
 Thumbs.db
 .env
 .env.*
+
 # Local saves and developer-only dumps
 saves/
 *.sav

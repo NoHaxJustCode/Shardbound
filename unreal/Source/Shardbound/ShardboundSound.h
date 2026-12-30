@@ -24,7 +24,7 @@ public:
 	bool bShake = true;
 };
 
-/** Sound effects, made for the Godot game and used here at the same loudness. */
+/** Sound effects, played at the loudness they were mixed for (art-source/audio). */
 namespace ShardboundSound
 {
 	/** Plays a cue, such as "slam" or "sword_hit". Cues with several takes never repeat one twice in a row. */

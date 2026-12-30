@@ -6,7 +6,7 @@ instead of red and blue circles, then chose 3D and Unreal. Source art and Niagar
 
 ## Rules
 
-- Beats: wind-up, release, impact, leftover. Damage areas and timing stay as in the Godot game.
+- Beats: wind-up, release, impact, leftover. Damage areas and timing stay as in the prototype rules.
 - Warnings are part of the attack (cracking, glowing floor). The glowing edge is exactly the damage boundary and
   fills as the timer runs.
 - Mira teal and white, Cael amber and gold, enemies red-orange, hold violet, safe ring green.
@@ -61,7 +61,7 @@ Shared: an Impact hit on a brittle target shatters the frost with a bright flash
 | Mender | Mend 300 | Green motes |
 
 Spitter, Burster and Mender come from pull request 36, open when this was written. Exact numbers live in
-`src/Shardbound.Core` (`Party/Kit.cs`, `Combat/Boss.cs`, `World/Place.cs`).
+`reference/godot-rules/src/Shardbound.Core` (`Party/Kit.cs`, `Combat/Boss.cs`, `World/Place.cs`).
 
 ## Next steps
 
