@@ -1,7 +1,7 @@
 """Builds a hero in the rest pose. `python hero.py` makes Mira, the Lancer; `WHO=cael python hero.py` makes Cael, the Blade. Result: build/<name>.blend."""
 import os, pickle
 from base import *
-import cv2, time
+import cv2, time, detail
 HERE = os.path.dirname(os.path.abspath(__file__)) + "/"; OUT = os.environ.get("OUT", HERE + "build/"); os.makedirs(OUT, exist_ok=True)
 WHO = os.environ.get("WHO", "mira")
 MOOD = [float(x) for x in os.environ.get("MOOD", ".18,.05,-.02").split(",")]   # Cael's resting face: how narrow the eyes are, how much they slant, how far the brows angle down
@@ -42,17 +42,9 @@ C_SK, C_SS, C_BR, IRIS = "#f2d2bf", "#c98f88", "#173940", ("#14323a", "#24767a",
 if WHO == "cael": C_TE, C_INK, C_LE, C_CH, C_ST = "#c4642c", "#2f2b38", "#5a4034", "#26242c", "#9aa0aa"; C_SK, C_SS, C_BR, IRIS = "#ecc6ae", "#bd8279", "#1d1a22", ("#3a1f12", "#b8641f", "#6e3514", "#f4b04a", "#1a0f0c")   # C_TE is his orange
 IVORY = material("ivory", C_IV); TEAL = material("teal", C_TE); INKC = material("ink", C_INK); CHAR = material("charcoal", C_CH)
 GOLD = material("gold", C_GO, .3, 1.); STEEL = material("steel", C_ST, .25, 1.); LEATHER = DARKL = material("leather", C_LE, .5); GEM = material("gem", "#7fe0d2" if WHO == "mira" else "#ffb545", .15); WOOD = material("shaft", "#39323a", .5)
-# ------------------------------------------------------------------ clean cloth: flat colour, one hem, one emblem
+# ------------------------------------------------------------------ cloth pictures: flat colour, trimmed edges, cords, diamonds and emblems
 hexc = lambda x: np.array([int(x[i:i + 2], 16) / 255 for i in (1, 3, 5)])
-def shard(cx, cy, s): return [np.array([(cx, cy - 1.25 * s), (cx + .42 * s, cy - .15 * s), (cx + .10 * s, cy + .55 * s), (cx - .02 * s, cy - .2 * s)]), np.array([(cx - .10 * s, cy - .95 * s), (cx - .10 * s, cy + .05 * s), (cx + .02 * s, cy + 1.2 * s), (cx - .45 * s, cy - .05 * s)])]
-def cloth_image(name, w, h, base, trim, thread, emblem=None, side=True, hem=.07):
-    im = np.ones((h, w, 3)) * hexc(base); H = int(hem * h); e = int(.03 * w) if side else 0; t = max(3, int(h * .007))
-    def rect(x0, y0, x1, y1, col): im[max(0, int(y0)):int(y1), max(0, int(x0)):int(x1)] = hexc(col)
-    rect(0, h - H, w, h, trim); rect(0, h - H - t, w, h - H + t, thread)
-    if side: rect(0, 0, e, h, trim); rect(w - e, 0, w, h, trim); rect(e - t / 2, 0, e + t, h - H, thread); rect(w - e - t, 0, w - e + t / 2, h - H, thread)
-    if emblem:
-        q = np.zeros((h, w), np.uint8); x, y, s = emblem[0] * w, emblem[1] * h, emblem[2] * w; [cv2.fillPoly(q, [np.round(p * 16).astype(np.int32)], 255, cv2.LINE_AA, 4) for p in shard(x, y, s)]; a = q[..., None] / 255.; im = im * (1 - a) + hexc(emblem[3]) * a
-    return image(name, im)
+def cloth_image(name, W, H, *a, px=2000, **k): return image(name, detail.cloth_picture(W, H, px, *a, **k))   # W x H metres; see detail.py
 # ------------------------------------------------------------------ cloth simulation
 def simulate(sheets, colliders, frames=46, wind=(0, 0, 0)):
     tmpw = None; bpy.context.scene.frame_set(1)
