@@ -16,7 +16,8 @@ RESULT = os.path.join(PROJECT, "Saved", "game_views.json")
 
 # name, hero (x, y), view (pitch, yaw)
 VIEWS = [("start", (0, 0), (-10, 0)), ("square", (-900, -900), (-8, 38)), ("house", (150, -600), (-4, -8)),
-         ("gap-south", (-1900, 0), (-6, 178)), ("meadow", (-5200, -2200), (-6, 24))]
+         ("gap-south", (-1900, 0), (-6, 178)), ("meadow", (-5200, -2200), (-6, 24)),
+         ("bridge", (380, 3000), (-9, 76)), ("skyline", (-600, -150), (5, 14))]
 # Straight walks that must get through, and one that the fence must stop: (name, from, to, gets through)
 WALKS = [("out of the back of the square", (-1500, 0), (-5000, 0), True), ("out of the side of the square", (600, 300), (600, 4200), True),
          ("the fence holds", (-6500, 0), (-9500, 0), False)]

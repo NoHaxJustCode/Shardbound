@@ -42,36 +42,16 @@ namespace
 		Part->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 	}
 
-	double Noise(double X, double Y, double Size, double Seed = 0.0)
-	{
-		return FMath::PerlinNoise2D(FVector2D(X / Size + Seed, Y / Size - Seed));
-	}
-
 	double FromSegment(const FVector2D& Point, const FVector2D& A, const FVector2D& B)
 	{
 		return FVector2D::Distance(Point, FMath::ClosestPointOnSegment2D(Point, A, B));
-	}
-
-	/** Distance to the worn ways: from the back of the square to the gate, to the house door, and out to the meadow. */
-	double FromPath(double X, double Y)
-	{
-		const FVector2D P(X, Y);
-		const FVector2D Door(AShardboundTown::HouseAt.X - 520.0, AShardboundTown::HouseAt.Y);
-		return FMath::Min3(FromSegment(P, FVector2D(-7000.0, 40.0), FVector2D(2100.0, 500.0)),
-			FromSegment(P, FVector2D(150.0, 150.0), Door),
-			FromSegment(P, FVector2D(600.0, 300.0), FVector2D(650.0, 3400.0)));
-	}
-
-	bool InHouse(double X, double Y, double Margin)
-	{
-		return FMath::Abs(X - AShardboundTown::HouseAt.X) < 510.0 + Margin && FMath::Abs(Y - AShardboundTown::HouseAt.Y) < 410.0 + Margin;
 	}
 
 	/** Above 0 inside the town square, rising from its ragged edge. */
 	double InSquare(double X, double Y)
 	{
 		const double Edge = FMath::Min(2300.0 - FMath::Abs(X - 200.0), 1900.0 - FMath::Abs(Y));
-		return Edge + 260.0 * Noise(X, Y, 500.0, 3.0);
+		return Edge + 260.0 * AShardboundWild::Noise(X, Y, 500.0, 3.0);
 	}
 
 	/** The town's houses stand along these lines; nothing grows through them. */
@@ -79,21 +59,43 @@ namespace
 	{
 		const bool bSides = FMath::Abs(FMath::Abs(Y) - 2210.0) < 620.0 && X > -2100.0 && X < 2600.0;
 		const bool bEnds = (FMath::Abs(X - 2850.0) < 650.0 || FMath::Abs(X + 2300.0) < 520.0) && FMath::Abs(Y) < 2200.0;
-		return InHouse(X, Y, 130.0) || bSides || bEnds;
-	}
-
-	/** Flat wherever the hero can go; hills rise beyond the fence. */
-	double HeightAt(double X, double Y)
-	{
-		const double Out = FVector2D::Distance(FVector2D(X, Y), AShardboundWild::Centre) - AShardboundWild::WalkRadius - 500.0;
-		const double Rise = FMath::SmoothStep(0.0, 7000.0, Out);
-		return Rise * (420.0 + 900.0 * Noise(X, Y, 6500.0, 9.0) + 250.0 * Noise(X, Y, 2100.0, 4.0));
+		return AShardboundWild::InHouse(X, Y, 130.0) || bSides || bEnds;
 	}
 
 	FLinearColor Screen(const TCHAR* Hex)
 	{
 		return FColor::FromHex(Hex).ReinterpretAsLinear();
 	}
+}
+
+double AShardboundWild::Noise(double X, double Y, double Size, double Seed)
+{
+	return FMath::PerlinNoise2D(FVector2D(X / Size + Seed, Y / Size - Seed));
+}
+
+/** Distance to the worn ways: from the back of the square to the gate, to the house door, and out to the meadow. */
+double AShardboundWild::FromPath(double X, double Y)
+{
+	const FVector2D P(X, Y);
+	const FVector2D Door(AShardboundTown::HouseAt.X - 520.0, AShardboundTown::HouseAt.Y);
+	return FMath::Min3(FromSegment(P, FVector2D(-7000.0, 40.0), FVector2D(2100.0, 500.0)),
+		FromSegment(P, FVector2D(150.0, 150.0), Door),
+		FMath::Min(FromSegment(P, FVector2D(600.0, 300.0), FVector2D(620.0, 3400.0)),
+			FromSegment(P, FVector2D(620.0, 3400.0), FVector2D(620.0, 5600.0))));
+}
+
+bool AShardboundWild::InHouse(double X, double Y, double Margin)
+{
+	return FMath::Abs(X - AShardboundTown::HouseAt.X) < 510.0 + Margin && FMath::Abs(Y - AShardboundTown::HouseAt.Y) < 410.0 + Margin;
+}
+
+/** Flat wherever the hero can go; hills rise beyond the fence. */
+double AShardboundWild::HeightAt(double X, double Y)
+{
+	const double Out = FVector2D::Distance(FVector2D(X, Y), Centre) - WalkRadius - 500.0;
+	const double Rise = FMath::SmoothStep(0.0, 7000.0, Out);
+	const double Bank = FMath::SmoothStep(230.0, 420.0, FromRiver(X, Y));
+	return FMath::Lerp(-120.0, Rise * (420.0 + 900.0 * Noise(X, Y, 6500.0, 9.0) + 250.0 * Noise(X, Y, 2100.0, 4.0)), Bank);
 }
 
 bool AShardboundWild::IsAvailable()
@@ -119,6 +121,9 @@ void AShardboundWild::BeginPlay()
 	Ground();
 	Mountains();
 	Grow();
+	River();
+	Dress();
+	Skyline();
 	Fence();
 }
 
@@ -186,7 +191,7 @@ void AShardboundWild::Ground()
 {
 	// Lines of the grid: close together where the hero walks, wider apart towards the horizon.
 	TArray<double> Lines;
-	for (double At = 0.0, Step = 80.0; At < 42000.0; At += Step, Step = At < 4000.0 ? 80.0 : Step * 1.07)
+	for (double At = 0.0, Step = 80.0; At < 42000.0; At += Step, Step = At < 8200.0 ? 80.0 : Step * 1.07)
 	{
 		Lines.Add(At);
 	}
@@ -223,10 +228,14 @@ void AShardboundWild::Ground()
 			Colour = FMath::Lerp(Colour, Screen(TEXT("b29a6c")), Square * Worn);
 			const float Way = 1.f - FMath::SmoothStep(130.0, 240.0, FromPath(X, Y) + 70.0 * Noise(X, Y, 180.0, 6.0));
 			Colour = FMath::Lerp(Colour, Screen(TEXT("b9a57c")), Way);
+			const double Water = FromRiver(X, Y) + 45.0 * Noise(X, Y, 200.0, 17.0);
 			// Cobbles on the ways, and on the ground before the gate.
 			const float Yard = 1.f - FMath::SmoothStep(420.0, 700.0, FVector2D::Distance(FVector2D(X, Y), FVector2D(1650.0, 500.0))
 				+ 180.0 * Noise(X, Y, 260.0, 14.0));
-			const float Cobbles = FMath::Max(Way * (X > -3200.0 && Y < 2300.0 ? 1.f : 0.f), Yard);
+			const float Cobbles = Water < 420.0 ? 0.f : FMath::Max(Way * (X > -3200.0 && Y < 2300.0 ? 1.f : 0.f), Yard);
+			// Sand along the banks and a darker bed.
+			Colour = FMath::Lerp(Colour, Screen(TEXT("cdbb8a")), 1.f - static_cast<float>(FMath::SmoothStep(390.0, 500.0, Water)));
+			Colour = FMath::Lerp(Colour, Screen(TEXT("5c7a6a")), 1.f - static_cast<float>(FMath::SmoothStep(240.0, 320.0, Water)));
 			const bool bFloor = InHouse(X, Y, 0.0);
 			FColor Painted = (bFloor ? Screen(TEXT("8a7458")) : Colour).QuantizeRound();
 			Painted.A = bFloor ? 0 : static_cast<uint8>(255.f * Cobbles);
@@ -256,7 +265,7 @@ void AShardboundWild::Mountains()
 {
 	UStaticMesh* Range = Load<UStaticMesh>(TEXT("Meshes"), TEXT("SM_Wild_Mount"));
 	// The sheet covers half the horizon, so it is set three times to close the ring.
-	const float Turns[] = { 0.f, 180.f, 92.f };
+	const float Turns[] = { 0.f, 180.f, 92.f, 272.f };
 	for (const float Turn : Turns)
 	{
 		AStaticMeshActor* Actor = GetWorld()->SpawnActor<AStaticMeshActor>(FVector::ZeroVector, FRotator(0.f, Turn, 0.f));
@@ -265,7 +274,7 @@ void AShardboundWild::Mountains()
 		Part->SetStaticMesh(Range);
 		Part->SetCastShadow(false);
 		Actor->SetActorEnableCollision(false);
-		const double Across = Turn == 92.f ? 1.35 : 1.5;
+		const double Across = Turn == 92.f || Turn == 272.f ? 1.35 : 1.5;
 		// Taller than they were modelled, to stand over the far woods.
 		Actor->SetActorScale3D(FVector(Across, Across, Across * 1.7));
 	}
@@ -278,11 +287,12 @@ void AShardboundWild::Put(const TCHAR* Name, const FVector& At, float Yaw, float
 	{
 		const FString Which(Name);
 		const bool bLow = Which.StartsWith(TEXT("grass")) || Which.StartsWith(TEXT("tuft")) || Which.StartsWith(TEXT("flower"));
+		const bool bDistant = Which.StartsWith(TEXT("far")) || Which == TEXT("shard");
 		Kind = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
 		Kind->SetupAttachment(RootComponent);
 		Kind->SetStaticMesh(Load<UStaticMesh>(TEXT("Meshes"), TEXT("SM_Wild_") + Which));
 		Kind->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Kind->SetCastShadow(!bLow);
+		Kind->SetCastShadow(!bLow && !bDistant);
 		if (bLow)
 		{
 			Kind->SetCullDistances(5000, 6500);
@@ -325,7 +335,7 @@ void AShardboundWild::Grow()
 	};
 	const auto Open = [](const FVector& At, double PathRoom)
 	{
-		return !InBuildings(At.X, At.Y) && FromPath(At.X, At.Y) > PathRoom;
+		return !InBuildings(At.X, At.Y) && FromPath(At.X, At.Y) > PathRoom && FromRiver(At.X, At.Y) > 440.0;
 	};
 
 	// Meadow grass and tall tufts, everywhere but the square, the ways and the walls.
@@ -396,31 +406,27 @@ void AShardboundWild::Grow()
 		}
 	}
 
-	// Woods in groups, with bushes between: thin in the meadow, thick beyond the fence.
-	for (int32 I = 0; I < 11000; ++I)
+	// Woods in groups within reach, with bushes between.
+	for (int32 I = 0; I < 2600; ++I)
 	{
-		const FVector At = Spot(2600.0, 30000.0);
-		const double Out = FVector2D::Distance(FVector2D(At.X, At.Y), Centre);
+		const FVector At = Spot(2600.0, WalkRadius + 100.0);
 		const double Wood = Noise(At.X, At.Y, 2000.0, 21.0) + 0.35 * Noise(At.X, At.Y, 600.0, 8.0);
 		if (!Open(At, 450.0) || InSquare(At.X, At.Y) > -500.0)
 		{
 			continue;
 		}
-		if (Wood > (Out < WalkRadius ? 0.16 : 0.0) && (Out > WalkRadius || Random.FRand() < 0.55f))
+		if (Wood > 0.06)
 		{
 			const bool bPine = Noise(At.X, At.Y, 3600.0, 40.0) > 0.08;
 			const FString Tree = bPine ? Pick(TEXT("pine"), 2)
-				: Random.FRand() < 0.02f ? FString(TEXT("tree4")) : Random.FRand() < 0.06f ? FString(TEXT("tree3")) : Pick(TEXT("tree"), 3);
+				: Random.FRand() < 0.03f ? FString(TEXT("tree4")) : Random.FRand() < 0.07f ? FString(TEXT("tree3")) : Pick(TEXT("tree"), 3);
 			const float Size = Random.FRandRange(0.65f, 1.15f);
 			Put(*Tree, At, Random.FRandRange(0.f, 360.f), Size);
-			if (Out < WalkRadius)
-			{
-				Stop(At, 35.f * Size);
-			}
+			Stop(At, 35.f * Size);
 		}
-		else if (Random.FRand() < 0.09f)
+		else if (Random.FRand() < 0.2f)
 		{
-			Put(*Pick(TEXT("bush"), 2), At, Random.FRandRange(0.f, 360.f), Random.FRandRange(0.8f, 2.f));
+			Put(*Pick(TEXT("bush"), 2), At, Random.FRandRange(0.f, 360.f), Random.FRandRange(0.8f, 1.7f));
 		}
 	}
 
@@ -436,24 +442,6 @@ void AShardboundWild::Grow()
 			{
 				Stop(At, 85.f * Size);
 			}
-		}
-	}
-
-	// Tall layered rocks with pines on their heads, standing out of the far woods.
-	struct FCrag { double Angle, Out; float Size, Tall; };
-	const FCrag Crags[] = { { 8, 16000, 9, 11 }, { 38, 12500, 5, 7 }, { 103, 17500, 8, 14 }, { 152, 13000, 6, 8 },
-		{ 214, 19000, 11, 13 }, { 262, 12000, 4, 7 }, { 318, 15000, 7, 10 } };
-	for (const FCrag& Crag : Crags)
-	{
-		const double A = FMath::DegreesToRadians(Crag.Angle);
-		const double X = Centre.X + Crag.Out * FMath::Cos(A), Y = Centre.Y + Crag.Out * FMath::Sin(A);
-		const FVector Base(X, Y, HeightAt(X, Y) - 150.0);
-		Put(*Pick(TEXT("crag"), 3), Base, Random.FRandRange(0.f, 360.f), Crag.Size, Crag.Tall);
-		for (int32 I = 0; I < 9; ++I)
-		{
-			const FVector Head(Random.FRandRange(-0.55f, 0.55f) * Crag.Size * 100.0, Random.FRandRange(-0.55f, 0.55f) * Crag.Size * 100.0,
-				260.0 * Crag.Tall - 25.0);
-			Put(*Pick(TEXT("pine"), 2), Base + Head, Random.FRandRange(0.f, 360.f), Random.FRandRange(0.5f, 0.8f));
 		}
 	}
 }

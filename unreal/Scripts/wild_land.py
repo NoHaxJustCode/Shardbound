@@ -7,15 +7,16 @@ A second pass (M_Screen, added by ShardboundTown) replaces the film curve, so th
 Unlit things (heroes, sky, glows, effects) go through both passes unchanged."""
 import os
 import unreal
+import wild_shapes
 
 ART = os.path.abspath(os.path.join(unreal.Paths.project_dir(), "..", "art-source", "environment", "wild-sample"))
 TOWN_ROOT = "/Game/Shardbound/Environment/Town"
 ROOT = "/Game/Shardbound/Environment/Wild"
 
-# The meshes ShardboundWild.cpp places. Trees, grass and the like are seen from both sides.
-PLANTS = ["grass0", "grass1", "grass2", "tuft0", "tuft1", "tuft2", "flower0", "flower1", "flower2", "flower3", "flower4",
-          "tree0", "tree1", "tree2", "tree3", "tree4", "pine0", "pine1", "bush0", "bush1"]
+# The meshes ShardboundWild.cpp places. These come from art-source; the rest are made by wild_shapes.py.
+PLANTS = ["grass0", "grass1", "grass2", "tuft0", "tuft1", "tuft2"]
 STONES = ["rock0", "rock1", "rock2", "crag0", "crag1", "crag2"]
+FOLIAGE = ("tree", "pine", "bush", "far", "flower")
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 library = unreal.EditorAssetLibrary
@@ -95,6 +96,12 @@ float wash = FPaint::v(s / float2(330.0, 210.0)) - 0.5, stroke = FPaint::v(s / f
 float band = FPaint::v(float2(At.z / 75.0, FPaint::v(s / 500.0) * 3.0)) - 0.5, grain = FPaint::v(float2(At.x - At.y, At.z) / 14.0) - 0.5;
 c *= 1.0 + 0.16 * wash + 0.14 * smoothstep(-0.1, 0.1, stroke) - 0.07 + 0.13 * band + 0.08 * grain;
 c = lerp(c, c * float3(0.80, 0.98, 0.70), smoothstep(0.58, 0.72, FPaint::v(s / 120.0 + 3.0)) * 0.7);
+""",
+    "crag": """float2 s = float2(At.x + At.y, At.z);
+float wash = FPaint::v(s / float2(1400.0, 900.0)) - 0.5, stroke = FPaint::v(s / float2(190.0, 900.0)) - 0.5;
+float band = FPaint::v(float2(At.z / 420.0, FPaint::v(s / 2600.0) * 1.5)) - 0.5;
+c *= 1.0 + 0.14 * wash + 0.16 * smoothstep(-0.07, 0.07, stroke) - 0.08 + 0.10 * smoothstep(-0.1, 0.1, band) - 0.05;
+c = lerp(c, c * float3(0.80, 0.98, 0.70), smoothstep(0.55, 0.70, FPaint::v(s / 600.0 + 3.0)) * 0.7);
 """,
     "leaf": """c *= 0.90 + 0.20 * Each + 0.10 * (FPaint::v(float2(At.x + At.z, At.y - At.z) / 45.0) - 0.5);
 c = lerp(c, c * float3(1.12, 1.03, 0.80), smoothstep(0.7, 1.0, frac(Each * 7.31)) * 0.6);
@@ -200,7 +207,7 @@ else {{
     float light = dot(s, 1.0 / 3.0) / max(dot(Base.rgb, 1.0 / 3.0), 0.001);
     bool leaf = Rough.r < 0.8;
     float lit = smoothstep(leaf ? 0.05 : 0.10, leaf ? 0.30 : 0.34, light);
-    col = pow(Base.rgb, 1.0 / 2.2) * lerp(leaf ? {rgb('#8a9fc0')} : {rgb('#8c97b6')}, {rgb('#fff2d6')}, lit);
+    col = pow(Base.rgb, 1.0 / 2.2) * lerp(leaf ? {rgb('#a9bccb')} : {rgb('#8c97b6')}, {rgb('#fff2d6')}, lit);
 }}
 float haze = pow(saturate((dist - 2200.0) / 35800.0), 0.8) * 0.80;
 col = lerp(col, {rgb('#b6d3ea')}, haze);
@@ -215,7 +222,7 @@ return pow(max(col, 0.0), 2.2) * View.PreExposure;"""
              {"Colour": scene("PPI_POST_PROCESS_INPUT0")}, post=unreal.BlendableLocation.BL_REPLACING_TONEMAPPER)
 
 
-def import_mesh(name):
+def import_mesh(name, source=None):
     options = unreal.FbxImportUI()
     options.import_mesh, options.import_as_skeletal = True, False
     options.import_materials = options.import_textures = options.import_animations = False
@@ -228,13 +235,27 @@ def import_mesh(name):
     data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
     data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
     task = unreal.AssetImportTask()
-    task.filename = os.path.join(ART, f"SM_Wild_{'P_' if name != 'Mount' else ''}{name}.fbx")
+    task.filename = source or os.path.join(ART, f"SM_Wild_{'P_' if name != 'Mount' else ''}{name}.fbx")
     task.destination_path = f"{ROOT}/Meshes"
     task.destination_name = f"SM_Wild_{name}"
     task.automated = task.replace_existing = task.save = True
     task.options = options
     tools.import_asset_tasks([task])
     return library.load_asset(f"{ROOT}/Meshes/SM_Wild_{name}")
+
+
+def water_material(path):
+    """Flowing bands of two blues, paler by the banks where the ground's vertex alpha says so."""
+    code = NOISE + """float2 q = At.xy / float2(260.0, 90.0) + float2(-T * 0.35, 0.0);
+float wide = FPaint::v(q), thin = FPaint::v(At.xy / float2(90.0, 24.0) + float2(-T * 0.9, 7.0));
+c = lerp(float3(0.20, 0.52, 0.70), float3(0.33, 0.70, 0.80), smoothstep(0.35, 0.65, wide));
+c = lerp(c, float3(0.86, 0.96, 0.97), smoothstep(0.76, 0.82, thin) * 0.55);
+c = lerp(c, float3(0.90, 0.97, 0.96), smoothstep(0.35, 0.75, Edge + 0.3 * (thin - 0.5)));
+return pow(saturate(c), 2.2);"""
+    sources = {"Paint": (unreal.MaterialExpressionVertexColor, {}, ""), "At": AT,
+               "T": (unreal.MaterialExpressionTime, {}, ""), "Edge": (unreal.MaterialExpressionVertexColor, {}, "A")}
+    return material(path, [(unreal.MaterialProperty.MP_BASE_COLOR, code, 3), (unreal.MaterialProperty.MP_ROUGHNESS, 1.0, 1),
+                           (unreal.MaterialProperty.MP_SPECULAR, 0.0, 1)], sources, True)
 
 
 def build():
@@ -246,11 +267,20 @@ def build():
               "mount": surface(f"{folder}/M_Mount", "solid", True)}
     # ShardboundWild paints the ground's mesh and gives it this.
     surface(f"{folder}/M_Ground", "ground", cobbled=True)
-    for name in PLANTS + STONES + ["Mount"]:
-        mesh = import_mesh(name)
-        paint = paints["mount" if name == "Mount" else "leaf" if name in PLANTS else "rock"]
+    paints["crag"] = surface(f"{folder}/M_Crag", "crag")
+    paints["prop"] = surface(f"{folder}/M_Prop", "solid", True)
+    paints["crystal"] = material(f"{folder}/M_Crystal",
+                                 [(unreal.MaterialProperty.MP_EMISSIVE_COLOR, "return max(Paint, 0.0) * 1.3;", 3)],
+                                 {"Paint": (unreal.MaterialExpressionVertexColor, {}, "")}, True, unlit=True)
+    water_material(f"{folder}/M_Water")
+    made = wild_shapes.write(os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_saved_dir()), "WildShapes"))
+    wanted = [(name, None) for name in PLANTS + STONES + ["Mount"]] + list(made.items())
+    for name, source in wanted:
+        mesh = import_mesh(name, source)
+        kind = ("mount" if name == "Mount" else "leaf" if name in PLANTS or name.startswith(FOLIAGE)
+                else "crag" if name.startswith("crag") else "rock" if name in STONES or name == "tower" else "crystal" if name == "shard" else "prop")
         for index in range(len(mesh.static_materials)):
-            mesh.set_material(index, paint)
+            mesh.set_material(index, paints[kind])
         library.save_loaded_asset(mesh)
     sky_material()
     tone_passes()
