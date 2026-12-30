@@ -12,6 +12,7 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "ShardboundCharacter.h"
+#include "ShardboundCombatIntent.h"
 #include "ShardboundKeyBindings.h"
 #include "ShardboundSound.h"
 
@@ -269,6 +270,11 @@ void AShardboundPlayerController::Dodge()
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
 	if (Hero && !bChoosing && !IsInSettings())
 	{
-		Hero->Dodge();
+		// Enhanced Input delegates can execute before the movement delegates. PlayerInput
+		// has already evaluated every key, so sample the currently mapped digital keys.
+		const UShardboundKeyBindings* Bindings = GetDefault<UShardboundKeyBindings>();
+		const FVector2D Direction = ShardboundCombatIntent::ReadDigitalMove(*Bindings,
+			[this](const FKey& Key) { return IsInputKeyDown(Key); });
+		Hero->Dodge(Direction);
 	}
 }

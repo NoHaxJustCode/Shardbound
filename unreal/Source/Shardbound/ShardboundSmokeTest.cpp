@@ -8,6 +8,7 @@
 #include "Camera/CameraComponent.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/SkeletalMesh.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "InputKeyEventArgs.h"
@@ -593,6 +594,29 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 	{
 		Send(EKeys::Escape, false);
 		Check(TEXT("Escape resumes gameplay"), !UGameplayStatics::IsGamePaused(this) && !CastChecked<AShardboundPlayerController>(Player)->IsInSettings());
+	}
+	else if (Step == 91)
+	{
+		// Fresh hero and clear spawn area, independent of the earlier fight and cooldowns.
+		Hero->Become(0);
+		Hero->SetActorLocation(FVector(0.0, 0.0, At.Z));
+		Hero->GetCharacterMovement()->StopMovementImmediately();
+		Player->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
+		Wait = 0.2f;
+	}
+	else if (Step == 92)
+	{
+		Start = At;
+		// The movement and dodge presses reach PlayerInput in the same frame.
+		Send(Keys->KeyFor(TEXT("MoveBack")), true);
+		Send(Keys->KeyFor(TEXT("Dodge")), true);
+		Wait = 0.35f;
+	}
+	else if (Step == 93)
+	{
+		Send(Keys->KeyFor(TEXT("Dodge")), false);
+		Send(Keys->KeyFor(TEXT("MoveBack")), false);
+		Check(TEXT("same-frame back and dodge travels backward"), Start.X - At.X > 200.0 && !Hero->IsDodgeReady());
 	}
 	else
 	{

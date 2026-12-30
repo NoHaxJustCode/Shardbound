@@ -12,6 +12,7 @@ GROUPS = {
         "MoveForward", "MoveRight", "MoveBack", "MoveLeft",
         "moving the mouse turns the view", "moving the mouse up looks up",
         "hero faces the way the camera looks", "dodge goes forward",
+        "same-frame back and dodge travels backward",
         *(f"ability {n} fired" for n in range(1, 5)),
     ),
     "town": ("walks in through the house door", "the house wall blocks",

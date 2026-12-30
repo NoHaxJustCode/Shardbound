@@ -43,10 +43,13 @@ public:
 	void AimAt(const FVector& Point);
 	void Attack();
 	void UseAbility(int32 Slot);
-	void Dodge();
+	void Dodge(FVector2D Direction = FVector2D::ZeroVector);
 
 	bool IsAbilityReady(int32 Slot) const;
 	bool IsDodgeReady() const;
+	/** Time remaining on the same deadlines used to validate action requests. */
+	float GetAbilityCooldownRemaining(int32 Slot) const;
+	float GetDodgeCooldownRemaining() const;
 
 	static constexpr int32 HeroCount = 2;
 	static const FHeroKit& Kit(int32 Index);

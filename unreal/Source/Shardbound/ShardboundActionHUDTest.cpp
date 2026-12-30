@@ -24,6 +24,15 @@ bool FShardboundActionHUDTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Down overrides ready"), State(false, true) == EState::Down);
 	TestTrue(TEXT("Down overrides recharging"), State(false, false) == EState::Down);
 
+	TestEqual(TEXT("Ready remains textual"), CooldownStatusText(EState::Ready, 1.f), FString(TEXT("READY")));
+	TestEqual(TEXT("Down hides the timer"), CooldownStatusText(EState::Down, 5.f), FString(TEXT("DOWN")));
+	TestEqual(TEXT("Long cooldown rounds upward"), CooldownStatusText(EState::Recharging, 12.01f), FString(TEXT("13 s")));
+	TestEqual(TEXT("Exactly ten seconds"), CooldownStatusText(EState::Recharging, 10.f), FString(TEXT("10 s")));
+	TestEqual(TEXT("Short cooldown rounds upward"), CooldownStatusText(EState::Recharging, 1.21f), FString(TEXT("1.3 s")));
+	TestEqual(TEXT("Last fraction is never zero"), CooldownStatusText(EState::Recharging, 0.001f), FString(TEXT("0.1 s")));
+	TestEqual(TEXT("No fabricated timer without a positive deadline"), CooldownStatusText(EState::Recharging, 0.f), FString(TEXT("RECHARGING")));
+	TestEqual(TEXT("Negative timer cannot appear"), CooldownStatusText(EState::Recharging, -1.f), FString(TEXT("RECHARGING")));
+
 	for (const FVector2D& Screen : { FVector2D(1024, 768), FVector2D(1920, 1080), FVector2D(1280, 720), FVector2D(640, 480) })
 	{
 		const FLayout Strip = Layout(Screen.X, Screen.Y);
