@@ -5,7 +5,8 @@ from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(HERE + "/../../..")
 TOWN = ROOT + "/art-source/environment/town"
-W, H, FPS = 1280, 720, 12
+W, H, FPS = 1920, 1080, 30
+FOG = [None, 0, 1, 0]   # colour, near, far, strength: far things fade into the sky
 INK = "#15131a"
 SUN = Vector((-.55, -.62, .56)).normalized()
 
@@ -14,25 +15,50 @@ def lin(h):
     return [f(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)]
 
 def reset():
-    bpy.ops.wm.read_factory_settings(use_empty=True); _cache.clear()
+    bpy.ops.wm.read_factory_settings(use_empty=True); _cache.clear(); _pieces.clear(); FOG[0] = None
 
 _cache = {}
-def mat(colour="#ffffff", tex=None, flat=False, shade="#77719c", name=None):
-    """Flat colour (or a town texture), one hard shade edge unless flat (lights, sky)."""
-    key = name or (colour, tex, flat, shade)
+_pieces = {}
+def mat(colour="#ffffff", tex=None, flat=False, shade="#77719c", name=None, box=None):
+    """Flat colour or a town texture, one hard shade edge unless flat (lights, sky). box = tiles per metre wraps a
+    town texture round shapes that have no UVs, tinted by colour."""
+    key = name or (colour, tex, flat, shade, box)
     if key in _cache: return _cache[key]
     m = bpy.data.materials.new("m"); m.use_nodes = True; t = m.node_tree; N, K = t.nodes, t.links; N.clear()
     out = N.new("ShaderNodeOutputMaterial"); e = N.new("ShaderNodeEmission")
+    def blend(mode, fac, a, c):
+        x = N.new("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = mode
+        if hasattr(fac, "links"): K.new(fac, x.inputs[0])
+        else: x.inputs[0].default_value = fac
+        K.new(a, x.inputs[6])
+        if hasattr(c, "links"): K.new(c, x.inputs[7])
+        else: x.inputs[7].default_value = (*c, 1)
+        return x.outputs[2]
+    def math_(op, a, c):
+        n = N.new("ShaderNodeMath"); n.operation = op
+        for j, q in enumerate((a, c)):
+            if hasattr(q, "links"): K.new(q, n.inputs[j])
+            else: n.inputs[j].default_value = q
+        return n.outputs[0]
     if tex:
-        i = N.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(tex, check_existing=True); base = i.outputs[0]
+        i = N.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(tex, check_existing=True); i.interpolation = "Cubic"; base = i.outputs[0]
+        if box:
+            i.projection = "BOX"; i.projection_blend = .08
+            c = N.new("ShaderNodeTexCoord"); v = N.new("ShaderNodeVectorMath"); v.operation = "SCALE"
+            K.new(c.outputs["Object"], v.inputs[0]); v.inputs["Scale"].default_value = box; K.new(v.outputs[0], i.inputs[0])
+            if colour != "#ffffff": base = blend("MULTIPLY", 1.0, base, lin(colour))
     else:
         v = N.new("ShaderNodeRGB"); v.outputs[0].default_value = (*lin(colour), 1); base = v.outputs[0]
+    g = N.new("ShaderNodeNewGeometry")
     if not flat:
-        g = N.new("ShaderNodeNewGeometry"); d = N.new("ShaderNodeVectorMath"); d.operation = "DOT_PRODUCT"
+        d = N.new("ShaderNodeVectorMath"); d.operation = "DOT_PRODUCT"
         K.new(g.outputs["Normal"], d.inputs[0]); d.inputs[1].default_value = SUN
-        lt = N.new("ShaderNodeMath"); lt.operation = "LESS_THAN"; K.new(d.outputs["Value"], lt.inputs[0]); lt.inputs[1].default_value = .12
-        x = N.new("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = "MULTIPLY"
-        K.new(lt.outputs[0], x.inputs[0]); K.new(base, x.inputs[6]); x.inputs[7].default_value = (*lin(shade), 1); base = x.outputs[2]
+        base = blend("MULTIPLY", math_("LESS_THAN", d.outputs["Value"], .12), base, lin(shade))
+        rim = math_("GREATER_THAN", d.outputs["Value"], .82)          # a second, brighter tone facing the light
+        base = blend("MULTIPLY", rim, base, (1.16, 1.11, 1.02))
+    if FOG[0]:
+        c = N.new("ShaderNodeCameraData"); k = math_("MULTIPLY", math_("SUBTRACT", c.outputs["View Z Depth"], FOG[1]), 1 / (FOG[2] - FOG[1]))
+        base = blend("MIX", math_("MULTIPLY", math_("MINIMUM", math_("MAXIMUM", k, 0.0), 1.0), FOG[3]), base, lin(FOG[0]))
     K.new(base, e.inputs[0]); K.new(e.outputs[0], out.inputs[0]); _cache[key] = m
     return m
 
@@ -103,6 +129,18 @@ def town(name, at=(0, 0, 0), rz=0, ink=.018):
         o.parent = hold
     return hold
 
+def stamp(name, at=(0, 0, 0), rz=0, scale=1.0, parent=None, ink=.018):
+    """A town piece placed again and again without importing it again."""
+    if name not in _pieces:
+        hold = town(name, ink=ink); bpy.context.view_layer.update()
+        _pieces[name] = [(o, o.matrix_world.copy()) for o in hold.children_recursive if o.type == "MESH"]
+        for o, _ in _pieces[name]: o.hide_render = o.hide_viewport = True
+    g = empty(at, parent); g.rotation_euler.z = rz; g.scale = (scale,) * 3
+    for o, m in _pieces[name]:
+        c = o.copy(); bpy.context.scene.collection.objects.link(c); c.parent = g; c.matrix_parent_inverse.identity(); c.matrix_basis = m
+        c.hide_render = c.hide_viewport = False
+    return g
+
 def camera(lens=40):
     c = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); c.data.lens = lens; c.data.clip_end = 500
     bpy.context.scene.collection.objects.link(c); bpy.context.scene.camera = c
@@ -112,11 +150,11 @@ def aim(c, pos, look, lens=None):
     c.location = pos; c.rotation_euler = (Vector(look) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
     if lens: c.data.lens = lens
 
-def render(path, w=W, h=H, samples=6):
+def render(path, w=W, h=H, samples=16):
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; c = sc.cycles
-    c.samples = samples; c.use_denoising = False; c.use_adaptive_sampling = False; c.max_bounces = 0; c.transparent_max_bounces = 32
+    c.samples = samples; c.use_denoising = False; c.use_adaptive_sampling = False; c.max_bounces = 0; c.transparent_max_bounces = 48; c.filter_width = 1.3
     sc.view_settings.view_transform = "Standard"; sc.render.film_transparent = True
-    sc.render.resolution_x, sc.render.resolution_y = w, h; sc.render.use_persistent_data = False
+    sc.render.resolution_x, sc.render.resolution_y = w, h; sc.render.use_persistent_data = True
     sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"
     sc.render.filepath = path; bpy.ops.render.render(write_still=True)
 

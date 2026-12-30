@@ -4,7 +4,7 @@
 
 ## Rebuild
 
-Python 3.13 with `bpy` 5.3.1, numpy, pillow and opencv-python, plus ffmpeg. CPU only, about five minutes.
+Python 3.13 with `bpy` 5.3.1, numpy, pillow and opencv-python, plus ffmpeg. CPU only, about three hours for the full intro, fifteen minutes for the hero reveals.
 From the repository root; `FRAMES` and `OUT` are any folders outside it (renders are not committed).
 
 ```
@@ -12,12 +12,13 @@ python tools/art3d/opening/prologue.py $FRAMES
 WHO=cael python tools/art3d/opening/heroes.py $FRAMES
 WHO=mira python tools/art3d/opening/heroes.py $FRAMES
 python tools/art3d/opening/finish.py $FRAMES $OUT      # opening-animatic.mp4, hero-*.mp4, captions .srt, storyboard
+python tools/art3d/opening/finish.py $FRAMES $OUT --heroes   # hero reveals only
 python tools/art3d/opening/props.py art-source/environment/village $OUT/village-props.png
 ```
 
 `--still` on `prologue.py` and `heroes.py` renders a few small frames to check a change.
 
-## Storyboard (47 s, 1280x720, 12 fps animatic)
+## Storyboard (47 s, 1920x1080, 30 fps)
 
 | Shot | Time | Picture |
 |---|---|---|
@@ -49,5 +50,7 @@ FBX in centimetres, pivot at ground centre, front +X, `UCX_` collision. Material
 `unreal/Scripts/import_town.py` does not pick up this folder yet.
 
 ## Provenance
+
+The look here is provisional while the owner picks an art direction; the full intro has not been rendered at 1080p yet.
 
 Shots, props and layout: original work by Claude, built in code in Blender, no image generator. Reused from this repository: the town pieces and textures (see `../environment/town/README.md`), the Mira and Cael models and clips (CC0 base bodies, see `../characters/`), the Alegreya fonts (OFL, `../ui/fonts/`) and the project's own music.
