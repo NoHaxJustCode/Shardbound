@@ -30,7 +30,7 @@ The owner confirmed D045: **narrated lore cinematic → cinematic choice of Mira
 | UE-COMBAT-03 / UE-UX-02 | Source compiled in isolation, draft [PR 56](https://github.com/NoHaxJustCode/Shardbound/pull/56). 14 verifier unit tests; 35 HUD helper assertions. Not yet merged or runtime-tested. | Codex implemented; Claude assigned full UE 5.9 independent integration, 68-check smoke and visual/manual verification. |
 | UE-COMBAT-04 | Guardian/Cael dodge-to-punish balance assigned; no results claimed. | Claude, Guardian files and independent tests. |
 | UE-NAR-01 | Owner confirmed sequence; implementation plan ready, no code or cutscene built. | PM and gameplay/UI/art/narrative/audio teams, then single editor integration. |
-| UE-REPO-01 | D046 Unreal-only cleanup: Godot removed, shared audio and fonts moved to `art-source/`. Merge waits for a fresh build and smoke test. | Audit/remove active Godot-only paths with recovery and dependency checks; preserve original/shared source assets used by Unreal. |
+| UE-REPO-01 | D046 Unreal-only cleanup merged ([PR 59](https://github.com/NoHaxJustCode/Shardbound/pull/59)): Godot removed, shared audio and fonts moved to `art-source/`. Verified by a fresh-clone build and 68/68 smoke. | Audit/remove active Godot-only paths with recovery and dependency checks; preserve original/shared source assets used by Unreal. |
 | Packaging / human playtest | Pending. | Claude packaging readiness and QA; owner playtest once integrated slice works. |
 
 Previous [PR 53–55 verification](production/unreal-pr53-55-verification.md) is historical baseline, not evidence for PR 56 or the new opening. No new protagonist assets or later content expansion until the tutorial slice is demonstrably fun.
