@@ -25,4 +25,6 @@ if not exist "%~dp0Content\Shardbound\Audio\town.uasset" (
   echo Importing the sounds...
   "%UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" "%~dp0Shardbound.uproject" -run=pythonscript "-script=%~dp0Scripts\import_audio.py" -unattended -nosplash
 )
-start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0Shardbound.uproject" -game -windowed -ResX=1600 -ResY=900
+rem No forced size: respect Unreal's saved display settings (native desktop on a fresh install).
+rem Optional explicit launch flags, e.g. Play.cmd -windowed -ResX=1920 -ResY=1080 -OpeningPrototype.
+start "" "%UE%\Engine\Binaries\Win64\UnrealEditor.exe" "%~dp0Shardbound.uproject" -game %*
