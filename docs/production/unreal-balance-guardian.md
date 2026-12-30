@@ -12,7 +12,7 @@ Cael reaches 120 past the guardian's body, Mira 300. The guardian starts a new m
 
 ## How it was measured
 
-`ShardboundBalanceProbe.cpp` (not in shipping builds) plays full fights through the bound keys, from 5 m, basic attack and dodge only. Run it with `-game -BalanceProbe -Reaction=0.25 -benchmark -fps=60`; it ends with `BALANCE DONE: N failures`. "Reaction" is the delay before answering a mark or a slam.
+`ShardboundBalanceProbe.cpp` (not in shipping builds) plays full fights through the bound keys, from 5 m, basic attack and dodge only. Run it with `-game -BalanceProbe -Hero=Mira -Reaction=0.25 -benchmark -fps=60` (without a `-Hero=`, the hero choice screen blocks input and 6 fights are reported as failures); it ends with `BALANCE DONE: N failures`. "Reaction" is the delay before answering a mark or a slam.
 
 | Habit | What it does |
 | --- | --- |
@@ -55,8 +55,12 @@ Careful Cael's swing usually lands after the next mark has started (21 of 22 hit
 - At 0.5 s reaction careful Cael still cannot get back; edge and greedy still win.
 - The probe uses no abilities. Lunge in particular should make returning easier.
 - One flat, open square, one guardian. No person has played it, so feel and difficulty are unjudged.
-- A change to how the dodge picks its direction would move these numbers: rerun the probe after one.
+- A change to how the dodge picks its direction could move these numbers: rerun the probe after one.
 
 ## Verification
 
 Build succeeded; 5 of 5 `Shardbound` automation tests; `-SmokeTest` 67 of 67 twice (guardian beaten, hero 100); 13 Python tests; the balance probe at three reaction speeds with 0 failures.
+
+## Rerun with the dodge change (PR 56)
+
+`d161817` merged locally with `b868a4b`: build succeeded, 7 of 7 automation tests, `-SmokeTest` 68 of 68 twice, 14 Python tests, and 0 probe failures at 0.15, 0.25 and 0.4 s. At 0.25 s the win and loss times equal the table above. Careful Cael still cannot get back at 0.5 s. Still not played by hand.
