@@ -67,7 +67,7 @@ So: never sculpt faces or bodies from scratch, and check the face close up befor
 - The shader and outlines exist only in Blender so far; the recipe for Unreal is untested.
 - Cloth is baked per animation, so it does not react to turning or wind. Small overlaps can show in fast moves.
 - Gear swapping is prepared (separate outfit mesh and spear) but there is only one outfit.
-- 120,000 triangles with the spear, one level of detail.
+- About 140,000 triangles with the weapon, one level of detail.
 
 ## Next steps
 
@@ -75,3 +75,11 @@ So: never sculpt faces or bodies from scratch, and check the face close up befor
 2. Import Cael into Unreal the same way (his README lists what differs).
 3. The rest of both kits (W, E, R), dodge, jump, hit, fall, talk, and gestures for cutscenes.
 4. A second outfit and spear for gear changes.
+
+## Painted detail and hands (2026-12-30)
+Pictures: [full](pictures/detail-full.jpg), [outfits close](pictures/detail-close.jpg), [faces](pictures/detail-faces.jpg).
+
+- `detail.py` paints borders, cords, quilting, seams and motifs, by position on the body in metres, plus the finer eyes, lids, lips and brows. `cloth_picture` makes the hanging cloth, `<who>_<piece>` functions paint worn pieces during `game.py model`. Flat colour only: no grain, noise or scratches.
+- `game.py share()` decides how much of the 4096 picture each piece gets. If trim looks jagged, raise its number in `FINE`.
+- Fittings (buttons, pleats, lace, tassels, chains, shoulder board, medal) are at the end of `wear.py` and `cael_wear.py`.
+- **Wrists.** `base.py grip()` finds the easiest way to hold the weapon near where a pose asks: at most about 64 degrees of forearm roll, 43 of bend and 24 of sideways lean, starting from the frame before so it never jumps. `aim` in a pose says how strictly the weapon's direction is kept. A free hand uses `wrist=(roll, bend, lean)` and lags behind the arm swing.
