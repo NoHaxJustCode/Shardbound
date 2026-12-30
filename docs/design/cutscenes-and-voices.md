@@ -2,6 +2,8 @@
 
 Snapshot 2026-12-28. PROPOSED unless marked. Nothing here is built. The owner asked for voiced cutscenes (D039).
 
+**Update (D045, 2026-12-29):** Opening cinematic production now starts with a short narrator-led world-lore video, followed by a cinematic hero choice and the tutorial village. Earlier first-day cutscene timing remains deferred draft material, not an onboarding requirement. See [opening slice](../production/unreal-opening-slice.md) for current media, subtitle, skip/fallback and QA deliverables. Narrator voice and exact narration are not yet approved.
+
 ## Voice options
 
 Terms can change: read the model card or licence before shipping.

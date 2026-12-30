@@ -1,6 +1,6 @@
 # Handoff: start here
 
-Snapshot: 2026-12-28, 18:10 UTC. This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
+Snapshot: 2026-12-29 (ET). This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
 
 ## The short version
 
@@ -20,6 +20,20 @@ PROPOSED:
 - Left click attack and interact; Q, E, R, F abilities; Space dodge.
 - Pause new chapters and side stories until the first 15 minutes is great (D043).
 - Wren, nine, as the person who is lost. **Not approved.**
+
+## Current execution — 2026-12-29
+
+The owner confirmed D045: **narrated lore cinematic → cinematic choice of Mira/Cael (preview only) → tutorial village → first main story area**. The older Wren-first script is a deferred draft and not the tutorial. The opening implementation and seven parallel task packets are in [UE-NAR-01](production/unreal-opening-slice.md). D003 still requires eight final selectable protagonists. No final lore or locations approved by this change.
+
+| Task | Status | Owner / next verification |
+|---|---|---|
+| UE-COMBAT-03 / UE-UX-02 | Source compiled in isolation, draft [PR 56](https://github.com/NoHaxJustCode/Shardbound/pull/56). 14 verifier unit tests; 35 HUD helper assertions. Not yet merged or runtime-tested. | Codex implemented; Claude assigned full UE 5.9 independent integration, 68-check smoke and visual/manual verification. |
+| UE-COMBAT-04 | Guardian/Cael dodge-to-punish balance assigned; no results claimed. | Claude, Guardian files and independent tests. |
+| UE-NAR-01 | Owner confirmed sequence; implementation plan ready, no code or cutscene built. | PM and gameplay/UI/art/narrative/audio teams, then single editor integration. |
+| UE-REPO-01 | D046 Unreal-only repo cleanup assigned to Claude, changes and checks pending. | Audit/remove active Godot-only paths with recovery and dependency checks; preserve original/shared source assets used by Unreal. |
+| Packaging / human playtest | Pending. | Claude packaging readiness and QA; owner playtest once integrated slice works. |
+
+Previous [PR 53–55 verification](production/unreal-pr53-55-verification.md) is historical baseline, not evidence for PR 56 or the new opening. No new protagonist assets or later content expansion until the tutorial slice is demonstrably fun.
 
 ## What the owner rejected, and why
 
@@ -79,7 +93,7 @@ Godot reference, last gameplay run before the move (PR 36): 175 unit tests, 90 o
 
 A macOS export preset exists (`game/export_presets.cfg`); the owner also plays on a Mac, but that build has never been run on one.
 
-## Next steps, in order
+## Earlier next-step notes (historical; current execution above supersedes)
 
 1. The owner plays the test yard (`unreal/Play.cmd`) and says how movement and the camera feel.
 2. Tune the lighting and the Lancer's look with the owner.

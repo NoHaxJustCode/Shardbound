@@ -1,6 +1,6 @@
 # The first 15 minutes (outline)
 
-**Status: draft, waiting for the owner's reaction.** Full script: [first-day.md](first-day.md).
+**Status: deferred story draft, not the current opening (D045).** The owner confirmed a narrated cinematic, cinematic hero choice, tutorial village, then first main story area. See the [current opening plan](../production/unreal-opening-slice.md). Wren, her fate and the twists remain OPEN. This outline may inform later story development only after review. Full script: [first-day.md](first-day.md).
 
 You spend one ordinary day with nine-year-old Wren, and then the gate takes her. Getting her back is why you play the rest.
 

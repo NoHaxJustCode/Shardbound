@@ -1,6 +1,6 @@
 # Decision register
 
-Last updated: 2026-12-28. Labels: CONFIRMED = directly selected by game owner; PROPOSED = design discussed in planning, subject to owner review; OPEN = not resolved. Do not infer canon from earlier conflicting brainstorms. Latest confirmed rows supersede previous concepts.
+Last updated: 2026-12-29. Labels: CONFIRMED = directly selected by game owner; PROPOSED = design discussed in planning, subject to owner review; OPEN = not resolved. Do not infer canon from earlier conflicting brainstorms. Latest confirmed rows supersede previous concepts.
 
 | ID | Status | Decision |
 |---|---|---|
@@ -48,6 +48,9 @@ Last updated: 2026-12-28. Labels: CONFIRMED = directly selected by game owner; P
 | D042 | CONFIRMED | (2026-12-28, owner) Free rein to merge tested, reviewed work. Spending money and signing up to services still need the owner's yes. |
 | D043 | PROPOSED | Priority is one great first 15 minutes; side stories and further chapters are paused. New opening in docs/story/first-15-minutes.md (the person lost, Wren, is not approved). |
 | D044 | CONFIRMED | (2026-12-28, owner) Third-person view, like Fortnite: the camera sits close behind the hero. Replaces the angled view from above (the camera in D001, D040 and earlier art notes). Built as: over the right shoulder, mouse turns the view, centre crosshair aims, WASD relative to the camera, camera pulls in at walls. Those details are PROPOSED. |
+
+| D045 | CONFIRMED (structure only) | (2026-12-29, owner) Opening order: short narrator-led cinematic with video introducing world background/lore; cinematic choice between the two currently playable heroes; interactive tutorial village teaching mechanics; transition into the first main town/city/story area. Two preview heroes do not reduce the final eight (D003). Supersedes the first-day-first onboarding sequence in D043; its target of a strong first 15 minutes remains proposed. Exact lore/script, narrator, locations, timing, mechanics and Wren's draft remain OPEN. See [opening slice](unreal-opening-slice.md). |
+| D046 | CONFIRMED | (2026-12-29, owner) Unreal is the only supported game development platform going forward; update the repository to reflect this. UE 5.9 + Blender workflow, no new Godot features or active Godot build/test paths. Historical reference may be archived with recoverable Git history; preserve original/shared inputs required by Unreal. Repository cleanup assigned UE-REPO-01; exact moves/deletions require dependency audit and verification. |
 
 ## Change process
 Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.
