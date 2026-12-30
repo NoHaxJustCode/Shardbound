@@ -213,7 +213,9 @@ def textures_from(source, folder, prefix):
 
 
 def keep_sharp(pictures):
-    for picture in pictures.values():
+    for name, picture in pictures.items():
+        # The clothes are painted at 4096; they keep that size, with mipmaps.
+        unreal.log(f"CHARACTER texture {name} {picture.blueprint_get_size_x()} mips={picture.get_editor_property('mip_gen_settings')}")
         picture.set_editor_property("never_stream", True)
         library.save_loaded_asset(picture)
 
@@ -280,5 +282,7 @@ library.save_loaded_asset(effect)
 library.save_directory(ROOT + "/Characters", True, True)
 # Play.cmd looks for this to know that the figures were imported for the current look.
 fresh("M_Look_SoftTone", "Characters")
+# And for this, that they are the ones with the detailed clothes and faces.
+fresh("M_Look_Detail", "Characters")
 library.save_directory(ROOT + "/Characters/Materials", False, True)
 unreal.log("CHARACTER DONE")

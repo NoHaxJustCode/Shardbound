@@ -11,6 +11,7 @@ rem Art imported for an older look is thrown away and made again from art-source
 if not exist "%~dp0Content\Shardbound\Characters\Materials\M_Look_SoftTone.uasset" (
   for %%D in (Environment Characters Effects) do if exist "%~dp0Content\Shardbound\%%D" rmdir /s /q "%~dp0Content\Shardbound\%%D"
 )
+if not exist "%~dp0Content\Shardbound\Characters\Materials\M_Look_Detail.uasset" if exist "%~dp0Content\Shardbound\Characters" rmdir /s /q "%~dp0Content\Shardbound\Characters"
 if not exist "%~dp0Content\Shardbound\Environment\Wild\Meshes\SM_Wild_bridge.uasset" if exist "%~dp0Content\Shardbound\Environment" rmdir /s /q "%~dp0Content\Shardbound\Environment"
 if not exist "%~dp0Content\Shardbound\Environment\Town\M_InkOutline.uasset" (
   echo Importing the town art, this takes a minute...
