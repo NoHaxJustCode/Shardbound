@@ -87,7 +87,7 @@ def model():   # ONLY=Cloth bakes just that one and keeps the others already in 
         a = write(texture_of(o), None, (cell, cell)); r, c = divmod(i, 4); 
         if "Mouth" in o.data.materials[0].name or "White" in o.data.materials[0].name: a[..., 3] = 255
         at[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] = a; l = o.data.uv_layers[0].data; uv = np.empty(len(l) * 2, np.float32); l.foreach_get("uv", uv); uv = np.clip(uv.reshape(-1, 2), .002, .998); uv = np.c_[(uv[:, 0] + c) / 4, (uv[:, 1] + 1 - r) / 2]; l.foreach_set("uv", uv.astype(np.float32).ravel())
-    cv2.imwrite(DST + f"T_{NM}_Eyes_D.png", cv2.cvtColor(at, cv2.COLOR_RGBA2BGRA)); write(texture_of(skinface), DST + f"T_{NM}_Face_D.png"); write(texture_of(body), DST + f"T_{NM}_Body_D.png", (1024, 1024)); write(next(texture_of(o) for o in hair if o.name.startswith("hair")), DST + f"T_{NM}_Hair_D.png")
+    cv2.imwrite(DST + f"T_{NM}_Eyes_D.png", cv2.cvtColor(at, cv2.COLOR_RGBA2BGRA)); write(texture_of(skinface), DST + f"T_{NM}_Face_D.png"); write(texture_of(body), DST + f"T_{NM}_Body_D.png", (1024, 1024)); write(next(texture_of(o) for o in hair if o.name.startswith("hair")), DST + f"T_{NM}_Hair_D.png", (2048, 2048))   # a power of two, or Unreal makes no mipmaps
     # painted materials into pictures
     big = {"Cloth": [], "Gear": [], ARM: spear}; NAMES = []
     for o in wear:   # remember where every point sat and which piece it belongs to, so detail.py can paint it
