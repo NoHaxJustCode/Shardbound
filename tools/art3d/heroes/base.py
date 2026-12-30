@@ -94,13 +94,33 @@ class Body:
 def euler(r): return R("z", r[2]) @ R("y", r[1]) @ R("x", r[0])
 def turn(pivot, r): return T(*pivot) @ euler(r) @ T(*-np.asarray(pivot))
 def seg(a0, b0, a1, b1, s0, s1): return frame(a1, np.asarray(b1) - a1, s1) @ np.linalg.inv(frame(a0, np.asarray(b0) - a0, s0))
-PALM = .078, .020   # along the fingers, out of the palm
 def wrist(w0, s, pro, flex, dev):
     """A hand turned on its forearm, in degrees: pro = forearm roll (palm turning back or down), flex = towards the palm, dev = towards the thumb. Zero is a handshake."""
     return T(*w0) @ R("y", pro) @ R("x", -s * flex) @ R("z", -s * dev) @ T(*-np.asarray(w0))
 rod_ = lambda s, t: A(math.cos(math.radians(t)), s * math.sin(math.radians(t)), 0)   # a weapon lies slightly slanted across the palm
 LIMIT = np.array([75., 50., 24.]); EASE = np.array([55., 32., 15.])   # what a wrist can do, and what is comfortable
-def grip(p, r, s, arm, w0, tgt, sd, hold, free, base):
+FIT = {}; clip01 = lambda x: min(1., max(0., x))
+def closed(J):
+    """How this hand closes on a round handle (left hand; the right one mirrors it): where the handle's middle lies from the wrist, how far each finger joint bends at a given slant, and the thumb. The handle rests on the palm and every finger bone touches it without sinking in."""
+    from scipy.optimize import least_squares
+    w = J["wri"]; key = tuple(np.round(w, 5))
+    if key in FIT: return FIT[key]
+    k = np.linalg.norm(J["Index1"] - w) / .0742; Rr, flesh = .0130, .0085 * k; cz = -.0235 * k - Rr + .003; slants = np.arange(-5, 26, 5.); near = lambda q, c, d: np.linalg.norm((q - c) - np.outer((q - c) @ d, d), axis=1)
+    def bones(names, turns, tip):   # points along each bone after bending
+        P = np.eye(4); out = []; js = [J[n] for n in names]; js.append(js[-1] + unit(js[-1] - js[-2]) * tip)
+        for i, t in enumerate(turns): P = P @ turn(js[i], t); out.append(xf(P, js[i][None] * (1 - U) + js[i + 1][None] * U) - w)
+        return out
+    U = np.linspace(.15, 1, 5)[:, None]; miss = lambda q, c, d: (lambda g: np.r_[(np.minimum(g, 0) / .0012), np.min(np.abs(g)) / .0025])(near(q, c, d) - Rr - flesh)
+    def finger(fn, c, sl):
+        d = rod_(1, sl); f = lambda x: np.concatenate([miss(q, c, d) for q in bones([fn + "1", fn + "2", fn + "3"], [(-a, 0, 0) for a in x], .018 * k)] + [(x - [62, 62, 48]) / 60]); return least_squares(f, [60, 55, 45], bounds=([15, 10, 10], [95, 110, 85]), x_scale=30)
+    ys = np.linspace(.048, .074, 7) * k; y = ys[int(np.argmin([sum(finger(fn, A(0, v, cz), 14).cost for fn in FING[1:]) for v in ys]))]; c = A(0, y, cz)
+    T_ = {fn: np.array([finger(fn, c, a).x for a in slants]) for fn in FING[1:]}
+    def thumb(sl):
+        d = rod_(1, sl); goal = c + d * .043 * k + A(0, .003, -Rr - flesh)
+        def f(x): b = bones(["Thumb1", "Thumb2", "Thumb3"], [x[:3], (0, 0, x[3]), (0, 0, x[4])], .024 * k); g = np.concatenate([near(q, c, d) for q in b]) - Rr - flesh; return np.r_[(b[2][-1] - goal) / .005, np.minimum(g, 0) / .002, x[:3] / [70, 70, 45], (x[3] - 18) / 40, (x[4] - 25) / 40]
+        return min((least_squares(f, x0, bounds=([-75, -20, -45, -5, -5], [60, 90, 60, 60, 75]), x_scale=30) for x0 in ([-5, 26, 15, 16, 25], [-35, 45, 10, 20, 30], [10, 55, 20, 20, 30])), key=lambda o: o.cost).x
+    H = np.array([thumb(a) for a in slants]); at = lambda t, sl: np.array([np.interp(sl, slants, t[:, i]) for i in range(t.shape[1])]); FIT[key] = (y, -cz), lambda fn, sl: at(H if fn == "Thumb" else T_[fn], sl); return FIT[key]
+def grip(p, r, s, arm, w0, tgt, sd, hold, free, base, PALM):
     """The easiest way for an arm to hold the weapon near where the pose asks: roll, bend and lean of the wrist, swing of the elbow, slant in the palm."""
     from scipy.optimize import least_squares
     aim = float(p.get("aim" + r, 1.)); key = "_" + r; pc = w0 + A(0, s * PALM[0], -PALM[1])
@@ -109,7 +129,7 @@ def grip(p, r, s, arm, w0, tgt, sd, hold, free, base):
         for _ in range(4): e, w1, _, F = arm(w, x[3]); H = F @ wrist(w0, s, *x[:3]); c = xf(H, pc) - xf(H, w0); w = free * (1 - hold) + (tgt - c) * hold
         e, w1, _, F = arm(w, x[3]); return F @ wrist(w0, s, *x[:3]), F
     def cost(x):
-        H, _ = hand(x); d = unit(H[:3, :3] @ rod_(s, x[4])); y = x[:3] - base; over = np.maximum(np.abs(x[:3]) - LIMIT * .85, 0) / 4; return np.r_[(d - sd) * 6 * aim * hold, y / EASE, over, x[3] / 35, max(0, abs(x[3]) - 45) / 8, (x[4] - 14) / 14, max(0, abs(x[4] - 14) - 14) / 3, keep(x)]
+        H, _ = hand(x); d = unit(H[:3, :3] @ rod_(s, x[4])); y = x[:3] - base; over = np.maximum(np.abs(x[:3]) - LIMIT * .85, 0) / 4; return np.r_[(d - sd) * 6 * aim * hold, y / EASE, over, x[3] / 35, max(0, abs(x[3]) - 45) / 8, (x[4] - 14) / 14, max(0, abs(x[4] - 12) - 9) / 1.2, keep(x)]
     was = p.get(key); keep = (lambda x: np.zeros(5)) if was is None else (lambda x: (x - was) / [16, 14, 10, 16, 14])   # and close to the frame before
     best = None
     for x0 in ([p[key]] if p.get(key) is not None else [np.r_[base, 0, 14], np.r_[base + [45, 0, 0], 0, 14], np.r_[base - [45, 0, 0], 0, 14]]):
@@ -118,7 +138,7 @@ def grip(p, r, s, arm, w0, tgt, sd, hold, free, base):
     p[key] = best.x; return hand(best.x)[0]
 def solve(J, p):
     """Pose -> matrix per bone. `shaft` = (point, direction); `grip`/`gripR` = distance along it of each hand."""
-    M = {}; g = lambda k, d=(0, 0, 0): p.get(k, d); X = A(1, 0, 0)
+    PALM, close = closed(J); M = {}; g = lambda k, d=(0, 0, 0): p.get(k, d); X = A(1, 0, 0)
     M["hips"] = T(*g("move")) @ turn(J["hips"], g("hips")); M["spine"] = M["hips"] @ turn(J["spine"], g("spine")); M["chest"] = M["spine"] @ turn(J["chest"], g("chest")); M["chest2"] = M["chest"] @ turn(J["chest2"], g("chest2")); M["neck"] = M["chest2"] @ turn(J["neck"], g("neck")); M["head"] = M["neck"] @ turn(J["head"], g("head"))
     s0, sd = np.asarray(g("shaft", ((0, 0, 0), X))[0], float), unit(A(*g("shaft", ((0, 0, 0), X))[1]))
     for r, s in (("R", -1), ("", 1)):   # the right hand carries the weapon, so it comes first and the left follows where the weapon really is
@@ -128,16 +148,16 @@ def solve(J, p):
             ax = unit(w - a1); po = Rotation.from_rotvec(ax * math.radians(sw)).apply(pole - ax * (pole @ ax)); e, w1 = ik(a1, w, L1, L2, po); n = unit(np.cross(e - a1, w1 - e)); return e, w1, seg(a, e0, a1, e, q, n), seg(e0, w0, e, w1, q, n)
         base = np.array(g("wrist" + r, (0, 0, 0)), float)
         if tgt is None or hold <= 0: _, w1, M["arm" + r], F = arm(free, 0.); H = F @ wrist(w0, s, *base)
-        else: H = grip(p, r, s, arm, w0, tgt, sd, hold, free, base); _, _, M["arm" + r], F = arm(xf(H, w0), p["_" + r][3])
+        else: H = grip(p, r, s, arm, w0, tgt, sd, hold, free, base, PALM); _, _, M["arm" + r], F = arm(xf(H, w0), p["_" + r][3])
         M["fore" + r], M["hand" + r] = F, H
         if r == "R" and tgt is not None: rod = unit(H[:3, :3] @ rod_(s, p["_R"][4])); c = xf(H, w0 + A(0, s * PALM[0], -PALM[1])); s0, sd = c - rod * p["gripR"], rod; p["shaft_"] = (s0, sd, -(H[:3, :3] @ A(0, s, 0)))
         curl = g("curl" + r, (62, 84, 58)); 
+        b = hold if tgt is not None else 0.; b = clip01((b - .55) / .40); b = b * b * (3 - 2 * b); sl = p["_" + r][4] if tgt is not None and hold > 0 else 14
         for i, fn in enumerate(FING[1:]):
-            P = M["hand" + r]
-            for k in (1, 2, 3): P = P @ turn(J[f"{fn}{k}{r}"], (-s * (curl[k - 1] + i * (3 if tgt is not None and hold > .5 else 6)), 0, 0)); M[f"{fn}{k}{r}"] = P
-        P = M["hand" + r]
-        b = hold if tgt is not None else 0.   # round the weapon and over the first finger, or loose beside the hand
-        for k, on, off in ((1, (-5, 26, 15), (-6, 20, 2)), (2, (0, 0, 16), (0, 0, 13)), (3, (0, 0, 25), (0, 0, 17))): P = P @ turn(J[f"Thumb{k}{r}"], (np.array(on) * b + np.array(off) * (1 - b)) * [s, 1, s] * g("thumb" + r, 1.)); M[f"Thumb{k}{r}"] = P
+            P = M["hand" + r]; bend = (np.array(curl, float) + i * 6) * (1 - b) + close(fn, sl) * b
+            for k in (1, 2, 3): P = P @ turn(J[f"{fn}{k}{r}"], (-s * bend[k - 1], 0, 0)); M[f"{fn}{k}{r}"] = P
+        P = M["hand" + r]; t = close("Thumb", sl)   # round the weapon and beside the first finger, or loose beside the hand
+        for k, on, off in ((1, t[:3], (-6, 20, 2)), (2, (0, 0, t[3]), (0, 0, 13)), (3, (0, 0, t[4]), (0, 0, 17))): P = P @ turn(J[f"Thumb{k}{r}"], (np.array(on) * b + np.array(off) * (1 - b)) * [s, 1, s] * g("thumb" + r, 1.)); M[f"Thumb{k}{r}"] = P
         h, k0, f0, t0 = J["hip" + r], J["kne" + r], J["ank" + r], J["toe" + r]; h1 = xf(M["hips"], h); pole = A(*g("knee" + r, (1, s * .1, 0)))
         k1, f1 = ik(h1, A(*g("foot" + r, tuple(f0))), np.linalg.norm(k0 - h), np.linalg.norm(f0 - k0), pole); q = A(0, -1, 0); sd2 = unit(np.cross(unit(f1 - h1), pole)); 
         M["thigh" + r] = seg(h, k0, h1, k1, unit(np.cross(k0 - h, X)), sd2); M["shin" + r] = seg(k0, f0, k1, f1, unit(np.cross(f0 - k0, X)), sd2)

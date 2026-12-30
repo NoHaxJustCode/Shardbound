@@ -26,6 +26,7 @@ for r, s in (("", 1), ("R", -1)):
     end = wy - .035 if s < 0 else ey + .010; lo, hi = lohi(.10, end + .05); fl = lambda p: .0145 + .05 * clip(ay(p) - end + .10, 0, .10); hem = lambda p: ay(p) - end - .25 * (Z(p) - sz)
     worn("sleeve" + r, lambda p, d: SM(SM(d - fl(p), tube(p, .088), .003), SM(hem(p), .135 - ay(p), .004), .004), lo, hi, INKC, .0035, 3., only=ON)
     w = .030 if s < 0 else .013; worn("cuff" + r, lambda p, d: SM(d - fl(p) - .0035, np.abs(hem(p) + w * .9) - w, .003), lo, hi, ORANGE, .003, 3., only=ON); worn("ring" + r, lambda p, d: SM(d - fl(p) - .0055, np.abs(hem(p) + w * 1.9) - .0030, .002), lo, hi, GOLD, .003, 3., only=ON)
+    if s < 0: worn("shirtcuffR", lambda p, d: SM(d - .0125, np.abs(hem(p) + .003) - .017, .003), *lohi(end - .04, end + .05), IVORY, .003, 2., only=ON)   # a shirt cuff fills the wide sleeve
     lo, hi = A(-.07, min((wy - .07) * s, (wy + .19) * s), sz - .09), A(.14, max((wy - .07) * s, (wy + .19) * s), sz + .06); FI = [f"{f}{i}{r}" for f in FING for i in (1, 2)]
     worn("glove" + r, lambda p, d: SM(d - .0034, SM(wy - .055 - ay(p), np.where(X(p, 0) > J["wri"][0] + .048, thumb_end(p, r), ay(p) - wy - .080), .002), .002), lo, hi, LEATHER if s < 0 else CHAR, .0025, 1.2, only=ON + FI + ["Thumb3" + r])
     if s > 0:   # the gauntlet: smooth dark plates with relic crystals growing out of them
