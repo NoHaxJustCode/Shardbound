@@ -4,7 +4,7 @@
 
 ## Rebuild
 
-Python 3.13 with `bpy` 5.3.1, numpy, pillow and opencv-python, plus ffmpeg. CPU only, about five minutes.
+Python 3.13 with `bpy` 5.3.1, numpy, pillow and opencv-python, plus ffmpeg and ffprobe on PATH. CPU capable; 1440p/30fps production renders are substantially longer and require more disk space than the old draft. The previous five-minute figure does not apply.
 From the repository root; `FRAMES` and `OUT` are any folders outside it (renders are not committed).
 
 ```
@@ -15,9 +15,28 @@ python tools/art3d/opening/finish.py $FRAMES $OUT      # opening-animatic.mp4, h
 python tools/art3d/opening/props.py art-source/environment/village $OUT/village-props.png
 ```
 
-`--still` on `prologue.py` and `heroes.py` renders a few small frames to check a change.
+Production defaults to **native 2560x1440, 30 fps, 32 Cycles samples**. Set environment variable `SHARDBOUND_CINEMATIC_RES=1080` for native 1920x1080 instead (same 30 fps and timing). All three render scripts must use the same setting and a fresh frame/output directory. The full 47 s prologue contains 1410 frames (1290 Blender shots + 120 compositor title frames); each 6 s hero clip contains 180 frames. No frame duplication, interpolation from 12 fps, or upscaling. Existing cut timing, captions, narrative and scratch bed unchanged.
 
-## Storyboard (47 s, 1280x720, 12 fps animatic)
+For Windows PowerShell, use the following equivalent commands with approved local art assets available:
+
+```powershell
+$env:SHARDBOUND_CINEMATIC_RES = "1440"
+python tools/art3d/opening/prologue.py $FRAMES
+$env:WHO = "cael"; python tools/art3d/opening/heroes.py $FRAMES
+$env:WHO = "mira"; python tools/art3d/opening/heroes.py $FRAMES
+python tools/art3d/opening/finish.py $FRAMES $OUT
+```
+
+`--still` on the render scripts writes 640x360 quick preview PNGs into `$FRAMES/preview`, never the full export directory. For a native-resolution quality check before the expensive full render, append `--sample` to all four render/compositing commands above. This creates 1-second, 30-frame motion samples of each of the four Blender shots and each hero attack, in `$OUT/quality-check/sample-*.mp4`. These are QA-only, omit audio, and must never be staged as final cinematic files. `--sample` and `--still` are mutually exclusive on the render scripts.
+
+The compositor checks all expected native-size PNGs before finishing a full render. FFmpeg uses H.264 High, 8-bit yuv420p, CRF 18, medium preset, bounded 30 Mbit/s video at 1440p (20 Mbit/s at 1080p), 2-second maximum GOP and fast-start MP4; existing scratch audio remains AAC at 48 kHz stereo. ffprobe verifies actual decoded frame count, every frame timestamp (uniform 1/30 s cadence), codec, dimensions, nominal/average FPS and total duration; it prints each clip's video/format metadata including bitrate when available. Encoding quality and real-time RTX 5080 playback still require a human review and game/packaged playback test. Do not overwrite approved exports without review. The original scene detail, materials and lighting are unchanged; resolution improvements do not make the draft models final quality.
+
+Run the pure-Python quality checks from the repository root:
+```
+python -m unittest discover -s tools/art3d/opening -p "test_quality.py"
+```
+
+## Storyboard (47 s, native 1440p/30 fps master, 1080p/30 fps option)
 
 | Shot | Time | Picture |
 |---|---|---|
