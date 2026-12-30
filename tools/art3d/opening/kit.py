@@ -5,7 +5,7 @@ from mathutils import Vector, Matrix
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(HERE + "/../../..")
 TOWN = ROOT + "/art-source/environment/town"
-W, H, FPS = 1280, 720, 12
+from quality import W, H, FPS, SAMPLES
 INK = "#15131a"
 SUN = Vector((-.55, -.62, .56)).normalized()
 
@@ -112,11 +112,13 @@ def aim(c, pos, look, lens=None):
     c.location = pos; c.rotation_euler = (Vector(look) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
     if lens: c.data.lens = lens
 
-def render(path, w=W, h=H, samples=6):
+def render(path, w=W, h=H, samples=SAMPLES):
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; c = sc.cycles
     c.samples = samples; c.use_denoising = False; c.use_adaptive_sampling = False; c.max_bounces = 0; c.transparent_max_bounces = 32
     sc.view_settings.view_transform = "Standard"; sc.render.film_transparent = True
-    sc.render.resolution_x, sc.render.resolution_y = w, h; sc.render.use_persistent_data = False
+    sc.render.resolution_x, sc.render.resolution_y = w, h; sc.render.resolution_percentage = 100
+    sc.render.fps, sc.render.fps_base = FPS, 1.0
+    sc.render.use_persistent_data = False
     sc.render.image_settings.file_format = "PNG"; sc.render.image_settings.color_mode = "RGBA"
     sc.render.filepath = path; bpy.ops.render.render(write_still=True)
 

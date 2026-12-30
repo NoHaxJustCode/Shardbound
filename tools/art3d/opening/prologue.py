@@ -5,7 +5,8 @@ import sys, os, math, random
 import bpy
 from kit import *
 
-SECONDS = {"archive": 9, "break": 8, "five": 16, "gate": 10}
+from quality import ORDER, sample_frames
+SECONDS = dict(ORDER[:-1])
 FIVE = ["#d9a43c", "#4f9a55", "#c4503a", "#7a5bb5", "#5f93ae"]   # placeholder colours, one per account
 
 def stone(c="#e8dcc4"): return mat(c, shade="#8b7fa8")
@@ -136,9 +137,13 @@ def shot_gate():
     return at
 
 if __name__ == "__main__":
-    out = sys.argv[1]; still = "--still" in sys.argv
-    for name in [a for a in sys.argv[2:] if a != "--still"] or list(SECONDS):
+    out = sys.argv[1]; still = "--still" in sys.argv; sample = "--sample" in sys.argv
+    if still and sample: raise ValueError("Choose --still or --sample")
+    if still: out = os.path.join(out, "preview")
+    if sample: out = os.path.join(out, "quality-check")
+    os.makedirs(out, exist_ok=True)
+    for name in [a for a in sys.argv[2:] if a not in ("--still", "--sample")] or list(SECONDS):
         reset(); at = globals()["shot_" + name](); n = SECONDS[name] * FPS
-        for f in ([int(n * .3), int(n * .85)] if still else range(n)):
-            at(f / (n - 1)); render(f"{out}/{name}_{f:04d}.png", *((640, 360) if still else (W, H)))
+        for f in ([int(n * .3), int(n * .85)] if still else sample_frames(name) if sample else range(n)):
+            at(f / (n - 1)); render(f"{out}/{name}_{f:04d}.png", *((640, 360) if still else (W, H)), samples=6 if still else SAMPLES)
         print("DONE", name, flush=True)
