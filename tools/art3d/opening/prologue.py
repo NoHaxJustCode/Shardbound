@@ -3,10 +3,12 @@
 Narration stays inside what every faction's people believe in public; no cause is shown as true."""
 import sys, os, math, random
 import bpy, bmesh
-from mathutils import Vector
+from mathutils import Vector, noise as mnoise
+import kit, land
 from kit import *
 
 SECONDS = {"archive": 9, "break": 8, "five": 16, "gate": 10}
+SUNS = {"archive": (-.6, -.45, .5), "break": (-.75, -.35, .35), "five": (-.55, -.55, .6), "gate": (-.6, -.55, .45)}
 FIVE = ["#d9a43c", "#4f9a55", "#c4503a", "#7a5bb5", "#5f93ae"]   # placeholder colours, one per account
 T = lambda n: f"{TOWN}/T_{n}_D.png"
 
@@ -94,20 +96,6 @@ def orbit(m, t):
     for g, a, d, z, s in m:
         b = a + t * s * .5; g.location = (d * math.cos(b), d * math.sin(b), z + .4 * math.sin(t * 3 + a * 5)); g.rotation_euler.z = t * 4 * s
 
-def clouds(seed, n, box_, tint="#f3d9d2", parent=None):
-    """Soft heaps of cloud: flat tone, a shaded underside, no ink."""
-    r = random.Random(seed); m = mat(tint, shade="#c3a9c9")
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1); me = bpy.data.meshes.new("cloud"); bm.to_mesh(me); bm.free()
-    me.materials.append(m)
-    for p in me.polygons: p.use_smooth = True
-    for _ in range(n):
-        c = Vector([r.uniform(*box_[i]) for i in range(3)]); s = r.uniform(1.0, 2.2)
-        for k in range(7):
-            o = bpy.data.objects.new("c", me); bpy.context.scene.collection.objects.link(o)
-            q = s * (1 - abs(k - 3) * .2) * r.uniform(.8, 1.15)
-            o.location = c + Vector(((k - 3) * s * .72, r.uniform(-.5, .5), r.uniform(-.1, .35) * q)); o.scale = (q, q * .8, q * .55)
-            if parent: o.parent = parent
-
 def island(at, r, top, seed, parent=None):
     """A floating piece of land: turf, a stone rim, layered cliffs and hanging rock."""
     g = empty(at, parent); rnd = random.Random(seed); K = 14
@@ -148,52 +136,88 @@ def village(p, i, r):
         stamp("SM_Lamp", (r * .7 * math.cos(a), r * .7 * math.sin(a), .25), a, .42, p)
     stamp("SM_Crate", (r * .55 * math.cos(3.9), r * .55 * math.sin(3.9), .25), .5, .5, p); stamp("SM_Barrel", (r * .55 * math.cos(5.6), r * .55 * math.sin(5.6), .25), 0, .5, p)
 
+def heartland(breaking=False):
+    """The land round the Archive, cut into five parts so that it can come apart with it."""
+    L = land.W_; R = 46.0; H = lambda x, y: land.smooth01((math.hypot(x, y) - 9) / 25) * (2.0 * mnoise.noise((x * .06, y * .06, .3)) + .7 * mnoise.noise((x * .17, y * .17, 2))) - .05
+    L["H"] = H
+    paved = lambda x, y: math.hypot(x, y) < 6.2
+    lane = lambda x, y: math.hypot(x, y) < 7.6 or any(abs((math.atan2(y, x) - a + math.pi) % math.tau - math.pi) * math.hypot(x, y) < 1.1 + .4 * mnoise.noise((x * .3, y * .3, 4)) for a in (4.55, .75, 2.5))
+    keep_off = lambda x, y: not lane(x, y)
+    land.tree_protos()
+    rng = random.Random(31); parts = []
+    for i in range(5):
+        a0 = 4.55 + .63 + i * math.tau / 5; a1 = a0 + math.tau / 5; g = kit.empty(); before = set(bpy.data.objects)
+        land.terrain(R, H, a0, a1, path=lane, under=13 if breaking else 3, fine=.8)
+        inside = land.wedge_keep(a0, a1, R, keep_off)
+        L["grass"](0, 0, R, 5200, .14, .34, keep=inside); L["grass"](8, -30, 14, 3200, .25, .6, keep=inside); L["grass"](0, -12, 11, 1600, .2, .45, keep=inside)
+        random.seed(90 + i)
+        for _ in range(14):
+            d = rng.uniform(8, R - 3); a = rng.uniform(a0, a1); L["flowers"](d * math.cos(a), d * math.sin(a), 2.5, 60)
+        for _ in range(26):
+            d = rng.uniform(12, R - 2); a = rng.uniform(a0 + .04, a1 - .04); x, y = d * math.cos(a), d * math.sin(a)
+            if lane(x, y) or (y < -18 and abs(x - 5) < 13): continue
+            land.tree(x, y, H(x, y) - .2, rng.uniform(.55, 1.15), rng.randrange(4), rng.uniform(0, 6))
+        for _ in range(9):
+            d = rng.uniform(9, R - 4); a = rng.uniform(a0 + .05, a1 - .05); x, y = d * math.cos(a), d * math.sin(a)
+            if not lane(x, y): L["boulder"]((x, y, H(x, y)), rng.uniform(.3, 1.0))
+        for k in range(3):           # a hamlet on each part
+            a = a0 + .3 + k * .33; d = 17 + (k % 2) * 7 + rng.uniform(-2, 2); x, y = d * math.cos(a), d * math.sin(a)
+            if y < -12 and abs(x - 5) < 14: continue
+            stamp("SM_Backdrop_House_" + "AB"[(i + k) % 2], (x, y, H(x, y) - .15), a + math.pi / 2, rng.uniform(.42, .55), ink=0)
+        land.keep_new(before, g); parts.append((g, (a0 + a1) / 2))
+    for k in range(40):              # the plaza round the foot of the tower
+        a = k * math.tau / 40; box(stone(), (6.1 * math.cos(a), 6.1 * math.sin(a), .12), (.5, .9, .25), a, 0, parts[int(((a - 4.55 - .63) % math.tau) / (math.tau / 5))][0])
+    return parts
+
+def far_world(spire=True):
+    L = land.W_; L["H"] = lambda x, y: 0.0
+    land.terrain(420, lambda x, y: -1.4 + land.smooth01((math.hypot(x, y) - 60) / 100) * 9 * mnoise.noise((x * .018, y * .018, 5)), path=None, fine=.45)
+    rng = random.Random(8)
+    for _ in range(420):
+        d = rng.uniform(48, 190); a = rng.uniform(.3, 2.85); x, y = d * math.cos(a), d * math.sin(a)
+        land.tree(x, y, -1.4 + land.smooth01((d - 60) / 100) * 9 * mnoise.noise((x * .018, y * .018, 5)) - .2, rng.uniform(.6, 1.2), rng.randrange(4), rng.uniform(0, 6))
+    L["ridge"](210, 26, "6f93b0", 1, 0, 180); L["ridge"](290, 52, "8fabc8", 4, 0, 180, 1.5)
+    if spire: L["spire"](-62, 105, 34)
+
 def shot_archive():
-    FOG[:] = ["#a5688c", 34, 110, .75]
-    archive(); m = motes(220, 1)
-    island((0, 0, -.3), 6.4, "stone", 3)
-    for k in range(10):
-        a = k * .63 + .2; stamp("SM_Tree", (5.6 * math.cos(a), 5.6 * math.sin(a), -.05), a, .42 + (k % 3) * .06)
-    for k, (x, y, z, r) in enumerate(((-17, 16, -1, 3), (19, 24, 3, 3.6), (-24, 34, 8, 2.6), (14, 46, 12, 2.4))):
-        s = island((x, y, z), r, "#ffffff", 20 + k); village(s, k, r)
-    clouds(4, 24, ((-45, 45), (6, 40), (-13, -8))); clouds(5, 10, ((-60, 60), (55, 70), (0, 22)))
-    cam = camera(38)
+    heartland(); far_world(); archive(); m = motes(220, 1, 16)
+    cam = camera(36)
     def at(t):
         orbit(m, t); k = ease(t)
-        aim(cam, mix((7, -40, 4), (3, -26, 10), k), mix((0, 0, 5.8), (0, 0, 8.5), k))
-    return at
+        aim(cam, mix((12, -52, 9), (4, -32, 12), k), mix((0, 0, 8), (0, 0, 9), k))
+    return at, {}
 
 def shot_break():
-    FOG[:] = ["#a44a62", 36, 120, .7]
-    g = archive(); m = motes(160, 2); base = [Vector(o.location) for o in g]
-    way = [Vector(v) for v in ((-13, 3, -3), (10, -1, -1.5), (-8, 0, 4), (12, 4, 5), (0, 2, 9))]
-    under = [island((0, 0, -.22), 3.9 - i * .5, FIVE[i], 60 + i, g[i]) for i in range(5)]
+    parts = heartland(True); g = archive(); m = motes(160, 2, 16); base = [Vector(o.location) for o in g]
+    way = [Vector(v) for v in ((-13, 3, -2), (10, -1, -.5), (-8, 0, 4), (12, 4, 5), (0, 2, 9))]
+    under = [island((0, 0, -.22), 3.9 - i * .5, "#ffffff", 60 + i, g[i]) for i in range(5)]
     r = random.Random(9); debris = []
-    for k in range(110):
-        q = prism(rockm() if k % 3 else wall(), (0, 0, -30), r.uniform(.08, .3), .02, r.uniform(.15, .5), 5, r.uniform(0, 6), .018)
+    for k in range(150):
+        q = prism(rockm() if k % 3 else wall(), (0, 0, -60), r.uniform(.1, .45), .02, r.uniform(.2, .8), 5, r.uniform(0, 6), 0)
         d = Vector((r.uniform(-1, 1), r.uniform(-1, .4), r.uniform(-.5, 1))).normalized()
-        debris.append((q, d, r.uniform(5, 16), r.uniform(0, 14), r.uniform(-4, 4)))
-    clouds(6, 22, ((-45, 45), (8, 40), (-15, -9)), "#e8b5ae")
-    cam = camera(34)
+        debris.append((q, d, r.uniform(5, 20), r.uniform(0, 14), r.uniform(-4, 4)))
+    cam = camera(32)
     def at(t):
-        orbit(m, t * 1.5); k = ease((t - .22) / .7)
-        shake = .2 * math.sin(t * 90) * max(0, 1 - abs(t - .2) / .12)
+        orbit(m, t * 1.5); k = ease((t - .22) / .75)
+        shake = .25 * math.sin(t * 90) * max(0, 1 - abs(t - .22) / .14)
         for i, o in enumerate(g):
             o.location = base[i] + way[i] * k; o.rotation_euler = (.14 * k * (i - 2), .1 * k * ((-1) ** i), .2 * k * (i - 2))
             under[i].scale = (max(.001, ease(k * 3)),) * 3
-        e = max(0, t - .2)
+        for i, (p, a) in enumerate(parts):
+            d = 11 * k; p.location = (math.cos(a) * d, math.sin(a) * d, k * (-5, 3, -2, 4, -6)[i]); p.rotation_euler = (math.sin(a) * .09 * k, -math.cos(a) * .09 * k, 0)
+        e = max(0, t - .22)
         for q, d, v, z, spin in debris:
             q.location = d * (3 + v * (1 - math.exp(-e * 3))) + Vector((0, 0, z - e * e * 3)); q.rotation_euler = (spin * e, spin * e * .7, spin)
             q.hide_render = e <= 0
-        aim(cam, (3 + shake, -33 - 14 * k, 9 + shake), (0, 0, 7.5))
-    return at
+        aim(cam, (6 + shake, -55 - 22 * k, 24 + 10 * k + shake), (0, 0, 6 - 2 * k))
+    return at, {}
 
 def emblem(i, p):
     c = mat(FIVE[i])
     for k, a in enumerate((3.95, 4.45, 4.98, 5.47)):     # pennants along the near edge in the account's colour
         x, y = 3.25 * math.cos(a), 3.25 * math.sin(a)
         prism(wood(), (x, y, .25), .035, .03, 1.15, 6, 0, .012, p); gem(mat("#e8b54a"), (x, y, 1.46), .05, .09, .006, p)
-        mesh("pennant", [(x, y, 1.38), (x + .62, y, 1.24), (x, y, .92)], [(0, 1, 2)], mat(FIVE[i], flat=True), .012, p)
+        mesh("pennant", [(x, y, 1.38), (x + .62, y, 1.24), (x, y, .92)], [(0, 1, 2)], mat(FIVE[i]), .012, p)
     if i == 0:      # a colonnade under gold finials: saboteurs
         prism(stone(), (0, 0, .25), 1.9, 1.9, .18, 10, 0, .025, p)
         for x, h in ((-1.3, 2.4), (-.45, 3.2), (.45, 3.2), (1.3, 2.4)):
@@ -231,55 +255,70 @@ def emblem(i, p):
         for k in range(3): box(stone(), (0, -.6 - k * .42, .5 - k * .1), (2.3, .42, .14), 0, .02, p)
 
 def shot_five():
-    FOG[:] = ["#776aa8", 24, 75, .75]
-    isles = []
+    L = land.W_; land.tree_protos(); isles = []; rnd = random.Random(4)
     for i in range(5):
-        p = island((i * 14, 0, (i % 2) * 1.2), 3.6, FIVE[i], 80 + i); emblem(i, p); village(p, i, 3.6); isles.append(p)
-    for k in range(9):
-        s = island((-12 + k * 9, 30 + (k % 3) * 6, -3 + (k * 5) % 11), 1.8 + (k % 3) * .5, "#ffffff", 120 + k); village(s, k, 1.8 + (k % 3) * .5)
-    clouds(8, 40, ((-20, 76), (4, 36), (-11, -7.5)), "#e6d6ea"); clouds(9, 14, ((-30, 90), (45, 60), (0, 14)), "#c9bfe2")
+        before = set(bpy.data.objects); p = island((0, 0, 0), 3.6, "#ffffff", 80 + i); emblem(i, p); village(p, i, 3.6)
+        L["H"] = lambda x, y: .2
+        L["grass"](0, 0, 3.3, 900, .1, .24, keep=lambda x, y: math.hypot(x, y) < 3.25); L["flowers"](0, 0, 2.6, 120)
+        for _ in range(7):
+            a = rnd.uniform(0, 6.28); L["boulder"]((2.9 * math.cos(a), 2.9 * math.sin(a), .22), rnd.uniform(.14, .34))
+        for a in (1.35, 1.9, 2.1):
+            land.tree(2.6 * math.cos(a), 2.6 * math.sin(a), .2, rnd.uniform(.2, .34), i + 1, a, p)
+        land.keep_new(before, p); p.location = (i * 14, 0, (i % 2) * 1.2); isles.append(p)
+    for k in range(11):
+        s = island((-16 + k * 9, 30 + (k % 3) * 9, -4 + (k * 5) % 12), 2.0 + (k % 3) * .7, "#ffffff", 120 + k); village(s, k, 2.0 + (k % 3) * .7)
     r = random.Random(7)
-    for _ in range(280):
-        gem(glow(r.choice(["#8ff3e4", "#ffd98a", "#e9e4ff"])), (r.uniform(-12, 70), r.uniform(4, 20), r.uniform(-6, 12)), .04, .09, .006)
+    for _ in range(220):
+        gem(glow(r.choice(["#8ff3e4", "#ffd98a", "#ffffff"])), (r.uniform(-12, 70), r.uniform(4, 20), r.uniform(-6, 12)), .035, .08, 0)
     cam = camera(42)
     def at(t):
         k = t * 5; i = min(int(k), 4); f = k - i   # hold on each island, then glide to the next
         x = i * 14 + (14 * ease((f - .72) / .28) if i < 4 else 0)
         for n, p in enumerate(isles): p.location.z = (n % 2) * 1.2 + .3 * math.sin(t * 16 + n)
-        aim(cam, (x + 1.5 - 2.5 * f, -17.5, 4.4), (x, 0, 1.4))
-    return at
+        aim(cam, (x + 1.5 - 2.5 * f, -17.5, 5.4), (x, 0, 1.4))
+    return at, {}
 
 def shot_gate():
-    FOG[:] = ["#8f86b4", 24, 110, .6]
-    stamp("SM_Gate")
-    for x in range(-4, 5):
-        for y in range(-4, 1): stamp("SM_Paving_4m", (x * 4, y * 4 + 2, 0), ink=.01)
-    stamp("SM_Backdrop_Hills", (0, 4, -.05), ink=0)
+    L = land.W_; H = lambda x, y: land.smooth01((max(abs(x) - 11, -y - 16, y - 5, 0)) / 18) * 2.6 * mnoise.noise((x * .05, y * .05, 3)) - .06
+    L["H"] = H
+    lane = lambda x, y: abs(x - .5 * math.sin(y * .25)) < 2.6 + .5 * mnoise.noise((x, y, 1)) and y < 2
+    land.tree_protos(); land.terrain(60, H, path=lane, fine=1.0)
+    keep = lambda x, y: not lane(x, y) and not (abs(x) < 6.5 and -.9 < y < 1.2)
+    L["grass"](0, -6, 17, 13000, .1, .3, keep=keep); L["grass"](0, 0, 40, 6000, .2, .45, keep=keep)
+    for sx in (-1, 1):
+        for k in range(5): L["flowers"](sx * (4 + k), -1 - k * 2.4, 2.2, 160)
+    stamp("SM_Gate", ink=0)
+    for y in range(-4, 1):
+        for x in (-1, 0, 1): stamp("SM_Paving_4m", (x * 1.6, y * 4 + 1, -.09), 0, .45, ink=0)
     r = random.Random(5)
     for side in (-1, 1):
-        for k in range(4):
-            stamp("SM_Backdrop_House_" + "AB"[k % 2], (side * (10.5 + (k % 2)), 3 - k * 5.2, 0), side * math.pi / 2, .9)
-        for k in range(5):
-            stamp("SM_Tree", (side * (5.5 + k * 2.3), 4.5 + r.uniform(0, 3), 0), r.uniform(0, 6), r.uniform(.85, 1.2))
-        stamp("SM_Lamp", (side * 4.2, -2.5, 0), 0 if side < 0 else math.pi)
-    stamp("SM_Stall", (-7.2, -3.4, 0), .5); stamp("SM_Barrel", (6.3, -1.6, 0)); stamp("SM_Crate", (6.9, -2.3, 0), .4)
-    for k in range(5): stamp("SM_Backdrop_House_" + "AB"[k % 2], (-22 + k * 11, 24, 0), math.pi / 2, 1.0)
-    clouds(12, 12, ((-70, 70), (60, 80), (8, 26)), "#ffe3cf")
+        for k in range(3): stamp("SM_Backdrop_House_" + "AB"[k % 2], (side * (11.5 + (k % 2)), 2 - k * 6.5, 0), side * math.pi / 2, .9, ink=0)
+        for k in range(16):
+            x, y = side * r.uniform(5.5, 30), r.uniform(3.5, 26)
+            land.tree(x, y, H(x, y) - .2, r.uniform(.6, 1.35), r.randrange(4), r.uniform(0, 6))
+        for k in range(7): L["boulder"]((side * r.uniform(3.6, 9), r.uniform(-9, -1), 0), r.uniform(.15, .45))
+        stamp("SM_Lamp", (side * 4.2, -2.5, 0), 0 if side < 0 else math.pi, ink=0)
+    stamp("SM_Stall", (-7.2, -3.4, 0), .5, ink=0); stamp("SM_Barrel", (6.3, -1.6, 0), ink=0); stamp("SM_Crate", (6.9, -2.3, 0), .4, ink=0)
+    L["ridge"](150, 24, "6f93b0", 5, 0, 180); L["ridge"](230, 44, "8fabc8", 9, 0, 180, 1.5); L["H"] = lambda x, y: 0.0; L["spire"](-34, 80, 30)
     seam = box(glow("#d8fff6"), (0, -.75, 1.6), (.05, .05, 3), 0, 0)
-    r = random.Random(3); sparks = [(gem(glow(), (0, 0, 0), .028, .065, .005), r.uniform(-1.6, 1.6), r.random(), r.uniform(.6, 1.4)) for _ in range(150)]
-    cam = camera(35)
+    r = random.Random(3); sparks = [(gem(glow(), (0, 0, 0), .028, .065, 0), r.uniform(-1.6, 1.6), r.random(), r.uniform(.6, 1.4)) for _ in range(150)]
+    cam = camera(32)
     def at(t):
         k = ease(t); wake = ease((t - .25) / .6)
         seam.scale = (1 + wake * 7, 1, max(wake, .001)); seam.hide_render = wake <= 0
-        for o, x, ph, s in sparks:
-            z = (ph + t * s * 1.6) % 1; o.location = (x * (.3 + z), -1 - z * 1.5, .3 + z * 5); o.scale = (wake,) * 3; o.hide_render = wake <= 0
-        aim(cam, mix((-7, -17, 2.0), (-.8, -9.5, 2.6), k), mix((0, 0, 2.8), (0, 0, 2.4), k))
-    return at
+        for o, x, ph, sp in sparks:
+            z = (ph + t * sp * 1.6) % 1; o.location = (x * (.3 + z), -1 - z * 1.5, .3 + z * 5); o.scale = (wake,) * 3; o.hide_render = wake <= 0
+        aim(cam, mix((-7, -18, 2.6), (-.8, -10, 2.8), k), mix((0, 0, 3.4), (0, 0, 2.8), k))
+    return at, {}
 
 if __name__ == "__main__":
-    out = sys.argv[1]; still = "--still" in sys.argv
-    for name in [a for a in sys.argv[2:] if a != "--still"] or list(SECONDS):
-        reset(); at = globals()["shot_" + name](); n = SECONDS[name] * FPS
-        for f in ([int(n * .3), int(n * .85)] if still else range(n)):
-            at(f / (n - 1)); render(f"{out}/{name}_{f:04d}.png", *((960, 540) if still else (W, H)))
+    out = sys.argv[1]; still = "--still" in sys.argv; only = [a for a in sys.argv[2:] if a != "--still"] or list(SECONDS)
+    for name in only:
+        land.reset(); at, _ = globals()["shot_" + name](); n = SECONDS[name] * FPS
+        frames = [int(n * .3), int(n * .85)] if still else range(n)
+        a, b = int(os.environ.get("FIRST", 0)), int(os.environ.get("LAST", n))
+        for f in frames:
+            if not still and not a <= f < b: continue
+            at(f / (n - 1)); bpy.context.view_layer.update()
+            land.render(f"{out}/{name}_{f:04d}", SUNS[name])
         print("DONE", name, flush=True)

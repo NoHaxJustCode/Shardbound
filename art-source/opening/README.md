@@ -4,7 +4,7 @@
 
 ## Rebuild
 
-Python 3.13 with `bpy` 5.3.1, numpy, pillow and opencv-python, plus ffmpeg. CPU only, about three hours for the full intro, fifteen minutes for the hero reveals.
+Python 3.13 with `bpy` 5.3.1, numpy, pillow and opencv-python, plus ffmpeg. CPU only, about five hours for everything at 1080p (about 9 s a frame); renders need about 20 GB of scratch space.
 From the repository root; `FRAMES` and `OUT` are any folders outside it (renders are not committed).
 
 ```
@@ -22,15 +22,15 @@ python tools/art3d/opening/props.py art-source/environment/village $OUT/village-
 
 | Shot | Time | Picture |
 |---|---|---|
-| `archive` | 0-9 s | A stepped memory tower, slow push in |
-| `break` | 9-17 s | One soft flash, then its five storeys drift apart |
+| `archive` | 0-9 s | The memory tower standing over a village and meadows, slow push in |
+| `break` | 9-17 s | One soft flash; the land splits in five and the tower's storeys lift apart |
 | `five` | 17-33 s | Five islands, one per account. No faction is named and none is shown as right |
 | `gate` | 33-43 s | The town gate wakes. Stand-in: it does not assign the town to a story region |
 | title | 43-47 s | Shardbound |
 
 The island colours and emblems are placeholders, not faction designs. The music is the existing `art-source/audio/music/wilds.ogg` as a scratch bed.
 
-Hero reveals (`hero-cael.mp4`, `hero-mira.mp4`, 6 s each): a close pass up the approved model, the existing attack clip, then a held pose with name and weapon. No backstory claims. Skipping them must still require an explicit choice.
+Hero reveals (`hero-cael.mp4`, `hero-mira.mp4`, 6 s each): the approved model on a clifftop, a close pass up it, the existing attack clip, then a held pose with name and weapon. No backstory claims. Skipping them must still require an explicit choice.
 
 ## Narration
 
@@ -51,6 +51,6 @@ FBX in centimetres, pivot at ground centre, front +X, `UCX_` collision. Material
 
 ## Provenance
 
-The look here is provisional while the owner picks an art direction; the full intro has not been rendered at 1080p yet.
+The look follows the direction the owner picked on 2026-12-30: soft open-world (games named as direction only). `land.py` renders, `grade.py` paints; `wild.py` is copied from `tools/art3d/direction/botw`. Stills are awaiting review, so no full render yet.
 
 Shots, props and layout: original work by Claude, built in code in Blender, no image generator. Reused from this repository: the town pieces and textures (see `../environment/town/README.md`), the Mira and Cael models and clips (CC0 base bodies, see `../characters/`), the Alegreya fonts (OFL, `../ui/fonts/`) and the project's own music.

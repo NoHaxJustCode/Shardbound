@@ -6,6 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(HERE + "/../../..")
 TOWN = ROOT + "/art-source/environment/town"
 W, H, FPS = 1920, 1080, 30
+PAINT = [False]           # soft open-world look: materials hold plain colour, land.py and finish.py light it
 FOG = [None, 0, 1, 0]   # colour, near, far, strength: far things fade into the sky
 INK = "#15131a"
 SUN = Vector((-.55, -.62, .56)).normalized()
@@ -19,10 +20,10 @@ def reset():
 
 _cache = {}
 _pieces = {}
-def mat(colour="#ffffff", tex=None, flat=False, shade="#77719c", name=None, box=None):
+def mat(colour="#ffffff", tex=None, flat=False, shade="#77719c", name=None, box=None, flag=0):
     """Flat colour or a town texture, one hard shade edge unless flat (lights, sky). box = tiles per metre wraps a
     town texture round shapes that have no UVs, tinted by colour."""
-    key = name or (colour, tex, flat, shade, box)
+    key = name or (colour, tex, flat, shade, box, flag)
     if key in _cache: return _cache[key]
     m = bpy.data.materials.new("m"); m.use_nodes = True; t = m.node_tree; N, K = t.nodes, t.links; N.clear()
     out = N.new("ShaderNodeOutputMaterial"); e = N.new("ShaderNodeEmission")
@@ -50,13 +51,15 @@ def mat(colour="#ffffff", tex=None, flat=False, shade="#77719c", name=None, box=
     else:
         v = N.new("ShaderNodeRGB"); v.outputs[0].default_value = (*lin(colour), 1); base = v.outputs[0]
     g = N.new("ShaderNodeNewGeometry")
-    if not flat:
+    if PAINT[0]:          # flag: 0 lit by the sun, 1 glows
+        a = N.new("ShaderNodeOutputAOV"); a.aov_name = "flag"; a.inputs["Value"].default_value = flag or (1 if flat else 0)
+    elif not flat:
         d = N.new("ShaderNodeVectorMath"); d.operation = "DOT_PRODUCT"
         K.new(g.outputs["Normal"], d.inputs[0]); d.inputs[1].default_value = SUN
         base = blend("MULTIPLY", math_("LESS_THAN", d.outputs["Value"], .12), base, lin(shade))
         rim = math_("GREATER_THAN", d.outputs["Value"], .82)          # a second, brighter tone facing the light
         base = blend("MULTIPLY", rim, base, (1.16, 1.11, 1.02))
-    if FOG[0]:
+    if FOG[0] and not PAINT[0]:
         c = N.new("ShaderNodeCameraData"); k = math_("MULTIPLY", math_("SUBTRACT", c.outputs["View Z Depth"], FOG[1]), 1 / (FOG[2] - FOG[1]))
         base = blend("MIX", math_("MULTIPLY", math_("MINIMUM", math_("MAXIMUM", k, 0.0), 1.0), FOG[3]), base, lin(FOG[0]))
     K.new(base, e.inputs[0]); K.new(e.outputs[0], out.inputs[0]); _cache[key] = m
@@ -72,7 +75,7 @@ def shell():
     return m
 
 def outline(o, width):
-    if not width or o.type != "MESH": return o
+    if not width or PAINT[0] or o.type != "MESH": return o
     n = len(o.data.materials)
     for _ in range(n): o.data.materials.append(shell())
     s = o.modifiers.new("ink", "SOLIDIFY"); s.thickness = width / max(o.matrix_world.to_scale().x, 1e-6)
