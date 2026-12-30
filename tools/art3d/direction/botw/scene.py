@@ -451,17 +451,32 @@ if os.environ.get("EXPORT"):   # land only, for the engine: no heroes
 info = cfg["build"]() or {}
 if os.environ.get("EXPORT"):
     out_ = os.environ["EXPORT"]; os.makedirs(out_, exist_ok=True)
-    groups = {}
-    for o in sc.collection.objects:
-        if o.type == "MESH": groups.setdefault(o.name.split(".")[0], []).append(o)
-    for nm, objs in groups.items():
+    matcol = {m.name: key[3] for key, m in CACHE.items()}
+    inst = {d.name for d, _ in globals().get("PROTO", {}).values()}
+    def bake(o):   # constant-colour pieces carry their colour in the vertices, like the rest
+        me = o.data
+        if "c" in me.color_attributes: return True
+        col = matcol.get(me.materials[0].name) if me.materials else None
+        if col is None: return False
+        at = me.color_attributes.new("c", "FLOAT_COLOR", "CORNER")
+        at.data.foreach_set("color", np.tile(np.float32([*lin(np.float32(col)), 1]), len(me.loops)))
+        return True
+    def save(objs, name):
         bpy.ops.object.select_all(action="DESELECT")
         for o in objs: o.select_set(True)
         bpy.context.view_layer.objects.active = objs[0]
         if len(objs) > 1: bpy.ops.object.join()
         o = bpy.context.view_layer.objects.active
-        bpy.ops.export_scene.fbx(filepath=f"{out_}/SM_Wild_{nm.title()}.fbx", use_selection=True, colors_type="SRGB", apply_unit_scale=True, mesh_smooth_type="FACE")
-        print("EXPORTED", nm, len(o.data.vertices))
+        bpy.ops.export_scene.fbx(filepath=f"{out_}/SM_Wild_{name}.fbx", use_selection=True, colors_type="SRGB", apply_unit_scale=True, mesh_smooth_type="FACE")
+        print("EXPORTED", name, len(o.data.vertices))
+    groups = {}
+    for o in list(sc.collection.objects):
+        if o.type == "MESH" and o.data.name not in inst and bake(o): groups.setdefault(o.name.split(".")[0].title(), []).append(o)
+    for nm, objs in groups.items(): save(objs, nm)
+    for key, (data, shadow) in globals().get("PROTO", {}).items():
+        o = bpy.data.objects.new(key, data); sc.collection.objects.link(o); save([o], "P_" + key); bpy.data.objects.remove(o)
+    if "PLACE" in globals():
+        json.dump(PLACE, open(f"{out_}/placement.json", "w"), separators=(",", ":"))
     sys.exit(0)
 cam = bpy.data.cameras.new("c"); cam.sensor_width = 36; cam.lens = cfg.get("lens", 45)
 co = bpy.data.objects.new("c", cam); sc.collection.objects.link(co); sc.camera = co

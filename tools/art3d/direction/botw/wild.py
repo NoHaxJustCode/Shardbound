@@ -149,7 +149,7 @@ def boulder(at, r, col="9a988c", moss=True, squash=.7):
     bm.normal_update(); C = []
     for v in bm.verts:
         c_ = hexc(col) * (1 + .12 * mnoise.noise(tuple(v.co * 3)))
-        if moss and v.normal.z > .55 + .25 * mnoise.noise(tuple(v.co * 2)): c_ = hexc("7f9a43")
+        if moss and v.normal.z > .72 + .25 * mnoise.noise(tuple(v.co * 2)): c_ = hexc("7f9a43")
         C.append(c_)
     bm.free(); vcol("boulder", V, F, C, 9)
 
