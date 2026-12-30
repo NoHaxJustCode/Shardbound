@@ -1,25 +1,29 @@
-"""Throwaway look sample: builds the open-land scene of art-source/environment/wild-sample in an unsaved level and
-saves a picture of it to art-source/environment/wild-sample/unreal-shot.png. Not part of the game.
+"""Throwaway look sample: builds the open-land scene of art-source/environment/wild-sample and saves it as
+/Game/WildSample/L_WildSample, for wild_run.py to photograph and time in a game window. Not part of the game.
 
-Run it from the unreal folder, after Scripts/import_characters.py has made the heroes:
-  UnrealEditor.exe <full path>/Shardbound.uproject -ExecCmds="py wild_sample.py"
-The editor closes itself. The system Python with Pillow is then used to halve the picture:
-  python -c "from PIL import Image; p='art-source/environment/wild-sample/unreal-shot.png'; Image.open(p).convert('RGB').resize((1920,1080), Image.LANCZOS).save(p)"
-"""
+From the repository folder (all three in order; the editor and the game close themselves):
+  UnrealEditor-Cmd.exe <full>/unreal/Shardbound.uproject -run=pythonscript -script=<full>/unreal/Scripts/import_characters.py -AllowCommandletRendering
+  UnrealEditor.exe <full>/unreal/Shardbound.uproject -ExecCmds="py <full>/unreal/Scripts/wild_sample.py"
+  then see wild_run.py.
+
+The look: surfaces are lit normally by one sun with the engine's shadows, and a pass before the anti-aliasing turns
+that light into two soft tones over the painted colour and adds the blue haze. The heroes and the sky are unlit."""
+import json
 import math
 import os
 import traceback
 import unreal
 
 PROJECT = os.path.abspath(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()))
-SOURCE = os.path.abspath(os.path.join(PROJECT, "..", "art-source", "environment", "wild-sample"))
+ART = os.path.abspath(os.path.join(PROJECT, "..", "art-source", "environment"))
+SOURCE, TOWN = os.path.join(ART, "wild-sample"), os.path.join(ART, "town")
 ROOT = "/Game/WildSample"
-MESHES = ["Land", "River", "Ridge", "Far", "Wood", "Leaf", "Bush", "Boulder", "Grass", "Flowers", "Cap"]
 
 CAMERA, TARGET, FOV = unreal.Vector(320, 90, 230), unreal.Vector(-600, -50, 115), 67.0
 SUN = unreal.Vector(0.3, -0.6, 0.7).normal()
-SIZE = (3840, 2160)          # twice the delivered size, for smooth edges
-SHADOW_SIZE, SHADOW_WIDTH = 8192, 16000.0
+
+FOLIAGE = ("grass", "tuft", "flower", "tree", "pine", "bush", "bird")      # two-sided
+NO_SHADOW = ("grass", "tuft", "flower", "bird")
 
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 library = unreal.EditorAssetLibrary
@@ -32,11 +36,24 @@ def vec(v):
 
 
 def rgb(text):
-    """An sRGB hex colour. Every material here writes screen values directly, so no conversion."""
+    """An sRGB hex colour, as screen values."""
     return "float3(%.4f, %.4f, %.4f)" % tuple(int(text[i:i + 2], 16) / 255 for i in (1, 3, 5))
 
 
-def import_mesh(name):
+# ---------------------------------------------------------------- importing
+
+def import_file(path, folder, options=None):
+    task = unreal.AssetImportTask()
+    task.filename = path
+    task.destination_path = folder
+    task.automated = task.replace_existing = task.save = True
+    if options:
+        task.options = options
+    tools.import_asset_tasks([task])
+    return [library.load_asset(p) for p in task.imported_object_paths]
+
+
+def import_mesh(path, folder):
     options = unreal.FbxImportUI()
     options.import_mesh, options.import_as_skeletal = True, False
     options.import_materials = options.import_textures = options.import_animations = False
@@ -44,79 +61,111 @@ def import_mesh(name):
     data = options.static_mesh_import_data
     data.set_editor_property("combine_meshes", True)
     data.set_editor_property("build_nanite", False)
+    data.set_editor_property("auto_generate_collision", False)
+    data.set_editor_property("generate_lightmap_u_vs", False)
     data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
     data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
-    task = unreal.AssetImportTask()
-    task.filename = os.path.join(SOURCE, f"SM_Wild_{name}.fbx")
-    task.destination_path = f"{ROOT}/{name}"
-    task.automated = task.replace_existing = task.save = True
-    task.options = options
-    tools.import_asset_tasks([task])
-    return [m for m in (library.load_asset(p) for p in task.imported_object_paths) if isinstance(m, unreal.StaticMesh)][0]
+    return [m for m in import_file(path, folder, options) if isinstance(m, unreal.StaticMesh)][0]
 
 
-def material(name, code, sources, two_sided=False):
-    """An unlit material made of one block of shader code. sources: (input name, node class, properties, pin)."""
-    path = f"{ROOT}/Materials/{name}"
-    made = library.load_asset(path) if library.does_asset_exist(path) else \
-        tools.create_asset(name, f"{ROOT}/Materials", unreal.Material, unreal.MaterialFactoryNew())
-    editing.delete_all_material_expressions(made)
-    made.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-    made.set_editor_property("two_sided", two_sided)
-    custom = editing.create_material_expression(made, unreal.MaterialExpressionCustom, -300, 0)
-    inputs = []
-    for label, _, _, _ in sources:
-        entry = unreal.CustomInput()
-        entry.set_editor_property("input_name", label)
-        inputs.append(entry)
-    custom.set_editor_property("inputs", inputs)
-    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-    custom.set_editor_property("code", code)
-    for row, (label, kind, values, pin) in enumerate(sources):
-        source = editing.create_material_expression(made, kind, -800, 200 * row)
+# ---------------------------------------------------------------- materials
+
+def material(name, pins, sources, two_sided=False, unlit=False, post=None, world_normal=False):
+    """A material from blocks of shader code. sources: {input name: (node class, properties, output pin)}.
+    pins: [(material property, code or constant, output size)]."""
+    made = tools.create_asset(name, f"{ROOT}/Materials", unreal.Material, unreal.MaterialFactoryNew())
+    if post is not None:
+        made.set_editor_property("material_domain", unreal.MaterialDomain.MD_POST_PROCESS)
+        made.set_editor_property("blendable_location", post)
+    else:
+        made.set_editor_property("two_sided", two_sided)
+        made.set_editor_property("used_with_instanced_static_meshes", True)
+        if unlit:
+            made.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        if world_normal:
+            made.set_editor_property("tangent_space_normal", False)
+    nodes = {}
+    for row, (label, (kind, values, pin)) in enumerate(sources.items()):
+        node = editing.create_material_expression(made, kind, -900, 180 * row)
         for key, value in values.items():
-            source.set_editor_property(key, value)
-        editing.connect_material_expressions(source, pin, custom, label)
-    editing.connect_material_property(custom, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            node.set_editor_property(key, value)
+        nodes[label] = (node, pin)
+    for row, (where, code, size) in enumerate(pins):
+        if isinstance(code, float):
+            node = editing.create_material_expression(made, unreal.MaterialExpressionConstant, -200, 900 + 80 * row)
+            node.set_editor_property("r", code)
+        else:
+            node = editing.create_material_expression(made, unreal.MaterialExpressionCustom, -350, 300 * row)
+            used = [label for label in nodes if label in code.replace("View.", "")]
+            inputs = []
+            for label in used:
+                entry = unreal.CustomInput()
+                entry.set_editor_property("input_name", label)
+                inputs.append(entry)
+            node.set_editor_property("inputs", inputs)
+            node.set_editor_property("output_type", getattr(unreal.CustomMaterialOutputType, f"CMOT_FLOAT{size}"))
+            node.set_editor_property("code", code)
+            for label in used:
+                editing.connect_material_expressions(nodes[label][0], nodes[label][1], node, label)
+        editing.connect_material_property(node, "", where)
     editing.recompile_material(made)
     library.save_loaded_asset(made)
     return made
 
 
-AT = ("At", unreal.MaterialExpressionWorldPosition, {}, "")
+AT = (unreal.MaterialExpressionWorldPosition, {}, "")
+
+NOISE = """struct FPaint {
+    static float h(float2 p) { return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453); }
+    static float v(float2 p) {
+        float2 i = floor(p), f = frac(p); f = f * f * (3.0 - 2.0 * f);
+        return lerp(lerp(h(i), h(i + float2(1, 0)), f.x), lerp(h(i + float2(0, 1)), h(i + float2(1, 1)), f.x), f.y);
+    }
+};
+float3 c = max(Paint, 0.0);
+"""
+
+# Broad washes and smaller dabs of colour, so that nothing is one flat tone. All in screen values.
+PAINTED = {
+    "ground": """float2 q = At.xy + 90.0 * float2(FPaint::v(At.xy / 260.0), FPaint::v(At.xy / 260.0 + 31.0));
+float wash = FPaint::v(q / 620.0) - 0.5, dab = FPaint::v(q / 95.0) - 0.5, fleck = FPaint::v(q / 19.0) - 0.5;
+c *= 1.0 + 0.20 * wash + 0.13 * smoothstep(-0.08, 0.08, dab) - 0.065 + 0.09 * fleck;
+c = lerp(c, c * float3(1.10, 1.02, 0.78), smoothstep(0.52, 0.72, FPaint::v(q / 410.0 + 7.0)));
+""",
+    "rock": """float2 s = float2(At.x + At.y, At.z);
+float wash = FPaint::v(s / float2(330.0, 210.0)) - 0.5, stroke = FPaint::v(s / float2(38.0, 150.0)) - 0.5;
+float band = FPaint::v(float2(At.z / 75.0, FPaint::v(s / 500.0) * 3.0)) - 0.5, grain = FPaint::v(float2(At.x - At.y, At.z) / 14.0) - 0.5;
+c *= 1.0 + 0.18 * wash + 0.16 * smoothstep(-0.1, 0.1, stroke) - 0.08 + 0.17 * band + 0.08 * grain;
+c = lerp(c, c * float3(0.80, 0.98, 0.70), smoothstep(0.58, 0.72, FPaint::v(s / 120.0 + 3.0)) * 0.7);
+""",
+    "leaf": """c *= 0.90 + 0.20 * Each + 0.10 * (FPaint::v(float2(At.x + At.z, At.y - At.z) / 45.0) - 0.5);
+c = lerp(c, c * float3(1.12, 1.03, 0.80), smoothstep(0.7, 1.0, frac(Each * 7.31)) * 0.6);
+""",
+    "solid": """c *= 1.0 + 0.12 * (FPaint::v(float2(At.x + At.z, At.y) / 70.0) - 0.5);
+""",
+}
 
 
-def land_material(name, shadow_map, light, two_sided=False, haze_floor=0.0, edge=0.22, leaf=False, ground=False):
-    """Vertex colour, two soft tones, a shadow from our own map of the sun's view, and blue haze."""
-    origin, forward, right, up = light
-    code = f"""float3 c = C;
-float3 n = normalize(N);
-float3 rel = At - {vec(origin)};
-float2 uv = float2(dot(rel, {vec(right)}), -dot(rel, {vec(up)})) / {SHADOW_WIDTH:.1f} + 0.5;
-float z = dot(rel, {vec(forward)});
-float open = 1.0;
-if (all(uv > 0.0) && all(uv < 1.0)) {{
-    open = 0.0;
-    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++)
-        open += z - 14.0 < Map.SampleLevel(MapSampler, uv + float2(i, j) * {1.3 / SHADOW_SIZE:.8f}, 0).r ? 1.0 / 9.0 : 0.0;
-}}
-"""
-    if ground:
-        # Broad, soft patches of lighter and darker green, so that the fields are not one flat colour.
-        code += """float2 p = At.xy / 900.0;
-float patch = sin(p.x * 1.7 + sin(p.y * 1.3)) * sin(p.y * 2.1 + sin(p.x * 0.9));
-c *= 1.0 + 0.07 * smoothstep(-0.15, 0.15, patch) - 0.035;
-"""
-    code += f"""float lit = smoothstep({edge - 0.12:.3f}, {edge + 0.12:.3f}, dot(n, {vec(SUN)})) * open;
-float3 col = c * lerp({rgb('#8a9fc0' if leaf else '#7187a6')}, {rgb('#fff6de')}, lit);
-float d = length(At - {vec(CAMERA)});
-float haze = max(pow(saturate((d - 1800.0) / 31200.0), 0.85) * 0.92, {haze_floor:.3f});
-return lerp(col, {rgb('#b6d3ea')}, haze);"""
-    return material(name, code, [
-        ("C", unreal.MaterialExpressionVertexColor, {}, ""),
-        ("N", unreal.MaterialExpressionVertexNormalWS, {}, ""), AT,
-        ("Map", unreal.MaterialExpressionTextureObjectParameter,
-         {"texture": library.load_asset("/Engine/EngineResources/DefaultTexture"), "parameter_name": "ShadowMap"}, "")], two_sided)
+def surface(name, paint, two_sided=False, leaf=False, colour=None, keep_normals=False):
+    """A lit surface. Roughness tells the tone pass what kind it is: foliage has a lighter shade."""
+    sources = {"Paint": colour or (unreal.MaterialExpressionVertexColor, {}, ""), "At": AT,
+               "Each": (unreal.MaterialExpressionPerInstanceRandom, {}, ""),
+               "N": (unreal.MaterialExpressionVertexNormalWS, {}, ""),
+               "Side": (unreal.MaterialExpressionTwoSidedSign, {}, "")}
+    body = NOISE + PAINTED[paint]
+    if colour:
+        body = body.replace("float3 c = max(Paint, 0.0);", "float3 c = pow(max(Paint, 0.0), 1.0 / 2.2);")
+    pins = [(unreal.MaterialProperty.MP_BASE_COLOR, body + "return pow(saturate(c), 2.2);", 3),
+            (unreal.MaterialProperty.MP_ROUGHNESS, 0.6 if leaf else 1.0, 1),
+            (unreal.MaterialProperty.MP_SPECULAR, 0.0, 1)]
+    if keep_normals:
+        # Keep the bent normals on the far side too, so that no blade or leaf turns black from behind.
+        pins.append((unreal.MaterialProperty.MP_NORMAL, "return N * Side;", 3))
+    return material(name, pins, sources, two_sided, world_normal=keep_normals)
+
+
+def glow(name, colour):
+    return material(name, [(unreal.MaterialProperty.MP_EMISSIVE_COLOR, f"return pow({colour}, 2.2);", 3)], {}, unlit=True)
 
 
 def sky_material():
@@ -125,170 +174,266 @@ def sky_material():
     r = unreal.Vector(0, 0, 1).cross(f).normal()
     u = f.cross(r).normal()
     k = 800.0 / math.tan(math.radians(FOV / 2))
-    puffs = [(40, 150, 55), (110, 128, 62), (180, 120, 72), (255, 150, 50), (300, 160, 30), (-10, 160, 45),
-             (668, 112, 30), (715, 95, 40), (770, 100, 45), (828, 105, 38), (862, 115, 22),
-             (1165, 140, 36), (1225, 118, 52), (1300, 105, 64), (1370, 100, 70), (1440, 122, 55), (1510, 135, 40), (1548, 145, 25)]
-    bases = [(0, 325, 168), (640, 875, 122), (1135, 1570, 155)]     # left, right, flat underside
+    puffs = [(120, 150, 40), (165, 128, 55), (215, 125, 48), (262, 158, 40), (300, 170, 24),
+             (668, 108, 28), (715, 92, 38), (770, 97, 42), (828, 104, 36), (862, 115, 20),
+             (1150, 140, 30), (1205, 112, 48), (1290, 95, 62), (1365, 95, 66), (1440, 118, 52), (1515, 140, 40), (1560, 165, 28)]
+    bases = [(60, 340, 178), (640, 885, 122), (1110, 1600, 160)]     # left, right, flat underside
     code = f"""float3 d = normalize(At - {vec(CAMERA)});
 float h = saturate(d.z / 0.30);
 float3 sky = lerp({rgb('#cfe6f2')}, {rgb('#6aa8e6')}, smoothstep(0.0, 0.5, h));
 sky = lerp(sky, {rgb('#2f72c6')}, smoothstep(0.45, 1.0, h));
 float ahead = dot(d, {vec(f)});
-if (ahead <= 0.1) return sky;
-float2 p = float2(800.0 + dot(d, {vec(r)}) / ahead * {k:.2f}, 450.0 - dot(d, {vec(u)}) / ahead * {k:.2f});
-float2 q = p + 9.0 * float2(sin(p.y * 0.11 + sin(p.x * 0.047) * 2.0), sin(p.x * 0.093 + sin(p.y * 0.061) * 2.0))
-             + 4.0 * float2(sin(p.y * 0.29), sin(p.x * 0.23));
 float cover = 0.0, top = 0.0;
+if (ahead > 0.1) {{
+float2 p = float2(800.0 + dot(d, {vec(r)}) / ahead * {k:.2f}, 450.0 - dot(d, {vec(u)}) / ahead * {k:.2f});
+float2 q = p + 6.0 * float2(sin(p.y * 0.11 + sin(p.x * 0.047) * 2.0), sin(p.x * 0.093 + sin(p.y * 0.061) * 2.0))
+             + 2.0 * float2(sin(p.y * 0.29), sin(p.x * 0.23));
 """
     for x, y, radius in puffs:
         base = next(b for a, z, b in bases if a - 60 <= x <= z + 60)
         code += (f"{{ float e = min({radius}.0 - length(q - float2({x}, {y})), {base}.0 - q.y);"
-                 f" float a = smoothstep(-1.0, 1.5, e); cover = max(cover, a);"
+                 f" cover = max(cover, smoothstep(-2.0, 4.0, e));"
                  f" top = max(top, smoothstep(-8.0, 14.0, {radius * 0.8:.1f} - length(q - float2({x - radius * 0.15:.1f}, {y - radius * 0.3:.1f})))); }}\n")
-    code += f"return lerp(sky, lerp({rgb('#c3d6f0')}, {rgb('#fbfbf6')}, top), cover);"
-    return material("M_Sky", code, [AT], True)
+    code += f"}}\nreturn pow(lerp(sky, lerp({rgb('#c3d6f0')}, {rgb('#fbfbf6')}, top), cover), 2.2);"
+    return material("M_Sky", [(unreal.MaterialProperty.MP_EMISSIVE_COLOR, code, 3)], {"At": AT}, True, unlit=True)
+
+
+def scene(which):
+    return (unreal.MaterialExpressionSceneTexture, {"scene_texture_id": getattr(unreal.SceneTextureId, which)}, "Color")
+
+
+def tone_passes():
+    """Before the anti-aliasing: two soft tones and haze. In place of the film curve: nothing but sRGB."""
+    tone = f"""float3 s = max(Colour.rgb, 0.0) * View.OneOverPreExposure;
+float dist = Depth.r / max(dot(-normalize(Eye), View.ViewForward), 0.2);
+if (Depth.r > 200000.0) return Colour.rgb;
+float3 col;
+if (dot(Base.rgb, 1.0) < 0.002) col = pow(s, 1.0 / 2.2);                 // unlit: heroes, their line, crystals
+else {{
+    // One sun of strength pi: the light left on the painted colour is the cosine to the sun, or 0 in shadow.
+    float light = dot(s, 1.0 / 3.0) / max(dot(Base.rgb, 1.0 / 3.0), 0.001);
+    bool leaf = Rough.r < 0.8;
+    float lit = smoothstep(leaf ? 0.05 : 0.10, leaf ? 0.30 : 0.34, light);
+    col = pow(Base.rgb, 1.0 / 2.2) * lerp(leaf ? {rgb('#8a9fc0')} : {rgb('#7187a6')}, {rgb('#fff6de')}, lit);
+}}
+float haze = pow(saturate((dist - 2200.0) / 35800.0), 0.8) * 0.80;
+col = lerp(col, {rgb('#b6d3ea')}, haze);
+return pow(max(col, 0.0), 2.2) * View.PreExposure;"""
+    first = material("M_Tone", [(unreal.MaterialProperty.MP_EMISSIVE_COLOR, tone, 3)],
+                     {"Colour": scene("PPI_POST_PROCESS_INPUT0"), "Base": scene("PPI_BASE_COLOR"),
+                      "Depth": scene("PPI_SCENE_DEPTH"), "Rough": scene("PPI_ROUGHNESS"),
+                      "Eye": (unreal.MaterialExpressionCameraVectorWS, {}, "")},
+                     post=unreal.BlendableLocation.BL_SCENE_COLOR_BEFORE_DOF)
+    last = material("M_Screen", [(unreal.MaterialProperty.MP_EMISSIVE_COLOR,
+                                  "return pow(max(Colour.rgb * View.OneOverPreExposure, 0.0), 1.0 / 2.2);", 3)],
+                    {"Colour": scene("PPI_POST_PROCESS_INPUT0")}, post=unreal.BlendableLocation.BL_REPLACING_TONEMAPPER)
+    return first, last
+
+
+# ---------------------------------------------------------------- the heroes
+
+def heroes_for_this_scene():
+    """The game's hero materials undo the screen's film curve, which this scene does not have; undo that.
+    Their textures are also kept at full size, so that fine painted lines do not smear."""
+    for name in ("Mira", "Cael"):
+        for path in library.list_assets(f"/Game/Shardbound/Characters/{name}/Textures"):
+            texture = library.load_asset(path)
+            texture.set_editor_property("never_stream", True)
+            library.save_loaded_asset(texture)
+        for path in library.list_assets(f"/Game/Shardbound/Characters/{name}/Materials"):
+            made = library.load_asset(path)
+            if not isinstance(made, unreal.Material):
+                continue
+            made.set_editor_property("used_with_skeletal_mesh", True)
+            custom = editing.get_material_property_input_node(made, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+            if isinstance(custom, unreal.MaterialExpressionCustom):
+                code = custom.get_editor_property("code")
+                if "float3 y = min(c, 0.93);" in code:
+                    code = code[:code.index("float3 y = min(c, 0.93);")] + "return max(c, 0.0);"
+                    custom.set_editor_property("code", code.replace("Sun.rgb", vec(SUN)))
+                    editing.recompile_material(made)
+                    library.save_loaded_asset(made)
 
 
 def heroes():
-    """Mira and Cael as the game draws them: their own materials, outline and weapon, standing in the idle pose."""
     line = library.load_asset("/Game/Shardbound/Characters/Mira/Materials/M_Mira_Line")
-    made = []
     for name, weapon, where, yaw in (("Mira", "Spear", unreal.Vector(-155, 55, 0), 172), ("Cael", "Sword", unreal.Vector(-130, -75, 0), 188)):
         home = f"/Game/Shardbound/Characters/{name}"
         idle = library.load_asset(f"{home}/Animations/A_{name}_Idle")
         actor = actors.spawn_actor_from_object(idle, where, unreal.Rotator(roll=0, pitch=0, yaw=yaw))
         body = actor.skeletal_mesh_component
-        body.set_update_animation_in_editor(True)
-        body.set_editor_property("visibility_based_anim_tick_option",
-                                 unreal.VisibilityBasedAnimTickOption.ALWAYS_TICK_POSE_AND_REFRESH_BONES)
-        body.override_animation_data(idle, True, True, 0.4, 0.05)
+        body.set_editor_property("forced_lod_model", 1)
         held = actors.spawn_actor_from_class(unreal.StaticMeshActor, where)
         part = held.static_mesh_component
         part.set_mobility(unreal.ComponentMobility.MOVABLE)
         part.set_static_mesh(library.load_asset(f"{home}/SM_{name}_{weapon}"))
         held.attach_to_component(body, "weapon_r", unreal.AttachmentRule.SNAP_TO_TARGET,
                                  unreal.AttachmentRule.SNAP_TO_TARGET, unreal.AttachmentRule.KEEP_RELATIVE, False)
-        for component in (body, part):
-            component.set_overlay_material(line)
-            for index in range(component.get_num_materials()):
-                skin = component.create_dynamic_material_instance(index)
-                skin.set_vector_parameter_value("SunDirection", unreal.LinearColor(SUN.x, SUN.y, SUN.z, 0))
-                skin.set_scalar_parameter_value("Brightness", 1.0)
-        made += [actor, held]
-    return made
+        body.set_overlay_material(line)
+        part.set_overlay_material(line)
 
 
-def hero_colours_for_the_screen():
-    """The game's hero materials undo the screen's film curve. This picture has no film curve, so undo that."""
-    for folder, name in (("Mira", "Mira"), ("Cael", "Cael")):
-        for path in library.list_assets(f"/Game/Shardbound/Characters/{folder}/Materials"):
-            made = library.load_asset(path)
-            if not isinstance(made, unreal.Material):
-                continue
-            custom = editing.get_material_property_input_node(made, unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-            if isinstance(custom, unreal.MaterialExpressionCustom):
-                code = custom.get_editor_property("code")
-                if "float3 y = min(c, 0.93);" in code:
-                    start = code.index("float3 y = min(c, 0.93);")
-                    custom.set_editor_property("code", code[:start] + "return pow(max(c, 0.0), 1.0 / 2.2) * Brightness;")
-                    editing.recompile_material(made)
-            elif made.get_name() == "M_Mira_Line" and custom:
-                custom.set_editor_property("constant", unreal.LinearColor(0.082, 0.075, 0.102, 1))
-                editing.recompile_material(made)
+# ---------------------------------------------------------------- the land
+
+def role(name):
+    if name in ("Cap", "Shard"):
+        return "glow"
+    if name == "Land":
+        return "ground"
+    if name == "Mount":
+        return "solid"
+    if name.startswith(("rock", "crag")):
+        return "rock"
+    if name.startswith(FOLIAGE):
+        return "leaf"
+    return "solid"
 
 
-def target(size, form):
-    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-    return unreal.RenderingLibrary.create_render_target2d(world, size[0], size[1], form)
+def town_paints(mesh, made):
+    """The town's own painted textures on lit surfaces."""
+    for index, entry in enumerate(mesh.static_materials):
+        slot = str(entry.material_slot_name).split(".")[0]
+        slot = slot if slot.startswith("M_") else "M_" + slot
+        if slot not in made:
+            picture = os.path.join(TOWN, f"T_{slot[2:]}_D.png")
+            if "Glow" in slot:
+                made[slot] = glow(f"M_Town_{slot[2:]}", rgb("#ffd27a"))
+            else:
+                if os.path.exists(picture):
+                    texture = import_file(picture, f"{ROOT}/Town/Textures")[0]
+                    colour = (unreal.MaterialExpressionTextureSample, {"texture": texture}, "RGB")
+                else:
+                    colour = (unreal.MaterialExpressionConstant3Vector, {"constant": unreal.LinearColor(0.1, 0.16, 0.05, 1)}, "")
+                made[slot] = surface(f"M_Town_{slot[2:]}", "solid", "Cloth" in slot or "Leaf" in slot, colour=colour)
+        mesh.set_material(index, made[slot])
+    library.save_loaded_asset(mesh)
 
 
-def capture(where, rotation, into, source):
-    actor = actors.spawn_actor_from_class(unreal.SceneCapture2D, where, rotation)
-    lens = actor.capture_component2d
-    lens.set_editor_property("texture_target", into)
-    lens.set_editor_property("capture_source", source)
-    lens.set_editor_property("capture_every_frame", False)
-    lens.set_editor_property("capture_on_movement", False)
-    lens.set_editor_property("always_persist_rendering_state", True)
-    return actor, lens
+def instanced(mesh, label, rows, shadow):
+    actor = actors.spawn_actor_from_class(unreal.Actor, unreal.Vector(0, 0, 0))
+    actor.set_actor_label(label)
+    subobjects = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
+    root = subobjects.k2_gather_subobject_data_for_instance(actor)[0]
+    handle, why = subobjects.add_new_subobject(unreal.AddNewSubobjectParams(
+        parent_handle=root, new_class=unreal.HierarchicalInstancedStaticMeshComponent))
+    data = subobjects.k2_find_subobject_data_from_handle(handle)
+    part = unreal.SubobjectDataBlueprintFunctionLibrary.get_object(data)
+    part.set_static_mesh(mesh)
+    part.set_editor_property("cast_shadow", shadow)
+    part.add_instances([unreal.Transform(unreal.Vector(x, y, z), unreal.Rotator(roll=0, pitch=0, yaw=yaw),
+                                         unreal.Vector(s, s, sz)) for x, y, z, yaw, s, sz in rows], False, True)
+    return part
+
+
+def placed(mesh, shadow):
+    actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
+    actor.static_mesh_component.set_static_mesh(mesh)
+    actor.static_mesh_component.set_editor_property("cast_shadow", shadow)
+    return actor
 
 
 def build():
     unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.FBX false")
+    # Pictures too, so that each is there as soon as it is asked for.
+    unreal.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.PNG false")
     unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
-    meshes = {name: import_mesh(name) for name in MESHES}
+    if library.does_directory_exist(ROOT):
+        library.delete_directory(ROOT)
+    with open(os.path.join(SOURCE, "placement.json")) as file:
+        placement = json.load(file)
 
-    shadow_map = target((SHADOW_SIZE, SHADOW_SIZE), unreal.TextureRenderTargetFormat.RTF_R32F)
-    centre = unreal.Vector(-5000, -300, 0)
-    origin = centre + SUN * 30000.0
-    aim = unreal.MathLibrary.find_look_at_rotation(origin, centre)
-    light = (origin, unreal.MathLibrary.get_forward_vector(aim), unreal.MathLibrary.get_right_vector(aim),
-             unreal.MathLibrary.get_up_vector(aim))
+    looks = {}
 
-    settings = {"Land": dict(ground=True), "River": dict(edge=0.0), "Leaf": dict(two_sided=True, leaf=True, edge=0.15),
-                "Grass": dict(two_sided=True, leaf=True), "Flowers": dict(two_sided=True, leaf=True),
-                "Bush": dict(two_sided=True, leaf=True), "Ridge": dict(haze_floor=0.68, two_sided=True), "Far": dict(two_sided=True, leaf=True)}
-    placed = {}
-    for name, mesh in meshes.items():
-        paint = land_material(f"M_Wild_{name}", shadow_map, light, **settings.get(name, {}))
-        if name == "Cap":
-            paint = material("M_Wild_Cap", "return float3(0.62, 0.98, 1.0);", [])
-        actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(0, 0, 0))
-        actor.static_mesh_component.set_static_mesh(mesh)
-        for index in range(len(mesh.static_materials)):
-            actor.static_mesh_component.set_material(index, paint)
-            if name != "Cap":
-                skin = actor.static_mesh_component.create_dynamic_material_instance(index)
-                skin.set_texture_parameter_value("ShadowMap", shadow_map)
-        placed[name] = actor
-        box = mesh.get_bounding_box()
-        unreal.log(f"WILD {name} min=({box.min.x:.0f},{box.min.y:.0f},{box.min.z:.0f}) max=({box.max.x:.0f},{box.max.y:.0f},{box.max.z:.0f})")
+    def look(name):
+        kind = role(name)
+        foliage = name.startswith(FOLIAGE)
+        two_sided = foliage or name == "Mount"
+        key = (kind, two_sided, foliage)
+        if key not in looks:
+            label = f"M_{kind}{'_two' if two_sided else ''}"
+            looks[key] = glow(label, rgb("#9ffaff")) if kind == "glow" else \
+                surface(label, kind, two_sided, leaf=kind == "leaf", keep_normals=foliage)
+        return looks[key]
 
-    sky = actors.spawn_actor_from_class(unreal.StaticMeshActor, CAMERA)
-    sky.static_mesh_component.set_static_mesh(library.load_asset("/Engine/BasicShapes/Sphere"))
+    town = {}
+    for key, rows in placement.items():
+        if key.startswith("town:"):
+            mesh = import_mesh(os.path.join(TOWN, f"SM_{key[5:]}.fbx"), f"{ROOT}/Town/{key[5:]}")
+            town_paints(mesh, town)
+            instanced(mesh, key[5:], rows, True)
+        else:
+            mesh = import_mesh(os.path.join(SOURCE, f"SM_Wild_P_{key}.fbx"), f"{ROOT}/{key}")
+            for index in range(len(mesh.static_materials)):
+                mesh.set_material(index, look(key))
+            library.save_loaded_asset(mesh)
+            instanced(mesh, key, rows, not key.startswith(NO_SHADOW))
+
+    for file in sorted(os.listdir(SOURCE)):
+        if file.startswith("SM_Wild_") and not file.startswith("SM_Wild_P_") and file.endswith(".fbx"):
+            name = file[8:-4]
+            mesh = import_mesh(os.path.join(SOURCE, file), f"{ROOT}/{name}")
+            for index in range(len(mesh.static_materials)):
+                mesh.set_material(index, look(name))
+            library.save_loaded_asset(mesh)
+            placed(mesh, name not in ("Mount", "River", "Cap", "Shard"))
+            box = mesh.get_bounding_box()
+            unreal.log(f"WILD {name} min=({box.min.x:.0f},{box.min.y:.0f},{box.min.z:.0f}) max=({box.max.x:.0f},{box.max.y:.0f},{box.max.z:.0f})")
+
+    sky = placed(library.load_asset("/Engine/BasicShapes/Sphere"), False)
+    sky.set_actor_location(CAMERA, False, False)
     sky.static_mesh_component.set_material(0, sky_material())
     sky.set_actor_scale3d(unreal.Vector(9000, 9000, 9000))
 
-    hero_colours_for_the_screen()
+    sun = actors.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 1000),
+                                        unreal.MathLibrary.find_look_at_rotation(SUN * 1000.0, unreal.Vector(0, 0, 0)))
+    light = sun.get_component_by_class(unreal.DirectionalLightComponent)
+    light.set_mobility(unreal.ComponentMobility.MOVABLE)
+    light.set_intensity(math.pi)
+    for key, value in (("dynamic_shadow_distance_movable_light", 20000.0), ("dynamic_shadow_cascades", 4),
+                       ("cascade_distribution_exponent", 3.0)):
+        light.set_editor_property(key, value)
+
+    heroes_for_this_scene()
     heroes()
 
-    sun_eye, lens = capture(origin, aim, shadow_map, unreal.SceneCaptureSource.SCS_SCENE_DEPTH)
-    lens.set_editor_property("projection_type", unreal.CameraProjectionMode.ORTHOGRAPHIC)
-    lens.set_editor_property("ortho_width", SHADOW_WIDTH)
-    lens.hide_actor_components(sky)
-    lens.hide_actor_components(placed["Ridge"])
-    lens.hide_actor_components(placed["Far"])
+    tone, screen = tone_passes()
+    volume = actors.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
+    volume.set_editor_property("unbound", True)
+    settings = volume.get_editor_property("settings")
+    for key, value in (("auto_exposure_method", unreal.AutoExposureMethod.AEM_MANUAL),
+                       ("auto_exposure_apply_physical_camera_exposure", False), ("auto_exposure_bias", 0.0),
+                       ("motion_blur_amount", 0.0), ("bloom_intensity", 0.0), ("ambient_occlusion_intensity", 0.0)):
+        settings.set_editor_property("override_" + key, True)
+        settings.set_editor_property(key, value)
+    settings.set_editor_property("weighted_blendables", unreal.WeightedBlendables(
+        array=[unreal.WeightedBlendable(1.0, tone), unreal.WeightedBlendable(1.0, screen)]))
+    volume.set_editor_property("settings", settings)
 
-    picture = target(SIZE, unreal.TextureRenderTargetFormat.RTF_RGBA8)
-    _, eye = capture(CAMERA, unreal.MathLibrary.find_look_at_rotation(CAMERA, TARGET), picture,
-                     unreal.SceneCaptureSource.SCS_SCENE_COLOR_HDR)
-    eye.set_editor_property("fov_angle", FOV)
-    return lens, eye, picture
+    camera = actors.spawn_actor_from_class(unreal.CameraActor, CAMERA, unreal.MathLibrary.find_look_at_rotation(CAMERA, TARGET))
+    camera.set_editor_property("auto_activate_for_player", unreal.AutoReceiveInput.PLAYER0)
+    camera.camera_component.set_editor_property("field_of_view", FOV)
+    camera.camera_component.set_editor_property("constrain_aspect_ratio", False)
+    # The game mode's own pawn starts behind the camera, out of sight.
+    actors.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(2500, 90, 600))
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    world.get_world_settings().set_editor_property("default_game_mode", unreal.GameModeBase)
+    assert unreal.EditorLoadingAndSavingUtils.save_map(world, f"{ROOT}/L_WildSample")
+    unreal.log(f"WILD instances {sum(len(v) for v in placement.values())}")
+    unreal.log("WILD BUILT")
 
 
 state = {"tick": 0}
 
 
 def tick(delta):
+    state["tick"] += 1
+    if state["tick"] != 5:
+        return
+    unreal.unregister_slate_post_tick_callback(state["handle"])
     try:
-        state["tick"] += 1
-        n = state["tick"]
-        if n == 1:
-            state["built"] = build()
-            return
-        if n in (60, 90, 120, 150):
-            unreal.AutomationLibrary.finish_loading_before_screenshot()
-            lens, eye, picture = state["built"]
-            lens.capture_scene()
-            eye.capture_scene()
-        if n == 180:
-            unreal.RenderingLibrary.export_render_target(None, state["built"][2], SOURCE, "unreal-shot.png")
-            unreal.log("WILD DONE")
-        if n < 200:
-            return
+        build()
     except Exception:
         unreal.log_error("WILD FAILED " + traceback.format_exc())
-    unreal.unregister_slate_post_tick_callback(state["handle"])
     unreal.SystemLibrary.quit_editor()
 
 
