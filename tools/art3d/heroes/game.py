@@ -79,7 +79,9 @@ def model():   # ONLY=Cloth bakes just that one and keeps the others already in 
     face = [o for o in skin if o["face"]]; body = [o for o in skin if not o["face"]][0]
     # skin that clothes always cover is removed so it can never poke through
     import bmesh
-    bm = bmesh.new(); bm.from_mesh(body.data); hid = (lambda p: p.z < 1.445 or .10 < abs(p.y) < (.60 if p.y < 0 else .62)) if WHO == "cael" else lambda p: .12 < abs(p.y) < .535 or (p.z < 1.285 and abs(p.y) < .165 and not (p.z > 1.26 and p.x > .0 and abs(p.y) < .07)) or (abs(p.y) < .165 and abs(p.y) > .085 and p.z < 1.34) or p.z < .80 or .372 < abs(p.y) < .535
+    bm = bmesh.new(); bm.from_mesh(body.data); W_, T2, T3 = (np.array(SK.J[n]) for n in ("wri", "Thumb2", "Thumb3")); nt = unit(T3 - T2)
+    def bare(p): q = np.array([p.x, abs(p.y), p.z]); return (q - T3) @ nt > -.004 if q[0] > W_[0] + .046 else q[1] > W_[1] + .067   # finger and thumb ends that stick out of the gloves
+    hid = (lambda p: not bare(p) and (p.z < 1.445 or abs(p.y) > .10)) if WHO == "cael" else lambda p: .12 < abs(p.y) < .535 or (p.z < 1.285 and abs(p.y) < .165 and not (p.z > 1.26 and p.x > .0 and abs(p.y) < .07)) or (abs(p.y) < .165 and abs(p.y) > .085 and p.z < 1.34) or p.z < .80 or (abs(p.y) > .372 and not bare(p))
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(hid(v.co) for v in f.verts)], context="FACES"); bm.to_mesh(body.data); bm.free()
     # eyes, lashes, brows and mouth share one picture
     parts = [o for o in face if "Face_00" not in o.data.materials[0].name]; skinface = [o for o in face if o not in parts][0]; cell = 1024; at = np.zeros((2 * cell, 4 * cell, 4), np.uint8); keep = {}

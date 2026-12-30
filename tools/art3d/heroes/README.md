@@ -83,3 +83,5 @@ Pictures: [full](pictures/detail-full.jpg), [outfits close](pictures/detail-clos
 - `game.py share()` decides how much of the 4096 picture each piece gets. If trim looks jagged, raise its number in `FINE`.
 - Fittings (buttons, pleats, lace, tassels, chains, shoulder board, medal) are at the end of `wear.py` and `cael_wear.py`.
 - **Wrists.** `base.py grip()` finds the easiest way to hold the weapon near where a pose asks: at most about 64 degrees of forearm roll, 43 of bend and 24 of sideways lean, starting from the frame before so it never jumps. `aim` in a pose says how strictly the weapon's direction is kept. A free hand uses `wrist=(roll, bend, lean)` and lags behind the arm swing.
+- **Grip.** `base.py closed()` works out, from the hand's own bones, where a handle rests in the palm and how each finger and the thumb close round it. The handle's place in the palm sets the bone `weapon_r`, so the skeleton, weapon and animations must be exported and imported together.
+- Both heroes wear fingerless gloves. `game.py bare()` keeps only the finger and thumb ends of the skin; until 2026-12-30 it removed all of Cael's fingers.
