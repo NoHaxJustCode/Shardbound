@@ -4,6 +4,7 @@ import bpy, numpy as np, math, os, pickle, sys, cv2
 from mathutils import Matrix
 from base import *
 from anim import *
+import detail
 WHO = os.environ.get("WHO", "mira"); NM = WHO.capitalize(); ARM = "Spear" if WHO == "mira" else "Sword"; HERE = os.path.dirname(os.path.abspath(__file__)) + "/"; OUT = os.environ.get("OUT", HERE + "build/"); DST = os.environ.get("DST", HERE + "../../../art-source/characters/" + WHO + "/"); os.makedirs(DST, exist_ok=True)
 rig = pickle.load(open(OUT + WHO + ".pkl", "rb")); SK = Skeleton(rig["j"], rig["chains"])
 def sel(objs, act=None):
@@ -13,19 +14,22 @@ def joined(objs, name):
 def coords(o): v = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", v); return v.reshape(-1, 3)
 def bake(o, tex, kind, size, socket=None, margin=12):
     """Bake one channel of the painted materials into a single picture."""
-    im = bpy.data.images.new("bake", size, size, float_buffer=False); im.colorspace_settings.name = "sRGB" if kind == "D" else "Non-Color"; undo = []
+    data = kind in ("pos", "pid", "nrm"); im = bpy.data.images.new("bake", size, size, float_buffer=data); im.colorspace_settings.name = "sRGB" if kind == "D" else "Non-Color"; undo = []
     for m in {s.material for s in o.material_slots}:
         t = m.node_tree; n = t.nodes.new("ShaderNodeTexImage"); n.image = im; t.nodes.active = n; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); out = next(x for x in t.nodes if x.type == "OUTPUT_MATERIAL"); e = t.nodes.new("ShaderNodeEmission")
         if kind == "D":
             q = b.inputs["Base Color"]; t.links.new(q.links[0].from_socket, e.inputs[0]) if q.links else setattr(e.inputs[0], "default_value", q.default_value)
+        elif kind == "nrm": a = t.nodes.new("ShaderNodeNewGeometry"); k = t.nodes.new("ShaderNodeVectorMath"); k.operation = "MULTIPLY_ADD"; t.links.new(a.outputs["Normal"], k.inputs[0]); k.inputs[1].default_value = k.inputs[2].default_value = (.5, .5, .5); t.links.new(k.outputs[0], e.inputs[0])
+        elif data: a = t.nodes.new("ShaderNodeAttribute"); a.attribute_name = kind; t.links.new(a.outputs["Vector"], e.inputs[0])
         elif kind == "ORM":
             a = t.nodes.new("ShaderNodeAmbientOcclusion"); a.inputs["Distance"].default_value = .06; a.samples = 8; c = t.nodes.new("ShaderNodeCombineColor"); t.links.new(a.outputs["AO"], c.inputs[0]); c.inputs[1].default_value = b.inputs["Roughness"].default_value; c.inputs[2].default_value = b.inputs["Metallic"].default_value; t.links.new(c.outputs[0], e.inputs[0])
         if kind != "N": t.links.new(e.outputs[0], out.inputs["Surface"])
         undo.append((t, b, out))
-    sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = 8 if kind != "N" else 2; sc.render.bake.margin = margin; sel([o])
+    sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.samples = 1 if data else 4 if kind == "D" else 8; sc.render.bake.margin = margin; sel([o])
     if kind == "N": sc.render.bake.normal_g = "NEG_Y"   # Unreal reads green downwards
     bpy.ops.object.bake(type="NORMAL" if kind == "N" else "EMIT")
     for t, b, out in undo: t.links.new(b.outputs[0], out.inputs["Surface"])
+    if data: return im
     im.filepath_raw = DST + f"T_{NM}_{tex}_{kind}.png"; im.file_format = "PNG"; im.save(); return im
 def simple(name, base, alpha=False, normal=None, rough=.7):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = next(x for x in t.nodes if x.type == "BSDF_PRINCIPLED"); n = t.nodes.new("ShaderNodeTexImage"); n.image = bpy.data.images.load(base, check_existing=True); t.links.new(n.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = rough
@@ -42,9 +46,23 @@ def line_width(o):
         k = names[p.material_index]
         if "Eyes" in k: w[list(p.vertices)] = 0
         elif "Face" in k: w[list(p.vertices)] = .7; [ec.__setitem__(q, ec.get(q, 0) + 1) for q in p.edge_keys]
-    w[[i for q, c in ec.items() if c == 1 for i in q]] = 0
+    w[[i for q, c in ec.items() if c == 1 for i in q]] = .06
     if "Hair" in o.name: e = np.array([q.vertices[:] for q in o.data.edges]); l = np.full(len(v), 9.); d = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1); [np.minimum.at(l, e[:, j], d) for j in (0, 1)]; w = np.clip(l / .2, .08, 1)
     a = o.data.color_attributes.new("Line", "BYTE_COLOR", "CORNER"); li = np.empty(len(o.data.loops), int); o.data.loops.foreach_get("vertex_index", li); a.data.foreach_set("color_srgb", np.c_[np.repeat(w[li][:, None], 3, 1), np.ones(len(li))].astype(np.float32).ravel()); o.data.color_attributes.active_color = a
+def adorn(o, tex, size, names):
+    """Paint the borders, cords, motifs and seams of detail.py over the baked flat colours."""
+    P = (raw(bake(o, tex, "pos", size)) * 3 - 1); N = raw(bake(o, tex, "nrm", size)) * 2 - 1; I = np.round(raw(bake(o, tex, "pid", size))[..., 0] * 256).astype(int); f = DST + f"T_{NM}_{tex}_D.png"; a = cv2.imread(f)[..., ::-1] / 255.
+    for i, (n, m) in enumerate(names):
+        if n.startswith(HANG): continue
+        w = np.nonzero(I == i + 1)
+        if len(w[0]): b = next(x for x in m.node_tree.nodes if x.type == "BSDF_PRINCIPLED").inputs["Base Color"].default_value[:3]; h = "#" + "".join("%02x" % round(255 * (12.92 * c if c < .0031308 else 1.055 * c ** (1 / 2.4) - .055)) for c in b); a[w] = detail.paint_piece(WHO, SK.J, n, P[w].astype(float), N[w], h)
+    cv2.imwrite(f, (a[..., ::-1].clip(0, 1) * 255 + .5).astype(np.uint8))
+def raw(im): a = np.empty(im.size[0] * im.size[1] * 4, np.float32); im.pixels.foreach_get(a); return a.reshape(im.size[1], im.size[0], 4)[::-1, :, :3]
+FINE = {"mantle": 1.5, "corset": 1.5, "tunic": 1.35, "sleeve": 1.35, "collar": 1.4, "coat": 1.3, "cuff": 1.3, "bracer": 1.4, "strap": 1.3, "belt": 1.3, "cape": .72, "side": .95, "leggings": .95, "under": .8, "frill": .8, "sole": .4, "boot": .9}
+PLAIN = ("lace", "button", "toggle", "fringe", "tassel", "chain", "cord", "aiguille", "watch", "bead", "ribbon", "medal", "leaf", "gem", "crystal", "drop", "tie", "ring", "bootrim", "bootline", "bootbuckle", "bstrap", "corsetrim", "coatrim", "collarrim", "mantlerim", "gauntrim", "pauldrim", "frillrim", "epaulrim", "book", "pages", "buckle", "clasp", "stud", "cuffbutton", "placket")
+def share(o, names):
+    """How much of the picture each piece gets: more for what carries fine trim near the face, little for what is one flat colour."""
+    a = np.empty(len(o.data.vertices) * 3, np.float32); o.data.attributes["pid"].data.foreach_get("vector", a); i = np.round(a[::3] * 256).astype(int) - 1; f = np.array([.3 if n.rstrip("R") in PLAIN else FINE.get(n.rstrip("R"), 1.) for n, _ in names]); li = np.empty(len(o.data.loops), int); o.data.loops.foreach_get("vertex_index", li); l = o.data.uv_layers["Atlas"].data; u = np.empty(len(li) * 2, np.float32); l.foreach_get("uv", u); l.foreach_set("uv", (u.reshape(-1, 2) * f[i[li]][:, None]).astype(np.float32).ravel())
 HANG = ("cape", "front", "back", "side", "scarf")
 CLOTHY = ("ivory", "teal", "ink", "charcoal", "tails", "front", "back", "side", "cape", "capeL", "capeR", "scarf")
 def model():   # ONLY=Cloth bakes just that one and keeps the others already in DST
@@ -53,7 +71,7 @@ def model():   # ONLY=Cloth bakes just that one and keeps the others already in 
     # lighter meshes: merge away what the 3-4 mm working grid does not need
     for o in wear + spear:
         k = o.name.split(".")[0]; [o.modifiers.remove(m) for m in list(o.modifiers) if m.type == "SUBSURF"]; n = len(o.data.vertices)
-        if n > 900 and not k.startswith(HANG):
+        if n > 900 and not k.startswith((*HANG, "frill", "lace")):
             d = o.modifiers.new("d", "DECIMATE"); d.ratio = max(.05, min(1, {"tunic": 3600, "corset": 2600, "leggings": 3400, "boot": 3200, "bootR": 3200, "mantle": 2600, "under": 1600, "underR": 1600, "glove": 1500, "gloveR": 1500, "sleeve": 1000, "sleeveR": 1000}.get(k, 1300) / (2 * n)))
         elif k.startswith(HANG): o.modifiers.new("d", "DECIMATE").ratio = .42; o.modifiers.move(len(o.modifiers) - 1, 0)
         sel([o]); [bpy.ops.object.modifier_apply(modifier=m.name) for m in list(o.modifiers)]
@@ -69,23 +87,25 @@ def model():   # ONLY=Cloth bakes just that one and keeps the others already in 
         a = write(texture_of(o), None, (cell, cell)); r, c = divmod(i, 4); 
         if "Mouth" in o.data.materials[0].name or "White" in o.data.materials[0].name: a[..., 3] = 255
         at[r * cell:(r + 1) * cell, c * cell:(c + 1) * cell] = a; l = o.data.uv_layers[0].data; uv = np.empty(len(l) * 2, np.float32); l.foreach_get("uv", uv); uv = np.clip(uv.reshape(-1, 2), .002, .998); uv = np.c_[(uv[:, 0] + c) / 4, (uv[:, 1] + 1 - r) / 2]; l.foreach_set("uv", uv.astype(np.float32).ravel())
-    cv2.imwrite(DST + f"T_{NM}_Eyes_D.png", cv2.cvtColor(cv2.resize(at, (2048, 1024), interpolation=cv2.INTER_AREA), cv2.COLOR_RGBA2BGRA)); write(texture_of(skinface), DST + f"T_{NM}_Face_D.png"); write(texture_of(body), DST + f"T_{NM}_Body_D.png", (1024, 1024)); write(next(texture_of(o) for o in hair if o.name.startswith("hair")), DST + f"T_{NM}_Hair_D.png")
+    cv2.imwrite(DST + f"T_{NM}_Eyes_D.png", cv2.cvtColor(at, cv2.COLOR_RGBA2BGRA)); write(texture_of(skinface), DST + f"T_{NM}_Face_D.png"); write(texture_of(body), DST + f"T_{NM}_Body_D.png", (1024, 1024)); write(next(texture_of(o) for o in hair if o.name.startswith("hair")), DST + f"T_{NM}_Hair_D.png", (2048, 2048))   # a power of two, or Unreal makes no mipmaps
     # painted materials into pictures
-    big = {"Cloth": [], "Gear": [], ARM: spear}
+    big = {"Cloth": [], "Gear": [], ARM: spear}; NAMES = []
+    for o in wear:   # remember where every point sat and which piece it belongs to, so detail.py can paint it
+        q = coords(o); a = o.data.attributes.new("pos", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", ((q + 1) / 3).astype(np.float32).ravel()); a = o.data.attributes.new("pid", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", np.repeat(np.float32([[(len(NAMES) + 1) / 256, 0, 0]]), len(q), 0).ravel()); NAMES.append((o.name.split(".")[0], o.data.materials[0]))
     for o in wear: big["Cloth" if o.data.materials[0].name.split(".")[0] in CLOTHY else "Gear"].append(o)
     done = {}
     for k, L in big.items():
         for o in L:
             if not o.data.uv_layers: o.data.uv_layers.new(name="UV")
             o.data.uv_layers[0].name = "UV"
-        o = joined(L, k); o.data.uv_layers.new(name="Atlas"); o.data.uv_layers["Atlas"].active = True; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.0015, area_weight=.4); bpy.ops.object.mode_set(mode="OBJECT")
+        o = joined(L, k); o.data.uv_layers.new(name="Atlas"); o.data.uv_layers["Atlas"].active = True; bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=math.radians(58), island_margin=.0015, area_weight=.4); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode="OBJECT"); k != ARM and share(o, NAMES); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.uv.select_all(action="SELECT"); bpy.ops.uv.pack_islands(rotate=True, margin=.0012, shape_method="AABB"); bpy.ops.object.mode_set(mode="OBJECT")
         for m in {s.material for s in o.material_slots}:   # old pictures keep reading their own layout
             for n in [n for n in m.node_tree.nodes if n.type == "TEX_IMAGE"]:
                 if not n.inputs[0].links: u = m.node_tree.nodes.new("ShaderNodeUVMap"); u.uv_map = "UV"; m.node_tree.links.new(u.outputs[0], n.inputs[0])
         done[k] = o
     for k, o in done.items():
         for x in done.values(): x.hide_render = False
-        size = {"Cloth": 2048, "Gear": 2048, ARM: 1024}[k]; [bake(o, k, q, size) for q in ("D", "ORM") if k in os.environ.get("ONLY", k)]; print("baked", k, len(o.data.polygons), flush=True)
+        size = {"Cloth": 4096, "Gear": 4096, ARM: 1024}[k]; bake(o, k, "D", size); k == "Cloth" or bake(o, k, "ORM", min(size, 2048)); k == ARM or adorn(o, k, size, NAMES); print("baked", k, len(o.data.polygons), flush=True)
     for k, o in done.items():
         o.data.uv_layers.remove(o.data.uv_layers["UV"]); o.data.materials.clear(); o.data.materials.append(simple(f"M_{NM}_" + k, DST + f"T_{NM}_{k}_D.png")); o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
     def dress(L, name, mat): 
