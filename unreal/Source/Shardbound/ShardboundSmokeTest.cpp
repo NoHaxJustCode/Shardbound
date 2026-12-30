@@ -777,12 +777,17 @@ void AShardboundSmokeTest::TickOpening()
 	}
 	else if (Step == 15)
 	{
-		// Actual movement/dodge/basic attack, with a frame-rate-independent bounded timeout.
+		// Actual movement and basic attack, with a frame-rate-independent bounded timeout.
 		TActorIterator<AShardboundGuardian> Stone(GetWorld());
 		if (!Stone) { Expect(TEXT("guardian available for trial"), false); return; }
+		const auto Report = [this, &Stone, Hero]()
+		{
+			UE_LOG(LogSmoke, Display, TEXT("Opening trial: %d ticks, hero health %.1f, guardian health %.1f"), FightTicks, Hero->GetHealth(), Stone->GetHealth());
+		};
 		if (Flow.GetBeat() == EBeat::Depart)
 		{
 			Key(TEXT("MoveForward"), false); Key(TEXT("MoveBack"), false); Key(TEXT("Attack"), false); Key(TEXT("Dodge"), false);
+			Report();
 			if (!Expect(TEXT("trial won through real actions"), Hero->IsAlive())) { return; }
 			Place(FVector(-650, 0, 0));
 		}
@@ -790,6 +795,7 @@ void AShardboundSmokeTest::TickOpening()
 		{
 			if (Flow.NeedsRetry() || !Hero->IsAlive() || ++FightTicks > 1500)
 			{
+				Report();
 				Expect(TEXT("trial won through real actions"), false);
 				return;
 			}
@@ -800,7 +806,8 @@ void AShardboundSmokeTest::TickOpening()
 			const bool bForward = !Stone->IsWindingUp() && To.Size2D() > Reach;
 			if (bBack != bFightBack) { Key(TEXT("MoveBack"), bBack); bFightBack = bBack; }
 			if (bForward != bFightForward) { Key(TEXT("MoveForward"), bForward); bFightForward = bForward; }
-			Key(TEXT("Dodge"), bBack && Hero->IsDodgeReady());
+			// Walks out of the mark without dodging: a dodge on every wind-up throws the Blade so far that
+			// he never gets back into range. The dodge key itself is checked in the dodge lesson.
 			Key(TEXT("Attack"), !Stone->IsWindingUp() && To.Size2D() <= Reach + 8.f && FightTicks % 2 == 0);
 			Wait = 0.08f;
 			return;
