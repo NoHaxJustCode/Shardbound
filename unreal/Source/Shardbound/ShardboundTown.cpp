@@ -1,6 +1,7 @@
 #include "ShardboundTown.h"
 
 #include "ShardboundGuardian.h"
+#include "ShardboundWild.h"
 
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -41,27 +42,40 @@ void AShardboundTown::BeginPlay()
 {
 	Super::BeginPlay();
 
-	for (int32 X = -4; X <= 5; ++X)
+	// The open land all round: ground, meadow, woods, mountains and sky. Art imported before it existed keeps
+	// the old paving and hills.
+	const bool bWild = AShardboundWild::IsAvailable();
+	if (bWild)
 	{
-		for (int32 Y = -4; Y <= 4; ++Y)
+		GetWorld()->SpawnActor<AShardboundWild>();
+	}
+	else
+	{
+		for (int32 X = -4; X <= 5; ++X)
 		{
-			Place(TEXT("SM_Paving_4m"), FVector(X * 400.0, Y * 400.0, 0.0));
+			for (int32 Y = -4; Y <= 4; ++Y)
+			{
+				Place(TEXT("SM_Paving_4m"), FVector(X * 400.0, Y * 400.0, 0.0));
+			}
 		}
+		// Wooded hills all round, so that there is a horizon.
+		Place(TEXT("SM_Backdrop_Hills"), FVector(200.0, 0.0, 28.0));
 	}
 
-	// Wooded hills all round, and houses past the ends of the streets, so that there is a horizon.
-	Place(TEXT("SM_Backdrop_Hills"), FVector(200.0, 0.0, 28.0));
-	// Rows of houses close the edges of the square. The list is the art's own (tools/art3d/styles/preview.py).
+	// Rows of houses edge the square, with gaps out to the meadow. The list is the art's own (tools/art3d/styles/preview.py).
 	const TCHAR* const Far[] = { TEXT("SM_Backdrop_House_A"), TEXT("SM_Backdrop_House_B") };
 	for (int32 I = 0; I < 6; ++I)
 	{
 		Place(Far[I % 2], FVector(2700.0 + 150.0 * (I % 3), -1650.0 + 640.0 * I, 0.0), 90.f);
-		for (int32 Side = 0; Side < 2; ++Side)
+		for (int32 Side = 0; Side < 2 && !(bWild && I == 3); ++Side)
 		{
 			const double Y = (Side == 0 ? -1.0 : 1.0) * (2150.0 + 120.0 * ((I + Side) % 2));
 			Place(Far[(I + Side) % 2], FVector(-1500.0 + 700.0 * I, Y, 0.0), 0.f);
 		}
-		Place(Far[I % 2], FVector(-2300.0, -1600.0 + 650.0 * I, 0.0), 90.f);
+		if (!bWild || (I != 2 && I != 3))
+		{
+			Place(Far[I % 2], FVector(-2300.0, -1600.0 + 650.0 * I, 0.0), 90.f);
+		}
 	}
 
 	for (const TCHAR* Part : { TEXT("SM_House_Shell"), TEXT("SM_House_Interior"), TEXT("SM_House_Roof") })
