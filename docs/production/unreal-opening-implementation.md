@@ -1,6 +1,6 @@
 # UE-NAR-01 — opt-in opening mechanics preview
 
-Status (2026-12-30): source in review; not linked, played, or approved. Based on verified Unreal-only main 8ec3c24b428374494a67d2ebcfa2334a49f5d8f5. D045/D046; D003 still requires eight final protagonists. This branch isolates the runtime flow to an opt-in preview rather than replacing the sandbox.
+Status (2026-12-30): built, linked and tested on Unreal 5.9 (see **Integration QA** below). Nobody has played it by hand and the owner has not approved it. Based on verified Unreal-only main 8ec3c24b428374494a67d2ebcfa2334a49f5d8f5. D045/D046; D003 still requires eight final protagonists. This branch isolates the runtime flow to an opt-in preview rather than replacing the sandbox.
 
 ## Implemented in this branch
 - **Rules:** eight beats plus completion, immutable explicit preview identity, typed and ordered events, marker+interaction prerequisites, actual basic/ability/dodge success, explicit trial start and retry, destination completion. Runtime-only state; no save changes, no canon claims.
@@ -30,5 +30,37 @@ python unreal/Scripts/verify_opening_smoke.py unreal/Saved/Logs/opening-cael.log
 
 Manual launch after verified build/import: `& $ue $project -game -windowed -OpeningPrototype`. Check initial camera and captions at 1024x768 / 1600x900; 1/2 actual selection, escape pause and resume, remapped controls, missing media/mesh fallback, exploration without fixture teleports, wrong target and failed dodge don't advance, trial death then explicit retry and same hero, real win and placeholder departure. Record screenshots/clip and test exact commit. Repeat both heroes. Fix blockers before merge. No actual launch claims.
 
+## Integration QA (2026-12-30, Unreal 5.9, Windows)
+
+Run in a separate checkout of PR 61 head `4f026f7` with freshly imported assets, then repeated on the fixed code.
+
+| Check | Result |
+| --- | --- |
+| Build and link `ShardboundEditor` | Succeeded |
+| All `Shardbound` automation | 9 of 9 |
+| Default `-SmokeTest` and `verify_smoke.py` | 68 of 68 |
+| Python tests | 22 passed |
+| Opening smoke, Mira (skip) and Cael (`-OpeningWatch`) | 13 of 13 each, after the test fix below |
+| Scripted playthrough, Cael 1600x900, Mira 1280x720 | No failures |
+| Mira, 1024x768, Attack/forward/back/dodge/ability 1 rebound | No failures; prompts show the new keys, old forward key does nothing |
+| Both heroes, hero and guardian art removed | Choice cards and cylinder stand-ins work; a basic hit still passes the lesson (checked up to the ability lesson) |
+
+The playthroughs were driven by a temporary, uncommitted in-game script that sends key events and turns the camera by setting its yaw, **not by a person** and not through the operating system's keyboard and mouse. It walked between lessons (no teleports) and covered prologue pause and skip, explicit choice, Tab and number keys not switching hero, attack and ability misses, failed dodges, pause during a wind-up, death with no auto respawn, retry, the trial win and departure. Screens were viewed; nothing was listened to.
+
+Fixed:
+
+- The opening smoke test's Cael never landed a hit in the trial: it dodged on every wind-up and was thrown out of range. It now walks out of the mark. Game rules and numbers are unchanged.
+- At window shapes other than 16:9, the cinematic camera added bars and the ink outlines doubled on the prologue and choice screens.
+
+Seen, not changed:
+
+- A click right as the hero falls retries at once, so someone mashing attack may barely see the fall.
+- HUD and caption text is small, about 12 px tall at 900p.
+- Opening settings from the prologue shows the sandbox health bar behind the panel.
+- The goat stands on the straight line from the dummy back to the dodge marker; walk round it.
+- Not checked: packaged build, real mouse look in the opening, feel and difficulty, frame rate.
+
+`unreal/Play.cmd -OpeningPrototype` starts the preview; without the flag it starts the usual game.
+
 ## Remaining production work
-Claude: separate packaging/config and original Blender cinematic/asset/voice production branches, then independently build, run automation/smoke and review this PR. Do not commit build output, generated binary assets or unapproved lore. PM to update handoff once evidence arrives, then schedule owner's playtest. Trial balance and all timings remain provisional. First main city and final eight-hero set are later deliverables, not current acceptance.
+Claude: separate packaging/config and original Blender cinematic/asset/voice production branches. Do not commit build output, generated binary assets or unapproved lore. PM to update handoff once evidence arrives, then schedule owner's playtest. Trial balance and all timings remain provisional. First main city and final eight-hero set are later deliverables, not current acceptance.
