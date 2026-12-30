@@ -183,6 +183,9 @@ namespace ShardboundOpeningPresentation
 			{
 				return; // Still show readable captions and explicit choices on the existing pawn view.
 			}
+			// Fill the window like the gameplay camera. A camera actor keeps 16:9 by default, and the
+			// bars that adds at other shapes push the ink outline pass out of line with the picture.
+			Camera->GetCameraComponent()->SetConstraintAspectRatio(false);
 			Camera->GetCameraComponent()->SetFieldOfView(Beat == EBeat::Prologue ? 68.f : 48.f);
 			State.Camera = Camera;
 			State.PreviousView = Player.GetViewTarget();
