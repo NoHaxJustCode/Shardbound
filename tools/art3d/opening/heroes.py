@@ -44,34 +44,38 @@ def hero():
 
 def clifftop():
     """A grassy headland above a wooded valley."""
-    L = land.W_; land.tree_protos()
+    L = land.W_; land.plants()
     edge = lambda x, y: y - (4.6 + 1.2 * mnoise.noise((x * .3, 0, 2)))
     def H(x, y):
         e = edge(x, y)
         if e <= 0: return -.02
         return -.02 - min(4.2, e * 1.4) + land.smooth01((y - 25) / 40) * 4 * mnoise.noise((x * .04, y * .04, 1))
     L["H"] = H
-    land.terrain(260, H, fine=.9)
+    land.terrain(330, H, fine=.9)
     on_top = lambda x, y: edge(x, y) < .1
-    L["grass"](0, 0, 9, 9000, .06, .17, keep=on_top); L["grass"](0, 1, 16, 5000, .14, .34, keep=lambda x, y: on_top(x, y) and abs(x) > 1.6)
-    L["flowers"](-2.6, 1.6, 2.2, 160); L["flowers"](3.0, 2.4, 2.4, 160); L["flowers"](0, -1.5, 3, 90)
+    land.meadow(1100, 70, land.disc(0, 0, 9), H, keep=on_top, seed=1, size=(.65, .95))
+    land.meadow(260, 0, land.disc(0, 1, 16, .5), H, keep=lambda x, y: on_top(x, y) and abs(x) > 1.8, grass="tuft", seed=2, size=(.6, .9))
+    for x, y in ((-2.6, 1.6), (3.0, 2.4), (-3.4, 3.2), (2.4, 3.6), (-1.0, 4.0)): land.meadow(0, 7, land.disc(x, y, 1.0), H, keep=on_top, seed=int(x * 7 + 40))
     for x, y, r in ((-4.6, 3.6, .8), (5.0, 3.0, .6), (3.9, 4.3, 1.0), (-2.9, 4.5, .45), (-7, 1.5, 1.1)): L["boulder"]((x, y, -.1), r)
-    L["leaves"]([(x, y, .25, .45) for x, y in ((-5.4, 2.2), (-6.2, 3.4), (5.8, 1.8), (6.6, 3.6))], "3f6f2c", "9cbb48", 600, .07, "bush")
+    for x, y, k in ((-5.4, 2.2, 1.3), (-6.2, 3.4, 1.0), (5.8, 1.8, 1.4), (6.6, 3.6, 1.1)): land.put(f"bush{int(x) % 2}", x, y, H(x, y) - .05, x, k)
     land.tree(-9.5, 2.5, -.2, 1.15, 0, 1.0); land.tree(10.5, 1.0, -.2, 1.25, 2, 4.0)
     for x, y, s_, k, r in ((-4.9, 4.1, .55, 1, 2.0), (6.3, 4.4, .62, 3, 5.0), (8.6, 3.2, .8, 1, .5), (-8.0, 4.4, .75, 2, 3.0)): land.tree(x, y, -.15, s_, k, r)
     for x, y in ((-3.6, 3.4), (-4.2, 4.3), (4.4, 3.5), (3.2, 4.4), (7.4, 3.0), (-6.9, 3.0)):
-        L["leaves"]([(x, y, .12, .3)], "3f6f2c", "a6c24e", 700, .05, "bush"); L["flowers"](x, y - .5, .7, 45)
+        land.put(f"bush{int(y) % 2}", x, y, H(x, y) - .05, x * 2, .8); land.meadow(0, 5, land.disc(x, y - .5, .7), H, seed=int(x * 11 + 90))
     for k, (x, y, r) in enumerate(((-9, 30, .6), (-2.5, 36, 1.9), (-13, 40, .2), (3.5, 44, 4.4), (10, 33, 2.5), (13, 46, 3.4), (-20, 52, 1.1), (-5, 54, 2.8))):    # a hamlet below
         kit.stamp("SM_Backdrop_House_" + "AB"[k % 2], (x, y, H(x, y) - .2), r, .5, ink=0)
     for x, y, s_, k in ((-6.5, 13, .6, 0), (6.8, 14, .7, 2), (2.6, 22, .55, 1), (-3.4, 24, .7, 3), (11, 19, .8, 0)): land.tree(x, y, H(x, y) - .2, s_, k, x)
     L["vcol"]("river", [(14 * math.sin(y * .05) + q, y, H(14 * math.sin(y * .05) + q, y) + .08) for y in range(14, 150, 2) for q in (-2.0, 2.0)],
               [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(67)], [land.hexc("6fc4d8")] * 136, 9)
-    rng = random.Random(9)
-    for _ in range(420):
-        x, y = rng.uniform(-90, 90), rng.uniform(13, 150)
-        if abs(x - 14 * math.sin(y * .05)) < 5: continue
-        land.tree(x, y, H(x, y) - .2, rng.uniform(.55, 1.2), rng.randrange(4), rng.uniform(0, 6))
-    L["ridge"](200, 9, "6f8fb0", 1, 0, 180); L["ridge"](270, 24, "8fa9cc", 4, 0, 180, 1.5)
+    def valley(q): return q.uniform(-95, 95), q.uniform(10, 160)
+    houses = ((-9, 30), (-2.5, 36), (-13, 40), (3.5, 44), (10, 33), (13, 46), (-20, 52), (-5, 54))
+    open_ = lambda x, y: abs(x - 14 * math.sin(y * .05)) > 4.5 and all(math.hypot(x - a, y - b) > 5 for a, b in houses) and edge(x, y) > 4
+    land.forest(3400, valley, H, keep=open_, seed=9)
+    land.meadow(900, 160, valley, H, keep=open_, grass="tuft", seed=10, size=(1.0, 2.0))
+    land.crags(((-52, 118, 5, .7), (30, 105, 6, 1.5), (46, 125, 9, 1.3), (-70, 95, 7, 1.4), (10, 150, 5, 1.7)), H)
+    land.peaks(0, 180, 190)
+    for i in range(14):
+        q = random.Random(i); land.put("bird", q.uniform(-18, 8), q.uniform(40, 70), q.uniform(1, 7), q.uniform(-.4, .4), q.uniform(.6, 1.0))
     L["spire"]({"cael": -34, "mira": -52}[WHO], 120, 30)
 
 if __name__ == "__main__":

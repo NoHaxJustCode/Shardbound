@@ -40,7 +40,74 @@ def reset():
                           sc=bpy.context.scene, aov_mat=aov_mat, make=make, hexc=hexc, lin=linear)
     exec(compile(open(HERE + "/wild.py").read(), "wild.py", "exec"), W_)
     W_["H"] = lambda x, y: 0.0
+    W_["smooth01"] = W_.get("smooth01")
     return W_
+
+def plants(*names):
+    """Builds the reusable plants and rocks from dense.py (the open-land sample), once per scene."""
+    src = open(HERE + "/dense.py").read(); src = src[src.index("RND = "):src.index("def w_dense")]
+    exec(compile(src, "dense.py", "exec"), W_)
+    h0 = W_["H"]; W_["H"] = lambda x, y: 0.0
+    L = W_; random.seed(3)
+    for i, (base, tip) in enumerate((("5c8733", "bcd25e"), ("547d30", "a4c24c"), ("6d8c34", "dfd468"))):
+        L["proto"](f"grass{i}", lambda: L["tuft"](170, .42, .2, base, tip, .008))
+        L["proto"](f"tuft{i}", lambda: L["tuft"](34, .7, .5, base, tip, .05))
+    for i, col in enumerate(("fff6e0", "ffd23a", "86a8ff", "f58fbc", "e8564a")): L["proto"](f"flower{i}", L["flower_patch"](col))
+    for i, (leaf, h) in enumerate(((("356a2a", "a6c648"), 5.2), (("4a7c2c", "c3cc4e"), 4.4), (("2e5e33", "7cab46"), 6.2), (("a8622a", "e9b23e"), 4.6), (("b46a86", "f6bccb"), 4.0))):
+        L["proto"](f"tree{i}", L["broad_tree"](leaf, h))
+    L["proto"]("pine0", L["pine_tree"]("24492f", "6f9a4a")); L["proto"]("pine1", L["pine_tree"]("2b5644", "7faa62"))
+    L["proto"]("bush0", lambda: L["leaves"]([(0, 0, .28, .42), (.34, .16, .2, .3), (-.3, -.12, .18, .32)], "356a2a", "a6c648", 900, .055, "bs"))
+    L["proto"]("bush1", lambda: L["leaves"]([(0, 0, .24, .36), (-.28, .2, .18, .26)], "4a7c2c", "cfc04a", 900, .05, "bs"))
+    for i, (col, sq) in enumerate((("9a988c", .7), ("a89d86", .52), ("8b8d93", .95))): L["proto"](f"rock{i}", L["rock_p"](col, 20 + i, sq))
+    for i in range(3): L["proto"](f"crag{i}", L["crag"](i * 3 + 1))
+    L["proto"]("bird", L["bird"])
+    W_["H"] = h0
+
+def put(name, x, y, z, rz=0.0, scale=1.0, sz=1.0, parent=None):
+    data, shadow = W_["PROTO"][name]
+    o = bpy.data.objects.new(name, data); bpy.context.scene.collection.objects.link(o)
+    o.location = (x, y, z); o.rotation_euler.z = rz; o.scale = (scale, scale, scale * sz); o.visible_shadow = shadow
+    if parent: o.parent = parent
+    return o
+
+def meadow(n_grass, n_flower, area, H, keep=None, parent=None, grass="grass", seed=1, size=(.8, 1.25)):
+    """Grass tufts and flower patches scattered by instance over area() -> (x, y)."""
+    r = random.Random(seed)
+    for _ in range(n_grass):
+        x, y = area(r)
+        if not keep or keep(x, y): put(f"{grass}{r.randrange(3)}", x, y, H(x, y), r.uniform(0, 6.3), r.uniform(*size), parent=parent)
+    for _ in range(n_flower):
+        x, y = area(r)
+        if not keep or keep(x, y): put(f"flower{int(mnoise.noise((x * .3, y * .3, 3)) * 5 + 2.5) % 5}", x, y, H(x, y), r.uniform(0, 6.3), r.uniform(.8, 1.3), parent=parent)
+
+def disc(cx, cy, radius, p=.62):
+    def f(r):
+        d = radius * r.random() ** p; a = r.random() * math.tau
+        return cx + d * math.cos(a), cy + d * math.sin(a)
+    return f
+
+def forest(n, area, H, keep=None, parent=None, scale=(.6, 1.15), seed=2, bushes=.12):
+    """Woods in groups: broad trees in several greens with a few autumn and blossom ones, stands of pine, bushes."""
+    r = random.Random(seed)
+    for _ in range(n):
+        x, y = area(r)
+        if keep and not keep(x, y): continue
+        if mnoise.noise((x * .05, y * .05, 21)) + .35 * mnoise.noise((x * .17, y * .17, 8)) > .08:
+            kind = f"pine{r.randrange(2)}" if mnoise.noise((x * .028, y * .028, 40)) > .08 else f"tree{3 if r.random() < .06 else r.randrange(3)}"
+            if r.random() < .014: kind = "tree4"
+            put(kind, x, y, H(x, y) - .15, r.uniform(0, 6.3), r.uniform(*scale), parent=parent)
+        elif r.random() < bushes: put(f"bush{r.randrange(2)}", x, y, H(x, y), r.uniform(0, 6.3), r.uniform(.8, 2.0), parent=parent)
+
+def crags(spots, H, seed=6):
+    """Tall layered rocks with pines on their heads: (x, y, width, height factor)."""
+    r = random.Random(seed)
+    for x, y, s, sz in spots:
+        z = H(x, y) - 1.5; put(f"crag{r.randrange(3)}", x, y, z, r.uniform(0, 6), s, sz)
+        for _ in range(9):
+            put(f"pine{r.randrange(2)}", x + r.uniform(-s, s) * .5, y + r.uniform(-s, s) * .5, z + 2.6 * s * sz - .2, r.uniform(0, 6), r.uniform(.3, .6))
+
+def peaks(a0=0, a1=180, near=195):
+    W_["mountains"](near, 19, "6d8fae", False, 1.3, a0, a1); W_["mountains"](near + 55, 40, "839fc4", True, 4.7, a0, a1); W_["mountains"](near + 135, 68, "9db4d6", True, 9.1, a0, a1)
 
 def group(name, parent=None, at=(0, 0, 0)):
     g = kit.empty(at, parent); g.name = name
@@ -119,23 +186,8 @@ def terrain(R, H, a0=0.0, a1=math.tau, path=None, under=None, fine=1.0):
                 p, q = i * m + k, i * m + (k + 1) % m; F.append((p, q, q + m, p + m))
         W_["vcol"]("cliffs", V, F, C, 9)
 
-_protos = []
-def tree_protos():
-    """Four round-crowned trees, built once and then placed again and again."""
-    _protos.clear()
-    for k, leaf in enumerate((("3f6f2c", "a8c24a"), ("356a35", "86b552"), ("4d7a28", "c4c850"), ("2f5f38", "78a85a"))):
-        before = set(bpy.data.objects); random.seed(20 + k)
-        h0 = W_["H"]; W_["H"] = lambda x, y: .1
-        W_["tree"](0, 0, 5.0, leaf, 300); W_["H"] = h0
-        parts = [o for o in set(bpy.data.objects) - before if o.type == "MESH"]
-        for o in parts: o.hide_render = True
-        _protos.append(parts)
-
 def tree(x, y, z, scale=1.0, k=0, rz=0.0, parent=None):
-    g = kit.empty((x, y, z), parent); g.scale = (scale,) * 3; g.rotation_euler.z = rz
-    for o in _protos[k % len(_protos)]:
-        c = o.copy(); bpy.context.scene.collection.objects.link(c); c.parent = g; c.hide_render = False
-    return g
+    return put(("tree0", "tree1", "tree2", "pine0")[k % 4], x, y, z, rz, scale, parent=parent)
 
 def wedge_keep(a0, a1, R, extra=None):
     def keep(x, y):

@@ -143,20 +143,20 @@ def heartland(breaking=False):
     paved = lambda x, y: math.hypot(x, y) < 6.2
     lane = lambda x, y: math.hypot(x, y) < 7.6 or any(abs((math.atan2(y, x) - a + math.pi) % math.tau - math.pi) * math.hypot(x, y) < 1.1 + .4 * mnoise.noise((x * .3, y * .3, 4)) for a in (4.55, .75, 2.5))
     keep_off = lambda x, y: not lane(x, y)
-    land.tree_protos()
+    land.plants()
     rng = random.Random(31); parts = []
     for i in range(5):
         a0 = 4.55 + .63 + i * math.tau / 5; a1 = a0 + math.tau / 5; g = kit.empty(); before = set(bpy.data.objects)
         land.terrain(R, H, a0, a1, path=lane, under=13 if breaking else 3, fine=.8)
         inside = land.wedge_keep(a0, a1, R, keep_off)
-        L["grass"](0, 0, R, 5200, .14, .34, keep=inside); L["grass"](8, -30, 14, 3200, .25, .6, keep=inside); L["grass"](0, -12, 11, 1600, .2, .45, keep=inside)
-        random.seed(90 + i)
-        for _ in range(14):
-            d = rng.uniform(8, R - 3); a = rng.uniform(a0, a1); L["flowers"](d * math.cos(a), d * math.sin(a), 2.5, 60)
-        for _ in range(26):
-            d = rng.uniform(12, R - 2); a = rng.uniform(a0 + .04, a1 - .04); x, y = d * math.cos(a), d * math.sin(a)
-            if lane(x, y) or (y < -18 and abs(x - 5) < 13): continue
-            land.tree(x, y, H(x, y) - .2, rng.uniform(.55, 1.15), rng.randrange(4), rng.uniform(0, 6))
+        def area(r, a0=a0, a1=a1):
+            d = R * r.random() ** .7; q = r.uniform(a0, a1); return d * math.cos(q), d * math.sin(q)
+        def front(r, a0=a0, a1=a1):
+            d = r.uniform(18, R); q = r.uniform(a0, a1); return d * math.cos(q), d * math.sin(q)
+        land.meadow(1500, 130, area, H, keep=inside, parent=g, seed=i, size=(1.0, 1.8))
+        land.meadow(420, 0, area, H, keep=inside, parent=g, grass="tuft", seed=20 + i)
+        near = lambda x, y: inside(x, y) and not (y < -18 and abs(x - 5) < 13) and math.hypot(x, y) > 11
+        land.forest(230, front, H, keep=near, parent=g, scale=(.55, 1.1), seed=40 + i, bushes=.3)
         for _ in range(9):
             d = rng.uniform(9, R - 4); a = rng.uniform(a0 + .05, a1 - .05); x, y = d * math.cos(a), d * math.sin(a)
             if not lane(x, y): L["boulder"]((x, y, H(x, y)), rng.uniform(.3, 1.0))
@@ -172,11 +172,13 @@ def heartland(breaking=False):
 def far_world(spire=True):
     L = land.W_; L["H"] = lambda x, y: 0.0
     land.terrain(420, lambda x, y: -1.4 + land.smooth01((math.hypot(x, y) - 60) / 100) * 9 * mnoise.noise((x * .018, y * .018, 5)), path=None, fine=.45)
-    rng = random.Random(8)
-    for _ in range(420):
-        d = rng.uniform(48, 190); a = rng.uniform(.3, 2.85); x, y = d * math.cos(a), d * math.sin(a)
-        land.tree(x, y, -1.4 + land.smooth01((d - 60) / 100) * 9 * mnoise.noise((x * .018, y * .018, 5)) - .2, rng.uniform(.6, 1.2), rng.randrange(4), rng.uniform(0, 6))
-    L["ridge"](210, 26, "6f93b0", 1, 0, 180); L["ridge"](290, 52, "8fabc8", 4, 0, 180, 1.5)
+    Z = lambda x, y: -1.4 + land.smooth01((math.hypot(x, y) - 60) / 100) * 9 * mnoise.noise((x * .018, y * .018, 5))
+    def far(r):
+        d = r.uniform(48, 190); a = r.uniform(.3, 2.85); return d * math.cos(a), d * math.sin(a)
+    land.forest(2600, far, Z, keep=lambda x, y: math.hypot(x + 62, y - 105) > 14, scale=(.6, 1.2), seed=8)
+    land.meadow(900, 0, far, Z, grass="tuft", seed=81, size=(1.2, 2.4))
+    land.crags(((-95, 120, 9, 1.4), (-62, 105, 7, .9), (70, 100, 6, 1.5), (92, 130, 10, 1.3), (40, 160, 5, 1.6), (-130, 90, 6, 1.0)), Z)
+    land.peaks(0, 180, 215)
     if spire: L["spire"](-62, 105, 34)
 
 def shot_archive():
@@ -255,11 +257,13 @@ def emblem(i, p):
         for k in range(3): box(stone(), (0, -.6 - k * .42, .5 - k * .1), (2.3, .42, .14), 0, .02, p)
 
 def shot_five():
-    L = land.W_; land.tree_protos(); isles = []; rnd = random.Random(4)
+    L = land.W_; land.plants(); isles = []; rnd = random.Random(4)
     for i in range(5):
         before = set(bpy.data.objects); p = island((0, 0, 0), 3.6, "#ffffff", 80 + i); emblem(i, p); village(p, i, 3.6)
         L["H"] = lambda x, y: .2
-        L["grass"](0, 0, 3.3, 900, .1, .24, keep=lambda x, y: math.hypot(x, y) < 3.25); L["flowers"](0, 0, 2.6, 120)
+        land.meadow(150, 22, land.disc(0, 0, 3.1, .5), L["H"], seed=i, size=(.6, .95))
+        for _ in range(16):
+            a = rnd.uniform(0, 6.28); land.put(f"bush{rnd.randrange(2)}", 2.9 * math.cos(a), 2.9 * math.sin(a), .2, a, rnd.uniform(.4, .75))
         for _ in range(7):
             a = rnd.uniform(0, 6.28); L["boulder"]((2.9 * math.cos(a), 2.9 * math.sin(a), .22), rnd.uniform(.14, .34))
         for a in (1.35, 1.9, 2.1):
@@ -282,24 +286,25 @@ def shot_gate():
     L = land.W_; H = lambda x, y: land.smooth01((max(abs(x) - 11, -y - 16, y - 5, 0)) / 18) * 2.6 * mnoise.noise((x * .05, y * .05, 3)) - .06
     L["H"] = H
     lane = lambda x, y: abs(x - .5 * math.sin(y * .25)) < 2.6 + .5 * mnoise.noise((x, y, 1)) and y < 2
-    land.tree_protos(); land.terrain(60, H, path=lane, fine=1.0)
+    land.plants(); land.terrain(260, H, path=lane, fine=1.0)
     keep = lambda x, y: not lane(x, y) and not (abs(x) < 6.5 and -.9 < y < 1.2)
-    L["grass"](0, -6, 17, 13000, .1, .3, keep=keep); L["grass"](0, 0, 40, 6000, .2, .45, keep=keep)
-    for sx in (-1, 1):
-        for k in range(5): L["flowers"](sx * (4 + k), -1 - k * 2.4, 2.2, 160)
+    land.meadow(2600, 260, land.disc(0, -6, 17), H, keep=keep, seed=4); land.meadow(1500, 0, land.disc(0, 0, 45, .5), H, keep=keep, grass="tuft", seed=5)
     stamp("SM_Gate", ink=0)
     for y in range(-4, 1):
         for x in (-1, 0, 1): stamp("SM_Paving_4m", (x * 1.6, y * 4 + 1, -.09), 0, .45, ink=0)
     r = random.Random(5)
     for side in (-1, 1):
         for k in range(3): stamp("SM_Backdrop_House_" + "AB"[k % 2], (side * (11.5 + (k % 2)), 2 - k * 6.5, 0), side * math.pi / 2, .9, ink=0)
-        for k in range(16):
-            x, y = side * r.uniform(5.5, 30), r.uniform(3.5, 26)
-            land.tree(x, y, H(x, y) - .2, r.uniform(.6, 1.35), r.randrange(4), r.uniform(0, 6))
+        for k in range(10):
+            land.put(f"bush{r.randrange(2)}", side * r.uniform(5.0, 10), r.uniform(-9, 2.5), 0, r.uniform(0, 6), r.uniform(.6, 1.3))
         for k in range(7): L["boulder"]((side * r.uniform(3.6, 9), r.uniform(-9, -1), 0), r.uniform(.15, .45))
         stamp("SM_Lamp", (side * 4.2, -2.5, 0), 0 if side < 0 else math.pi, ink=0)
     stamp("SM_Stall", (-7.2, -3.4, 0), .5, ink=0); stamp("SM_Barrel", (6.3, -1.6, 0), ink=0); stamp("SM_Crate", (6.9, -2.3, 0), .4, ink=0)
-    L["ridge"](150, 24, "6f93b0", 5, 0, 180); L["ridge"](230, 44, "8fabc8", 9, 0, 180, 1.5); L["H"] = lambda x, y: 0.0; L["spire"](-34, 80, 30)
+    def woods(q):
+        return q.uniform(-110, 110), q.uniform(5, 150)
+    land.forest(2600, woods, H, keep=lambda x, y: abs(x) > 5.5 or y > 9, scale=(.6, 1.3), seed=12)
+    land.crags(((-34, 80, 5, 1.1), (44, 95, 8, 1.4), (-80, 120, 9, 1.5)), H); land.peaks(0, 180, 170)
+    L["H"] = lambda x, y: 0.0; L["spire"](-34, 80, 30)
     seam = box(glow("#d8fff6"), (0, -.75, 1.6), (.05, .05, 3), 0, 0)
     r = random.Random(3); sparks = [(gem(glow(), (0, 0, 0), .028, .065, 0), r.uniform(-1.6, 1.6), r.random(), r.uniform(.6, 1.4)) for _ in range(150)]
     cam = camera(32)
