@@ -43,7 +43,7 @@ public:
 private:
 	enum class EState : uint8 { Waiting, Chasing, Windup, Recovering, Returning, Fallen };
 
-	// The Godot game's numbers, at two centimetres to its unit.
+	// The Godot game's numbers, at two centimetres to its unit, except the recovery.
 	static constexpr float Sight = 840.f;
 	static constexpr float Leash = 2200.f;
 	static constexpr float Pace = 300.f;
@@ -51,7 +51,9 @@ private:
 	static constexpr float SlamRadius = 220.f;
 	static constexpr float SlamDamage = 25.f;
 	static constexpr float WindupSeconds = 1.2f;
-	static constexpr float RecoverSeconds = 0.9f;
+	// Long enough for a short-reached hero to step out of the slam and get one swing back in. Was 0.9, which a
+	// hero who dodged clear could never beat. See docs/production/unreal-balance-guardian.md.
+	static constexpr float RecoverSeconds = 1.1f;
 	static constexpr float RiseSeconds = 15.f;
 	static constexpr float HalfHeight = 170.f;
 
