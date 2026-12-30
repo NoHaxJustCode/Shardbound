@@ -3,9 +3,11 @@ r_ = np.random.default_rng(7); HC, HR = A(-.010, 0, 1.512), A(.103, .101, .108);
 C_HA, C_HD, C_HL = "#3b9294", "#2b6c74", "#8fd0c6"
 def hair_image():
     """Three strips side by side: fringe with a jagged shine, plain, and ponytail with a long streak. Roots at the top."""
-    h, w = 1024, 768; im = np.ones((h, w, 3)) * hexc(C_HA); q = np.zeros((h * 2, w * 2), np.uint8); W = w * 2 // 3; Hh = h * 2; pts = lambda k, L: cv2.fillPoly(q, [np.int32([((k + x) * W, y * Hh) for x, y in L])], 255)
+    h, w = 2048, 1536; im = np.ones((h, w, 3)) * hexc(C_HA); q = np.zeros((h * 2, w * 2), np.uint8); W = w * 2 // 3; Hh = h * 2; pts = lambda k, L: cv2.fillPoly(q, [np.int32([((k + x) * W, y * Hh) for x, y in L])], 255)
     pts(0, [(.12, .27), (.30, .235), (.42, .26), (.58, .23), (.74, .265), (.90, .25), (.86, .30), (.76, .36), (.70, .31), (.60, .42), (.50, .32), (.40, .345), (.30, .31), (.22, .37)])
     pts(2, [(.50, .10), (.66, .16), (.62, .34), (.55, .50), (.52, .32), (.44, .40), (.40, .20)])
+    yy, xx = np.mgrid[0:h, 0:w]; x_ = xx / w * 3 % 1; y_ = yy / h   # a few clean strand lines, thin at both ends, and a deeper tone at one side
+    for x0, a0, a1, wd in ((.20, .02, .62, .012), (.47, .0, .50, .009), (.62, .38, 1.0, .014), (.82, .30, .86, .011)): t_ = clip((y_ - a0) / (a1 - a0), 0, 1); m_ = clip((wd * np.sin(np.pi * t_) - np.abs(x_ - x0 - .02 * np.sin(y_ * 5 + x0 * 9))) * w / 3 + .5, 0, 1) * (t_ > 0) * (t_ < 1); im = im * (1 - m_[..., None]) + hexc(C_HD) * m_[..., None]
     a = cv2.resize(q, (w, h), interpolation=cv2.INTER_AREA)[..., None] / 255.; im = im * (1 - a) + hexc(C_HL) * a; return image("hair", im)
 HAIR = material("hair", "#ffffff", .42, img=hair_image()); HV, HF, HU, HT = [], [], [], []
 TAIL = on(180, 46, 1.05)
@@ -29,4 +31,8 @@ v, f = HS(np.concatenate(HV)), HF; ht = np.concatenate(HT); sg = 6; k_ = clip(ht
 mt = frame(HS(TAIL) + A(-.020, 0, .012), unit(A(-.050, 0, .030)))
 q = tr(mt @ R("y", 90), torus(.0205, .0085, n=40, k=10)); put("tie", q[0], q[1], INKC, bone="head"); q = tr(mt @ T(.009) @ R("y", 90), torus(.0215, .0035, n=40, k=8)); put("tie", q[0], q[1], GOLD, bone="head")
 for s in (-1, 1): e = HS(A(-.012, s * .0915, 1.446)); q = tr(T(*e), sphere(.0045, .0045, .013, n=6, m=5)); put("drop", q[0], q[1], GEM, bone="head")
+# a spray of gold leaves and a gem over her left temple
+P = HS(on(54, 36, 1.285)); n = unit(P - HS(HC)); M_ = frame(P, unit(np.cross(n, A(0, 0, 1))) * -1, n)
+for a, L, w, m_ in ((-160, .040, .0085, GOLD), (-120, .034, .0078, TEAL), (-196, .032, .0072, GOLD), (-60, .024, .0062, GOLD), (20, .021, .0060, TEAL)): leaf("leaf", M_ @ R("z", a) @ R("y", 4), L, w, m_, "head", bend=-4.)
+q = sphere(.0062, .0062, .0045, n=8, m=6); put("leafgem", xf(M_ @ T(0, 0, .003), q[0]), q[1], GEM, bone="head"); q = torus(.0068, .0016, n=20, k=6); put("leafring", xf(M_ @ T(0, 0, .0015), q[0]), q[1], GOLD, bone="head")
 print("hair", len(HF), round(time.time() - t0))

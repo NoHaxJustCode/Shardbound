@@ -58,9 +58,17 @@ class Skeleton:
         M = solve(s.J, p); D = {k: M[k] @ np.linalg.inv(s.R0[k]) for k in M}; D["root"] = np.eye(4)
         for r in ("", "R"):
             e, w = (xf(s.R0["fore" + r], s.J[q + r]) for q in ("elb", "wri")); ax = unit(w - e); q = Rotation.from_matrix((np.linalg.inv(D["fore" + r]) @ D["hand" + r])[:3, :3]).as_quat(); an = 2 * math.atan2(q[:3] @ ax, q[3]); an = (an + pi) % (2 * pi) - pi; X_ = np.eye(4); X_[:3, :3] = Rotation.from_rotvec(ax * an * .6).as_matrix(); D["twist" + r] = D["fore" + r] @ T(*e) @ X_ @ T(*-e)
-        o, d = A(*p["shaft"][0]), unit(A(*p["shaft"][1])); D["weapon"] = frame(o, d, (0, 0, 1) if abs(d[2]) < .95 else (-1, 0, 0)) @ np.linalg.inv(frame(s.grip0, A(1, 0, 0))); up = p.get("roll", (0, 0, 1)); D["weapon"] = frame(o, d, up) @ np.linalg.inv(frame(s.grip0, A(1, 0, 0))); return D
+        o, d, up = p["shaft_"]; D["weapon"] = frame(o, d, up) @ np.linalg.inv(frame(s.grip0, A(1, 0, 0))); return D
+    def frames(s, pose, n, loop):
+        """Every frame, each hand starting from where it was the frame before, so wrists never jump."""
+        out = []; last = {}
+        for k in (range(-6, n) if loop else range(n + 1)):
+            p = pose((k % n) / n if loop else k / n); p.update(last); q = s.deform(p); last = {x: p[x] for x in ("_R", "_") if x in p}
+            if k >= 0: out.append(q); s.log.append((k, {x: v.copy() for x, v in last.items()}))
+        return out
+    log = []
     def bake(s, fn):
-        n, loop, speed, pose = fn(); F = [s.deform(pose(i / n)) for i in range(n if loop else n + 1)]; N = len(F); sub = 6; dt = 1 / FPS / sub; J = s.J; st = {}
+        n, loop, speed, pose = fn(); F = s.frames(pose, n, loop); N = len(F); sub = 6; dt = 1 / FPS / sub; J = s.J; st = {}
         caps = [("thigh", "hip", "kne", .105), ("thighR", "hipR", "kneR", .105), ("shin", "kne", "ank", .085), ("shinR", "kneR", "ankR", .085), ("hips", "hips", "chest2", .125)]
         def near(P, a, b): t = np.clip(((P - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)[:, None]; q = P - a - (b - a) * t; return q, np.linalg.norm(q, axis=1)
         group = {}; [group.setdefault(c[:-1] if c[:5] in ("capeL", "capeR") else c, []).append(c) for c in s.chains]   # a coat tail's strands move together, everything else alone
@@ -105,10 +113,10 @@ def foot(x, y, lift, th, yaw=0., ank=.137):
     """Ankle and foot angles for a foot over ground point x: th > 0 rolls over the ball, th < 0 stands on the heel."""
     an = A(0, 0, ank); pv = A(.128, 0, .02) if th > 0 else A(-.045, 0, .0); q = pv + (R("y", th)[:3, :3] @ (an - pv)); q = R("z", yaw)[:3, :3] @ q; return tuple(A(x, y, lift) + q), (yaw, th, -.75 * th if th > 0 else 0)
 ss = lambda t: (lambda u: u * u * (3 - 2 * u))(min(1, max(0, t)))
-STAND = dict(move=(0, 0, -.022), hips=(0, 0, -10), spine=(0, 0, 3), chest=(0, -1, 3), chest2=(0, 1, 2), neck=(0, 2, 2), head=(0, -3, 4), shrug=(0, 0, 0), shrugR=(0, 0, 0), shaft=((.11, -.31, .845), (.02, -.15, 1)), roll=(0, 1, 0), gripR=.19, holdR=1., elbowR=(-.8, -.6, -.5), grip=.34, hold=0., hand=(.055, .235, .895), elbow=(-1, .45, 0), curl=(22, 30, 20), curlR=(62, 84, 58), thumb=.5, thumbR=1., foot=(.055, .115, .137), footR=(-.05, -.105, .137), step=(12, 0, 0), stepR=(-24, 0, 0), knee=(1, .22, 0), kneeR=(1, -.42, 0))
+STAND = dict(wrist=(16, 9, -6), aimR=1., aim=.45, move=(0, 0, -.022), hips=(0, 0, -10), spine=(0, 0, 3), chest=(0, -1, 3), chest2=(0, 1, 2), neck=(0, 2, 2), head=(0, -3, 4), shrug=(0, 0, 0), shrugR=(0, 0, 0), shaft=((.11, -.31, .845), (.02, -.15, 1)), roll=(0, 1, 0), gripR=.19, holdR=1., elbowR=(-.8, -.6, -.5), grip=.34, hold=0., hand=(.055, .235, .895), elbow=(-1, .45, 0), curl=(22, 30, 20), curlR=(62, 84, 58), thumb=.5, thumbR=1., foot=(.055, .115, .137), footR=(-.05, -.105, .137), step=(12, 0, 0), stepR=(-24, 0, 0), knee=(1, .22, 0), kneeR=(1, -.42, 0))
 def idle():
     def pose(t):
-        a = 2 * pi * t; b, c = sin(a), sin(a - .9); p = dict(STAND); p.update(move=(.004 * sin(a), .010 * cos(a), -.022 - .004 * b), chest=(0, -1 - 1.3 * b, 3), chest2=(0, 1 - 1.0 * c, 2), neck=(0, 2 + .8 * c, 2), head=(.8 * cos(a), -3 + 1.2 * c, 4 + 1.5 * sin(a + .6)), shrug=(1.5 * b, 0, 0), shrugR=(-1.0 * b, 0, 0), hand=(.055 + .004 * c, .235 + .004 * b, .895 + .006 * b), shaft=((.11, -.31, .845), (.02 + .006 * c, -.15, 1))); return p
+        a = 2 * pi * t; b, c = sin(a), sin(a - .9); p = dict(STAND); p.update(move=(.004 * sin(a), .010 * cos(a), -.022 - .004 * b), chest=(0, -1 - 1.3 * b, 3), chest2=(0, 1 - 1.0 * c, 2), neck=(0, 2 + .8 * c, 2), head=(.8 * cos(a), -3 + 1.2 * c, 4 + 1.5 * sin(a + .6)), shrug=(1.5 * b, 0, 0), shrugR=(-1.0 * b, 0, 0), wrist=(16 + 3 * sin(a - 1.8), 9 + 3 * sin(a - 1.4), -6 + 1.5 * sin(a - 1.1)), curl=(22 + 2 * c, 30 + 3 * sin(a - 1.7), 20 + 2 * sin(a - 2)), hand=(.055 + .004 * c, .235 + .004 * b, .895 + .006 * b), shaft=((.11, -.31, .845), (.02 + .006 * c, -.15, 1))); return p
     return 90, True, .25, pose
 def gait(p, half, stance, h, heel, toe, y, kick=0., ank=.137):
     p %= 1
@@ -118,13 +126,13 @@ def walk():
     n, half, stance = 28, .33, .60
     def pose(t):
         p = dict(STAND); a = 2 * pi * t; L, R_ = gait(t, half, stance, .055, 17, 34, .062), gait(t + .5, half, stance, .055, 17, 34, -.062); s = cos(a - .25)
-        p.update(move=(0, .016 * sin(a - .2), -.052 - .013 * cos(2 * a - .5)), hips=(1.8 * sin(a), 2, -6 * s), spine=(-1.2 * sin(a), 1, 4 * s), chest=(-.6 * sin(a), 1, 5 * s), chest2=(0, 1, 3 * s), neck=(0, -1, -3 * s), head=(0, -3, -3 * s), foot=L[0], step=L[1], footR=R_[0], stepR=R_[1], knee=(1, .08, 0), kneeR=(1, -.08, 0), hand=(.03 - .21 * s, .225 + .012 * s, .905 + .035 * s * s), elbow=(-1, .3, -.1), curl=(26, 36, 24), shaft=((.13 + .055 * s, -.29, .90 + .010 * cos(2 * a)), (.14 + .05 * s, -.14, 1)), gripR=.12); return p
+        p.update(move=(0, .016 * sin(a - .2), -.052 - .013 * cos(2 * a - .5)), hips=(1.8 * sin(a), 2, -6 * s), spine=(-1.2 * sin(a), 1, 4 * s), chest=(-.6 * sin(a), 1, 5 * s), chest2=(0, 1, 3 * s), neck=(0, -1, -3 * s), head=(0, -3, -3 * s), foot=L[0], step=L[1], footR=R_[0], stepR=R_[1], knee=(1, .08, 0), kneeR=(1, -.08, 0), hand=(.03 - .21 * s, .225 + .012 * s, .905 + .035 * s * s), elbow=(-1, .3, -.1), wrist=(20 - 9 * cos(a - .7), 9 - 6 * sin(a - .8), -6 - 9 * sin(a - .55)), curl=(26 - 5 * sin(a - .9), 36 - 7 * sin(a - 1.1), 24 - 5 * sin(a - 1.3)), shaft=((.13 + .055 * s, -.29, .90 + .010 * cos(2 * a)), (.14 + .05 * s, -.14, 1)), gripR=.12); return p
     return n, True, 2 * half / (stance * n / FPS), pose
 def run():
     n, half, stance = 20, .43, .34
     def pose(t):
         p = dict(STAND); a = 2 * pi * t; L, R_ = gait(t, half, stance, .23, 8, 48, .050, .35), gait(t + .5, half, stance, .23, 8, 48, -.050, .35); s = cos(a - .3)
-        p.update(move=(.02, .010 * sin(a - .2), -.075 - .030 * cos(2 * a - 1.0)), hips=(2.5 * sin(a), 10, -9 * s), spine=(-1.5 * sin(a), 5, 7 * s), chest=(-1 * sin(a), 5, 8 * s), chest2=(0, 2, 4 * s), neck=(0, -7, -5 * s), head=(0, -13, -5 * s), foot=L[0], step=L[1], footR=R_[0], stepR=R_[1], knee=(1, .06, 0), kneeR=(1, -.06, 0), hand=(.16 - .20 * s, .20 - .03 * s, 1.05 - .10 * s), elbow=(-1, .55, -.35), curl=(55, 75, 45), thumb=.8, shaft=((-.03 + .09 * s, -.30, .90 + .02 * cos(2 * a - 1)), (1, .04, -.10 - .05 * s)), roll=(0, 0, 1), gripR=.0, elbowR=(-1, -.55, .1)); return p
+        p.update(move=(.02, .010 * sin(a - .2), -.075 - .030 * cos(2 * a - 1.0)), hips=(2.5 * sin(a), 10, -9 * s), spine=(-1.5 * sin(a), 5, 7 * s), chest=(-1 * sin(a), 5, 8 * s), chest2=(0, 2, 4 * s), neck=(0, -7, -5 * s), head=(0, -13, -5 * s), foot=L[0], step=L[1], footR=R_[0], stepR=R_[1], knee=(1, .06, 0), kneeR=(1, -.06, 0), hand=(.16 - .20 * s, .20 - .03 * s, 1.05 - .10 * s), elbow=(-1, .55, -.35), wrist=(-4 + 10 * s, 8 - 6 * sin(a - .8), -4 - 8 * sin(a - .6)), curl=(55, 75, 45), thumb=.8, shaft=((-.03 + .09 * s, -.30, .90 + .02 * cos(2 * a - 1)), (1, .04, -.10 - .05 * s)), roll=(0, 0, 1), gripR=.0, elbowR=(-1, -.55, .1)); return p
     return n, True, 2 * half / (stance * n / FPS), pose
 def keyed(K, base):
     """A one-off movement through key poses [(frame, pose)], all with the same entries as `base`."""
@@ -145,28 +153,28 @@ def lance():
 CSTAND = dict(STAND, move=(0, 0, -.030), hips=(0, 0, -16), spine=(0, 1, 5), chest=(0, 0, 5), chest2=(0, 2, 4), neck=(0, 2, 1), head=(0, -2, 3), shaft=((.10, -.33, .870), (.62, -.30, -.72)), roll=(.72, 0, .62), gripR=0., elbowR=(-1, -.45, .1), curlR=(62, 84, 58), hand=(.02, .330, .900), elbow=(-1, .55, 0), curl=(26, 34, 22), foot=(.10, .125, .121), footR=(-.09, -.115, .121), step=(10, 0, 0), stepR=(-34, 0, 0))
 def cael_idle():
     def pose(t):
-        a = 2 * pi * t; b, c = sin(a), sin(a - .9); p = dict(CSTAND); p.update(move=(.004 * sin(a), .008 * cos(a), -.030 - .004 * b), chest=(0, -1.2 * b, 5), chest2=(0, 2 - 1.0 * c, 4), neck=(0, 2 + .8 * c, 1), head=(.8 * cos(a), -2 + 1.0 * c, 3 + 1.5 * sin(a + .6)), hand=(.02 + .004 * c, .330 + .004 * b, .900 + .006 * b), shaft=((.10, -.33, .870 + .004 * b), (.62, -.30, -.72))); return p
+        a = 2 * pi * t; b, c = sin(a), sin(a - .9); p = dict(CSTAND); p.update(move=(.004 * sin(a), .008 * cos(a), -.030 - .004 * b), chest=(0, -1.2 * b, 5), chest2=(0, 2 - 1.0 * c, 4), neck=(0, 2 + .8 * c, 1), head=(.8 * cos(a), -2 + 1.0 * c, 3 + 1.5 * sin(a + .6)), wrist=(20 + 3 * sin(a - 1.8), 10 + 3 * sin(a - 1.4), -6 + 1.5 * sin(a - 1.1)), curl=(26 + 2 * c, 34 + 3 * sin(a - 1.7), 22 + 2 * sin(a - 2)), hand=(.02 + .004 * c, .330 + .004 * b, .900 + .006 * b), shaft=((.10, -.33, .870 + .004 * b), (.62, -.30, -.72))); return p
     return 90, True, .25, pose
 def cael_walk():
     n, half, stance = 30, .36, .60
     def pose(t):
         p = dict(CSTAND); a = 2 * pi * t; L, R_ = gait(t, half, stance, .055, 17, 34, .072, 0., .121), gait(t + .5, half, stance, .055, 17, 34, -.072, 0., .121); s = cos(a - .25)
-        p.update(move=(0, .014 * sin(a - .2), -.056 - .013 * cos(2 * a - .5)), hips=(1.5 * sin(a), 2, -6 * s), spine=(-1 * sin(a), 2, 4 * s), chest=(-.5 * sin(a), 1, 6 * s), chest2=(0, 2, 3 * s), neck=(0, 0, -4 * s), head=(0, -4, -3 * s), foot=L[0], step=L[1], footR=R_[0], stepR=R_[1], knee=(1, .10, 0), kneeR=(1, -.10, 0), hand=(.03 - .22 * s, .315 + .010 * s, .915 + .035 * s * s), elbow=(-1, .4, -.1), shaft=((.07 + .12 * s, -.335, .885 + .015 * s * s), (.62 + .12 * s, -.26, -.72 + .10 * s))); return p
+        p.update(move=(0, .014 * sin(a - .2), -.056 - .013 * cos(2 * a - .5)), hips=(1.5 * sin(a), 2, -6 * s), spine=(-1 * sin(a), 2, 4 * s), chest=(-.5 * sin(a), 1, 6 * s), chest2=(0, 2, 3 * s), neck=(0, 0, -4 * s), head=(0, -4, -3 * s), foot=L[0], step=L[1], footR=R_[0], stepR=R_[1], knee=(1, .10, 0), kneeR=(1, -.10, 0), hand=(.03 - .22 * s, .315 + .010 * s, .915 + .035 * s * s), elbow=(-1, .4, -.1), wrist=(20 - 9 * cos(a - .7), 9 - 6 * sin(a - .8), -6 - 9 * sin(a - .55)), curl=(26 - 5 * sin(a - .9), 34 - 7 * sin(a - 1.1), 22 - 5 * sin(a - 1.3)), shaft=((.07 + .12 * s, -.335, .885 + .015 * s * s), (.62 + .12 * s, -.26, -.72 + .10 * s))); return p
     return n, True, 2 * half / (stance * n / FPS), pose
 def cael_run():
     n, half, stance = 20, .46, .34
     def pose(t):
         p = dict(CSTAND); a = 2 * pi * t; L, R_ = gait(t, half, stance, .24, 8, 48, .055, .35, .121), gait(t + .5, half, stance, .24, 8, 48, -.055, .35, .121); s = cos(a - .3)
-        p.update(move=(.03, .010 * sin(a - .2), -.085 - .030 * cos(2 * a - 1.0)), hips=(2.5 * sin(a), 12, -9 * s), spine=(-1.5 * sin(a), 6, 6 * s), chest=(-1 * sin(a), 6, 7 * s), chest2=(0, 3, 4 * s), neck=(0, -9, -4 * s), head=(0, -15, -4 * s), foot=L[0], step=L[1], footR=R_[0], stepR=R_[1], knee=(1, .08, 0), kneeR=(1, -.08, 0), hand=(.17 - .22 * s, .27 - .03 * s, 1.10 - .10 * s), elbow=(-1, .55, -.35), curl=(55, 75, 45), thumb=.8, shaft=((-.13 + .10 * s, -.36, .96 + .02 * cos(2 * a - 1)), (-.80, -.36, -.28 + .06 * s)), roll=(-.30, 0, .90), elbowR=(-1, -.55, .2)); return p
+        p.update(move=(.03, .010 * sin(a - .2), -.085 - .030 * cos(2 * a - 1.0)), hips=(2.5 * sin(a), 12, -9 * s), spine=(-1.5 * sin(a), 6, 6 * s), chest=(-1 * sin(a), 6, 7 * s), chest2=(0, 3, 4 * s), neck=(0, -9, -4 * s), head=(0, -15, -4 * s), foot=L[0], step=L[1], footR=R_[0], stepR=R_[1], knee=(1, .08, 0), kneeR=(1, -.08, 0), hand=(.17 - .22 * s, .27 - .03 * s, 1.10 - .10 * s), elbow=(-1, .55, -.35), wrist=(-4 + 10 * s, 8 - 6 * sin(a - .8), -4 - 8 * sin(a - .6)), curl=(55, 75, 45), thumb=.8, shaft=((-.20 + .13 * s, -.37, .93 + .03 * s * s + .015 * cos(2 * a - 1)), (-.62 + .10 * s, -.42, -.62)), elbowR=(-1, -.35, .1)); return p
     return n, True, 2 * half / (stance * n / FPS), pose
 def slash():
     """Basic attack: wind up over the right shoulder, step in and cut down across the body to the left. The hit lands on frame 11."""
     ft = lambda *a: foot(*a, ank=.121); f, st = ft(-.40, -.14, 0, 32, -28); G = .121
-    up = dict(CSTAND, move=(-.07, -.03, -.09), hips=(0, -2, -28), spine=(0, -2, -13), chest=(0, -4, -17), chest2=(0, -2, -6), neck=(0, 3, 24), head=(0, 0, 30), shaft=((-.10, -.36, 1.50), (-.62, .10, .78)), roll=(-.78, 0, -.62), elbowR=(-.3, -1, -.1), hand=(.34, .20, 1.22), elbow=(.1, .9, -.5), curl=(18, 26, 18), foot=(.14, .13, G), footR=(-.30, -.15, G), step=(6, 0, 0), stepR=(-50, 0, 0), knee=(1, .1, 0), kneeR=(1, -.75, 0))
+    up = dict(CSTAND, move=(-.07, -.03, -.09), hips=(0, -2, -28), spine=(0, -2, -13), chest=(0, -4, -17), chest2=(0, -2, -6), neck=(0, 3, 24), head=(0, 0, 30), shaft=((-.10, -.36, 1.50), (-.62, .10, .78)), roll=(-.78, 0, -.62), elbowR=(-.3, -1, -.1), hand=(.34, .20, 1.22), wrist=(35, -22, -4), elbow=(.1, .9, -.5), curl=(12, 18, 12), foot=(.14, .13, G), footR=(-.30, -.15, G), step=(6, 0, 0), stepR=(-50, 0, 0), knee=(1, .1, 0), kneeR=(1, -.75, 0))
     lift = dict(up, move=(.01, -.01, -.10), hips=(0, 3, -22), foot=(.32, .12, G + .07), step=(2, -14, 0), shaft=((.02, -.36, 1.56), (-.40, .0, .92)))
-    cut = dict(up, move=(.13, .02, -.16), hips=(0, 8, 4), spine=(0, 6, 6), chest=(0, 6, 8), chest2=(0, 3, 4), neck=(0, -8, -6), head=(0, -14, -10), shaft=((.46, -.12, 1.28), (.90, .10, .42)), roll=(-.42, -.3, .85), elbowR=(-.4, -.8, -.5), hand=(.02, .40, 1.10), elbow=(-.9, .6, .1), foot=(.46, .11, G), step=(0, 0, 0), footR=f, stepR=st, kneeR=(1, -.5, 0))
-    hit = dict(cut, move=(.16, .03, -.19), hips=(0, 10, 9), spine=(0, 8, 13), chest=(0, 7, 16), chest2=(0, 3, 6), neck=(0, -10, -16), head=(0, -15, -20), shaft=((.44, .14, .98), (.72, .62, -.30)), roll=(.1, -.5, .8), hand=(-.12, .42, 1.02))
-    end = dict(hit, move=(.17, .03, -.195), hips=(0, 10, 13), shaft=((.32, .24, .88), (.18, .90, -.40)), roll=(.6, -.2, .6), hand=(-.18, .40, 1.00))
+    cut = dict(up, move=(.13, .02, -.16), hips=(0, 8, 4), spine=(0, 6, 6), chest=(0, 6, 8), chest2=(0, 3, 4), neck=(0, -8, -6), head=(0, -14, -10), shaft=((.46, -.12, 1.28), (.90, .10, .42)), roll=(-.42, -.3, .85), elbowR=(-.4, -.8, -.5), hand=(.02, .40, 1.10), wrist=(26, 16, -10), curl=(30, 40, 26), elbow=(-.9, .6, .1), foot=(.46, .11, G), step=(0, 0, 0), footR=f, stepR=st, kneeR=(1, -.5, 0))
+    hit = dict(cut, move=(.16, .03, -.19), hips=(0, 10, 9), spine=(0, 8, 13), chest=(0, 7, 16), chest2=(0, 3, 6), neck=(0, -10, -16), head=(0, -15, -20), shaft=((.44, .14, .98), (.72, .62, -.30)), roll=(.1, -.5, .8), hand=(-.12, .42, 1.02), wrist=(20, -12, -8), curl=(20, 28, 18))
+    end = dict(hit, move=(.17, .03, -.195), hips=(0, 10, 13), shaft=((.32, .24, .88), (.18, .90, -.40)), roll=(.6, -.2, .6), hand=(-.18, .40, 1.00), wrist=(18, 8, -4), curl=(26, 34, 22))
     mid = dict(CSTAND, move=(.05, 0, -.10), hips=(0, 4, 0), foot=(.28, .12, G + .03), shaft=((.32, -.12, .90), (.75, .20, -.62)), roll=(.6, -.1, .72), footR=(-.26, -.13, G + .02), stepR=(-32, 14, 0), kneeR=(1, -.5, 0))
     return keyed([(0, CSTAND), (6, up), (7.5, up), (9, lift), (10.2, cut), (11.2, hit), (13, end), (17, end), (23, mid), (30, CSTAND)], CSTAND)
 ANIMS = dict(mira={"Idle": idle, "Walk": walk, "Run": run, "Lance_Attack": lance}, cael={"Idle": cael_idle, "Walk": cael_walk, "Run": cael_run, "Slash_Attack": slash})

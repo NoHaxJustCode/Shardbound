@@ -27,7 +27,7 @@ for r, s in (("", 1), ("R", -1)):
     worn("sleeve" + r, lambda p, d: SM(SM(d - fl(p), tube(p, .088), .003), SM(hem(p), .135 - ay(p), .004), .004), lo, hi, INKC, .0035, 3., only=ON)
     w = .030 if s < 0 else .013; worn("cuff" + r, lambda p, d: SM(d - fl(p) - .0035, np.abs(hem(p) + w * .9) - w, .003), lo, hi, ORANGE, .003, 3., only=ON); worn("ring" + r, lambda p, d: SM(d - fl(p) - .0055, np.abs(hem(p) + w * 1.9) - .0030, .002), lo, hi, GOLD, .003, 3., only=ON)
     lo, hi = A(-.07, min((wy - .07) * s, (wy + .19) * s), sz - .09), A(.14, max((wy - .07) * s, (wy + .19) * s), sz + .06); FI = [f"{f}{i}{r}" for f in FING for i in (1, 2)]
-    worn("glove" + r, lambda p, d: SM(d - .0034, SM(wy - .055 - ay(p), ay(p) - wy - .080, .002), .002), lo, hi, LEATHER if s < 0 else CHAR, .0025, 1.2, only=ON + FI)
+    worn("glove" + r, lambda p, d: SM(d - .0034, SM(wy - .055 - ay(p), np.where(X(p, 0) > J["wri"][0] + .048, thumb_end(p, r), ay(p) - wy - .080), .002), .002), lo, hi, LEATHER if s < 0 else CHAR, .0025, 1.2, only=ON + FI + ["Thumb3" + r])
     if s > 0:   # the gauntlet: smooth dark plates with relic crystals growing out of them
         lo, hi = lohi(ey + .0, wy + .10, .11); worn("under", lambda p, d: SM(d - .0040, np.abs(ay(p) - (ey + .03)) - .06, .002), lo, hi, CHAR, .003, only=ON)
         e0, e1 = ey + .050, wy - .012; edge = lambda p: e0 - ay(p) - .9 * clip(Z(p) - sz + .01, -.05, .05)
@@ -48,7 +48,7 @@ for r, s in (("", 1), ("R", -1)):
     for z0 in (.150, .285): leg("bstrap" + r, lambda p, d: SM(boot_f(p, d) - .0035, np.abs(zz(p) - z0 - .22 * X(p, 0)) - .0085, .002), lo, hi, INKC, .003, only=LN)
 print("worn", round(time.time() - t0))
 # ---- coat tails (long, split behind, the left one longer), and a scarf with one flying end
-I_L = cloth_image("capeL", 1600, 1600, C_INK, C_INK, C_TE, None, hem=.05); I_S = cloth_image("scarf", 400, 1600, C_TE, C_TE, C_GO, None, hem=.05)
+I_L = cloth_image("capeL", .42, .66, C_INK, C_TE, C_GO, edge=.0075, hem=.012, cord=(.0165, .0055, .034), row=.066, corner=.046, lat=.036, emblem=(.5, .42, .034, C_TE)); I_S = cloth_image("scarf", .100, .57, C_TE, C_INK, C_GO, edge=.0055, hem=.012, cord=(.0100, .0032, .021), row=.046, bars=.046, px=2400)
 def tail(name, a0, a1, L, cols, img, pt):
     nu, nv = 46, 40; an = np.radians(np.linspace(a0, a1, 9)); c_ = lambda t, q: (.004 + (.128 + .10 * t) * math.cos(q), (.166 + .115 * t) * math.sin(q), 1.048 - L * t * (1 + pt((q - an[0]) / (an[-1] - an[0])))); o = cloth(name, [[c_(t, q) for q in an] for t in np.linspace(0, 1, 8)], img, nu, nv, lambda v: {}); pin = np.zeros(nu * nv); pin[:nv] = 1; pin[nv:3 * nv] = .7; pin[3 * nv:6 * nv] = .25; return (o, pin, .8, (name, "hips", nu, nv, cols, 4))
 SH = [tail("capeL", 74, 179, .64, 3, I_L, lambda u: -.14 + .30 * abs(u - .15)), tail("capeR", 181, 292, .54, 3, I_L, lambda u: -.14 + .30 * abs(u - .75))]
@@ -71,6 +71,26 @@ for q in th:
     c = A(-.012 + .070 * math.cos(q), .074 * math.sin(q), 1.452 - .026 * math.cos(q) - .012 * math.sin(q)); o_ = A(math.cos(q), math.sin(q), 0)
     for a in np.linspace(0, 2 * math.pi, K, endpoint=False): k = (1 + .10 * math.cos(2 * q + .6)); V.append(c + o_ * (.021 * k * np.sign(math.cos(a)) * abs(math.cos(a)) ** .8) + A(0, 0, .030 * k * np.sign(math.sin(a)) * abs(math.sin(a)) ** .9))
 V = np.array(V); put("wrap", V, [(i * K + j, ((i + 1) % 72) * K + j, ((i + 1) % 72) * K + (j + 1) % K, i * K + (j + 1) % K) for i in range(72) for j in range(K)], ORANGE, W=CW(V), sub=1)
+# ---- fittings: vest and coat buttons, a shoulder board with fringe and cord, a medal, a watch chain, buckles and an earring
+for z_ in (1.080, 1.118, 1.156, 1.194, 1.230): P, n = front(.0, z_, .0145); trinket("button", disc(.0062, .0042, 10), P, n, GOLD)
+for z_ in (1.100, 1.150, 1.200, 1.250):
+    for y_ in (.052 + .36 * max(0, z_ - 1.20) + .25 * max(0, 1.16 - z_) + .041, -(.030 + .42 * max(0, z_ - 1.20) + .35 * max(0, 1.16 - z_) + .041)): P, n = front(y_, z_, .0215); trinket("toggle", disc(.0078, .0046, 4 if z_ > 1.24 else 12), P, n, GOLD)
+sz_ = J["shoR"][2]; aR = lambda p: -X(p, 1); lo, hi = A(-.07, -.25, sz_ - .02), A(.08, -.07, sz_ + .10); EB = lambda p, m: SM(SM(np.abs(X(p, 0) - .004) - .033 - m, np.maximum(.112 - aR(p), aR(p) - .188 - m), .008), sz_ + .012 - Z(p), .002)
+worn("epaulR", lambda p, d: SM(d - .0270, EB(p, 0), .003), lo, hi, ORANGE, .003, 3., only=CB + ["armR"]); worn("epaulrim", lambda p, d: SM(SM(d - .0292, np.abs(EB(p, -.002)) - .0030, .002), .117 - aR(p), .002), lo, hi, GOLD, .003, 3., only=CB + ["armR"])
+def over_(x_, y_, out): z = np.linspace(sz_ + .14, sz_ - .06, 500); q = np.c_[np.full(500, x_), np.full(500, y_), z]; d, i = B.tree.query(q); return q[np.argmax(((q - B.sp[i]) * B.sn[i]).sum(1) < out)]
+for x_ in np.linspace(-.026, .034, 11): P = over_(x_, -.191, .0265); lathe_ = lathe([(0, 0), (.0030, 0), (.0024, .010), (.0034, .034), (0, .035)], 6); v = xf(frame(P, A(0, -.62, -.78), A(1, 0, 0)) @ R("y", 90), lathe_[0]); put("fringe", v, lathe_[1], GOLD, W=B.weigh(np.array([P]), only=["armR"]).repeat(len(v), 0))
+for dz, L_ in ((.0, .055), (.012, .085)):   # two looped cords from the shoulder to the coat's edge
+    PC = [front(y_, z_, .0265)[0] for y_, z_ in ((-.128, 1.388 - dz), (-.122, 1.340 - L_ * .55), (-.108, 1.312 - L_), (-.092, 1.322 - L_ * .75), (-.082, 1.352 - dz))]; cord("aiguille", catmull(PC, 22), .0024, GOLD, only=CB)
+P, n = front(.094, 1.300, .0240); trinket("medalrib", tr(T(.002, 0, .010), rbox(.0022, .0100, .0165, .3)), P, n, ORANGE); trinket("medalbar", tr(T(.003, 0, .026), rbox(.0032, .0130, .0030, .4)), P, n, GOLD); trinket("medal", tr(T(.003, 0, -.018), disc(.0150, .005, 4)), P, n, GOLD); trinket("medal", tr(T(.0085, 0, -.018), sphere(.004, .0052, .0082, n=6, m=5)), P, n, GEM)
+PC = [front(y_, z_, .0155)[0] for y_, z_ in ((.0, 1.118), (.018, 1.098), (.036, 1.094), (.050, 1.106))]; cord("watch", catmull(PC, 16), .0017, GOLD, only=CB)
+PC = [around(a, 1.020 - .040 * math.sin(math.pi * (a - 5) / 62), .036 + .010 * math.sin(math.pi * (a - 5) / 62))[0] for a in np.linspace(5, 67, 9)]; cord("chain", catmull(PC, 24), .0021, GOLD, only=["hips"])
+P, n = around(-52, 1.012, .040); [tassel("tassel", P + unit(np.cross(n, A(0, 0, 1))) * o_, L_, .0088, m_) for o_, L_, m_ in ((.0, .090, ORANGE), (.019, .072, INKC))]
+P = A(.03, .185, .965); n = unit(A(.25, 1, 0)); trinket("bookgem", tr(T(.017, .012, .0), disc(.012, .004, 4)), P, n, GOLD); [trinket("bookcorner", tr(T(.0145, y_, z_), rbox(.0035, .0085, .0085, .3)), P, n, GOLD) for y_ in (-.044, .044) for z_ in (-.060, .060)]
+wy = abs(J["wriR"][1]); 
+for y_ in (.050, .068): P = over_(J["wriR"][0] - .030, -(wy - y_), .0225); q = disc(.0062, .0042, 10); put("cuffbutton", xf(frame(P, unit(A(-.5, 0, .85)), A(0, 1, 0)), q[0]), q[1], GOLD, W=B.weigh(np.array([P]), only=["foreR"]).repeat(len(q[0]), 0))
+for r, s in (("", 1), ("R", -1)):
+    for z_ in (.150, .285):
+        x_ = J["ank" + r][0] - .002; y0 = np.linspace(.12, .0, 400) * s + J["ank" + r][1]; zc = z_ + .22 * x_; q = np.c_[np.full(400, x_), y0, np.full(400, zc)]; d, i = B.tree.query(q); P = q[np.argmax(((q - B.sp[i]) * B.sn[i]).sum(1) < .0125)]; q = disc(.0125, .0050, 4); put("bootbuckle", xf(frame(P, A(0, s, 0)), q[0]), q[1], GOLD, W=B.weigh(np.array([P]), only=["shin" + r]).repeat(len(q[0]), 0))
 # ---- sword: its own model along +X, the hand at the origin; one straight edge, a line of crystal down the middle
 def sp(name, m, mat): put("spear_" + name, m[0], m[1], mat, posed=True, rest=m[0])
 sp("grip", sweep([(-.105, 0, 0), (.085, 0, 0)], [.0135, .0145], n=12, m=24), LEATHER); sp("pommel", sweep([(-.150, 0, 0), (-.135, 0, 0), (-.112, 0, 0), (-.10, 0, 0)], [.003, .018, .016, .012], n=6, m=8), GOLD)

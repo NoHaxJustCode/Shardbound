@@ -24,7 +24,7 @@ for r, s in (("", 1), ("R", -1)):
     lo, hi = lohi(.33, .60, 1.24, 1.36); edge = lambda p: .372 - ay(p) - .6 * clip(X(p, 0), -.03, .04)
     worn("bracer" + r, lambda p, d: SM(d - .0090 - .08 * clip(.41 - ay(p), 0, .06), SM(ay(p) - .520, edge(p), .003), .003), lo, hi, LEATHER, .003, only=ON)
     worn("ring" + r, lambda p, d: SM(d - .0110 - .08 * clip(.41 - ay(p), 0, .06), np.abs(edge(p) + .004) - .0034, .002), lo, hi, GOLD, .003, only=ON); worn("ring" + r, lambda p, d: SM(d - .0110, np.abs(ay(p) - .514) - .0034, .002), lo, hi, GOLD, .003, only=ON)
-    worn("glove" + r, lambda p, d: SM(d - .0032, SM(ay(p) - .618, .535 - ay(p), .002), .002), A(-.07, min(.52 * s, .64 * s), 1.23), A(.12, max(.52 * s, .64 * s), 1.36), LEATHER, .0025, 1.2, only=ON + [f"{f}{i}{r}" for f in FING for i in (1, 2)])
+    worn("glove" + r, lambda p, d: SM(d - .0032, SM(np.where(X(p, 0) > J["wri"][0] + .045, thumb_end(p, r), ay(p) - .618), .535 - ay(p), .002), .002), A(-.07, min(.52 * s, .64 * s), 1.23), A(.13, max(.52 * s, .64 * s), 1.36), LEATHER, .0025, 1.2, only=ON + [f"{f}{i}{r}" for f in FING for i in (1, 2)] + ["Thumb3" + r])
     # Boots: soft leather shaft with creases, straps, a stitched seam, steel shin and knee guards.
     hy = J["ank" + r][1]; lo, hi = A(-.16, hy - .11, -.02), A(.22, hy + .11, .56); LN = ["thigh" + r, "shin" + r, "foot" + r, "toe" + r]
     zz = lambda p: X(p, 2); worn0 = worn
@@ -44,7 +44,7 @@ for i, (off, rad) in enumerate(((.050, .058), (.026, .066), (.0, .074))):
     worn(f"pauld{i}", lambda p, d: SM(SM(dome(p), -(dome(p) + .007), .002), cut(p), .003), sc_ - .12, sc_ + .13, STEEL, .003, .1, bone="arm"); worn(f"pauldrim{i}", lambda p, d: SM(SM(dome(p, .003), -(dome(p) + .008), .002), np.abs(cut(p) + .006) - .0055, .002), sc_ - .12, sc_ + .13, GOLD, .003, .1, bone="arm")
 print("worn", round(time.time() - t0)); 
 # ---- free cloth: tunic tails, side panels, cape, hood
-I_IV = cloth_image("tails", 900, 1300, C_IV, C_TE, C_GO, None, hem=.05); I_TE = cloth_image("sides", 1100, 800, C_TE, C_TE, C_GO, None, hem=.09); I_CA = cloth_image("cape", 2400, 2000, C_INK, C_TE, C_GO, (.5, .47, .15, C_IV), hem=.055)
+I_IV = cloth_image("tails", .150, .420, C_IV, C_TE, C_GO, edge=.0085, hem=.013, cord=(.0125, .0042, .026), row=.052, corner=0, pleat=.026, emblem=(.5, .62, .022, C_TE)); I_TE = cloth_image("sides", .230, .270, C_TE, C_INK, C_GO, edge=.009, hem=.013, cord=(.0125, .0042, .026), corner=.030, lat=.022, px=2400); I_CA = cloth_image("cape", .56, .76, C_INK, C_TE, C_GO, edge=.016, hem=.020, cord=(.018, .0062, .040), row=.076, corner=.052, lat=.044, emblem=(.5, .47, .052, C_IV))
 PT = lambda u: .34 * (1 - u) - .10; SW = lambda u: .30 * u - .12
 SH = [panel("side", 48, 132, .24, .045, I_TE, .010, wide=.152, point=PT), panel("sideR", -132, -48, .24, .045, I_TE, .010, wide=.152, point=PT), panel("front", -30, 30, .40, .035, I_IV, .016, 40, 28, point=PT), panel("back", 146, 214, .46, .05, I_IV, .016, 40, 28, point=SW)]
 G = []
@@ -65,6 +65,29 @@ worn("mantlerim", lambda p, d: SM(SM(d - .0185, np.abs(vee(p) + .0045) - .0042, 
 CO = [[A(-.022 + (.066 + .030 * t) * math.cos(q), (.064 + .030 * t) * math.sin(q), 1.345 + (.066 + .020 * max(0, math.cos(q)) + .012 * max(0, -math.cos(q))) * t - .030 * max(0, math.cos(q)) * (1 - t)) for q in np.radians(np.linspace(38, 322, 15))] for t in np.linspace(0, 1, 5)]
 v, f = sheet(CO, 12, 60); put("collar", v, f, INKC, W=CW(v), solid=.005); v, f = sheet([[c[k] * (1 - t) + CO[3][k] * 0 + (CO[4][k] - c[k]) * 0 + c[k] * t + A(0, 0, .0045 * (t - .5)) for k in range(15)] for c in (CO[4],) for t in np.linspace(0, 1, 4)], 4, 60); put("collarrim", v, f, GOLD, W=CW(v), solid=.0075)
 P, n = front(.0, 1.268, .017); P = P + A(0, 0, .0); v = xf(frame(P, n), disc(.020, .010, 4)[0]); put("clasp", v, disc(.020, .010, 4)[1], GOLD, W=CW(v)); g = tr(T(.009), sphere(.007, .008, .012, n=6, m=5)); v = xf(frame(P, n), g[0]); put("gem2", v, g[1], GEM, W=CW(v))
+# ---- fittings: buttons, a short pleated skirt under the belt, lace at the neck and wrists, tassels, a chain and a ribbon
+for z_ in (1.150, 1.176, 1.202): P, n = front(.0, z_, .0105); trinket("button", disc(.0058, .0042, 10), P, n, GOLD)
+SK_ = lambda v: (lambda a, b: a * .55 + b * .45)(B.weigh(v, only=["hips"]), B.weigh(v, only=["hips", "thigh", "thighR"]))
+def skirt(name, z0, z1, r0, flare, k, dep, mat, a0=36, a1=324, n=300, solid=.0022):   # knife pleats round the hips, open in front
+    q = np.radians(np.linspace(a0, a1, n)); w = (np.linspace(0, k, n) % 1); w = np.where(w < .8, w / .8, (1 - w) / .2) - .5; rows = []
+    for t in (0, .3, .65, .965, 1): rr = r0 + flare * t + dep * w * (.35 + .65 * t); rows.append(np.c_[.004 + (.100 + rr) * np.cos(q), (.140 + rr) * np.sin(q), np.full(n, z0 + (z1 - z0) * t) - .012 * np.cos(q * 2) * t])
+    v = np.concatenate(rows[:4]); fs = lambda m_: [(i * n + j, (i + 1) * n + j, (i + 1) * n + j + 1, i * n + j + 1) for i in range(m_) for j in range(n - 1)]; put(name, v, fs(3), mat, W=SK_(v), solid=solid); e = rows[3] * 1.; o_ = np.c_[np.cos(q), np.sin(q), np.zeros(n)]; v = np.concatenate([rows[3] + o_ * .0004 + A(0, 0, .0040), rows[4] + o_ * .0004]); put(name + "rim", v, fs(1), GOLD, W=SK_(v), solid=solid + .0022)
+skirt("frill", .952, .872, .025, .034, 38, .010, IVORY)
+CR = [(CO[4][i] + A(0, 0, -.004) - A(math.cos(q), math.sin(q), 0) * .004, A(math.cos(q), math.sin(q), 0)) for i, q in enumerate(np.radians(np.linspace(38, 322, 15)))]; ruffle("lace", CR, .0125, .0034, 27, IVORY, W=CW, n=240, tilt=.55)
+for r, s in (("", 1), ("R", -1)):
+    w_ = J["wri" + r]; e_ = J["elb" + r]; ry_ = .508 * s; cc = e_ + (w_ - e_) * ((.508 - abs(e_[1])) / (abs(w_[1]) - abs(e_[1]))); ring_ = []
+    for q in np.linspace(0, 2 * math.pi, 25):
+        D = A(math.cos(q), 0, math.sin(q)); t = np.linspace(.07, .005, 300)[:, None]; p_ = cc + D * t; d_, i_ = B.tree.query(p_); m_ = np.argmax(((p_ - B.sp[i_]) * B.sn[i_]).sum(1) < .0085); ring_.append((p_[m_], D))
+    ruffle("lace" + r, ring_, .0165, .0026, 15, IVORY, out=(0, s, 0), W=lambda v: B.weigh(v, only=["fore" + r]), n=150, tilt=.30)
+for a_, L_, m_ in ((58, .085, TEAL), (67, .070, IVORY)): P, n = around(a_, .940, .040); tassel("tassel", P, L_, .0085, m_); 
+PC = [around(a, .957 - .034 * math.sin(math.pi * (a + 3) / 61) + .0, .0305 + .016 * math.sin(math.pi * (a + 3) / 61))[0] for a in np.linspace(5, 58, 9)]; cord("chain", catmull(PC, 24), .0019, GOLD, only=["hips"])
+for a in np.linspace(5, 58, 9)[1:-1:2]: P, n = around(a, .957 - .034 * math.sin(math.pi * (a + 3) / 61), .0325 + .016 * math.sin(math.pi * (a + 3) / 61)); q = sphere(.0040, .0044, .0060, n=6, m=5); put("bead", xf(frame(P, n), q[0]), q[1], GEM, bone="hips")
+P, n = front(.0, 1.262, .0155)   # ribbon ends and a small medal under the clasp
+for sg_, L_ in ((1, .070), (-1, .058)):
+    v, f = sheet([[P + A(.0030 - .0 * t, sg_ * (.004 + .020 * t) + u * (.0065 + .0045 * t), -.010 - L_ * t - .006 * abs(u) * (t > .9) * -1) for u in (-1, 0, 1)] for t in np.linspace(0, 1, 5)], 10, 7)
+    for i in range(len(v)): v[i, 0] = max(v[i, 0], front(v[i, 1], v[i, 2], .0125)[0][0])
+    put("ribbon", v, f, TEAL, W=B.weigh(v, only=TB), solid=.0026)
+P, n = front(.0, 1.228, .0165); trinket("medal", disc(.0105, .005, 4), P, n, GOLD); trinket("medal", tr(T(.0045), sphere(.004, .0042, .0065, n=6, m=5)), P, n, GEM)
 # ---- spear: its own model, lying along +X with the front hand's grip near the origin
 Q = np.eye(4)
 def sp(name, m, mat, sub=0): v = xf(Q, m[0]); put("spear_" + name, v, m[1], mat, posed=True, rest=m[0], sub=sub)
