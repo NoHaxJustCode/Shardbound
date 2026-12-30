@@ -10,7 +10,10 @@ if not exist "%UE%" set "UE=%ProgramFiles%\Epic Games\UE_5.9"
 if not exist "%UE%" (echo Unreal 5.9 was not found. & exit /b 1)
 set "PROJECT=%~dp0Shardbound.uproject"
 set "EDITOR=%UE%\Engine\Binaries\Win64\UnrealEditor-Cmd.exe"
+rem The bundled Python sits in a version folder, such as Python3\3.13\Win64.
 set "PYTHON=%UE%\Engine\Binaries\ThirdParty\Python3\Win64\python.exe"
+for /d %%D in ("%UE%\Engine\Binaries\ThirdParty\Python3\*") do if exist "%%D\Win64\python.exe" set "PYTHON=%%D\Win64\python.exe"
+if not exist "%PYTHON%" (echo Unreal's bundled Python was not found. & exit /b 1)
 set "OUT=%~dp0Saved\Packaged\%CONFIG%"
 
 call "%UE%\Engine\Build\BatchFiles\Build.bat" ShardboundEditor Win64 Development "-project=%PROJECT%" -WaitMutex
