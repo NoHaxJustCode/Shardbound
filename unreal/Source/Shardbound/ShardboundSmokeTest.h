@@ -37,4 +37,5 @@ private:
 	void Send(const FKey& Key, bool bDown);
 	void Look(const FKey& Axis, float Delta);
 	void Check(const TCHAR* Name, bool bPassed);
+	void TickOpening();
 };

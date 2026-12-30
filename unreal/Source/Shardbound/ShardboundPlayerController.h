@@ -2,12 +2,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "ShardboundOpeningFlow.h"
+#include "ShardboundOpeningPresentation.h"
 #include "ShardboundPlayerController.generated.h"
-
 class UInputAction;
 class UInputMappingContext;
 struct FInputActionValue;
-
 /** Turns the player's keys and mouse into orders for the hero. */
 UCLASS()
 class AShardboundPlayerController : public APlayerController
@@ -24,12 +24,20 @@ public:
 	/** True while Escape has freed the mouse, which also shows the sound and shake settings. */
 	bool IsInSettings() const { return !bMouseCaptured; }
 
+	/** Opt-in tutorial preview; default sandbox behavior is untouched. */
+	ShardboundOpeningPresentation::FState& GetOpeningPresentation() { return OpeningPresentation; }
+	const ShardboundOpeningPresentation::FState& GetOpeningPresentation() const { return OpeningPresentation; }
+	bool IsOpeningPreview() const { return bOpeningPreview; }
+	const ShardboundOpening::FFlow& GetOpeningFlow() const { return OpeningFlow; }
+	bool SubmitOpeningEvent(ShardboundOpening::EEvent Event, FName Subject = NAME_None, int32 HeroIndex = INDEX_NONE);
+
 	/** Console command, for example: Rebind Dodge LeftShift */
 	UFUNCTION(Exec)
 	void Rebind(FName Action, const FString& KeyName);
 
 protected:
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void SetupInputComponent() override;
 
 private:
@@ -44,6 +52,11 @@ private:
 
 	bool bMouseCaptured = true;
 	bool bChoosing = false;
+	bool bOpeningPreview = false;
+	ShardboundOpening::FFlow OpeningFlow;
+	ShardboundOpeningPresentation::FState OpeningPresentation;
+	bool OpeningGameplayAllowed() const;
+	bool OpeningCombatAllowed(ShardboundOpening::EBeat PracticeBeat) const;
 	bool bPausedForSettings = false;
 
 	void CaptureMouse(bool bCapture);

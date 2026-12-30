@@ -1,0 +1,73 @@
+"""Fail-closed check for a fresh UE 5.9 opening smoke log, one hero per run."""
+import argparse
+from collections import Counter
+from pathlib import Path
+import re
+import sys
+
+REQUIRED = frozenset((
+    "prologue starts with no chosen hero",
+    "prologue locks selection and movement",
+    "prologue reaches explicit choice",
+    "chosen hero enters village",
+    "movement reaches village marker",
+    "context click completes village",
+    "practice target available",
+    "actual basic hit completes practice",
+    "actual ability hit completes practice",
+    "timed actual dodge exits harmless warning",
+    "trial explicitly starts",
+    "trial won through real actions",
+    "explicit departure keeps protagonist",
+))
+ENGINE = re.compile(r"LogInit: Engine Version: 5\.9\.\d+(?:[-+\s]|$)")
+MARKER = re.compile(r"LogSmoke: Display: OPENING SMOKE (PASS|FAIL): (.+)$")
+HERO = re.compile(r"LogSmoke: Display: OPENING SMOKE HERO: (Mira|Cael)$")
+DONE = re.compile(r"LogSmoke: Display: OPENING SMOKE DONE: (\d+) failures$")
+
+def verify(lines, hero):
+    passed, errors, engines, heroes, done = Counter(), [], [], [], []
+    for raw in lines:
+        line = raw.strip()
+        if "LogInit: Engine Version:" in line:
+            engines.append(bool(ENGINE.search(line)))
+        mark, chosen, finish = MARKER.search(line), HERO.search(line), DONE.search(line)
+        if mark:
+            if done or heroes != [hero]:
+                errors.append("Check outside selected session: " + mark[2])
+            if mark[1] == "PASS":
+                passed[mark[2]] += 1
+            else:
+                errors.append("Failed: " + mark[2])
+        elif chosen:
+            if passed or done:
+                errors.append("Unexpected hero marker after checks")
+            heroes.append(chosen[1])
+        elif finish:
+            done.append(int(finish[1]))
+        elif "OPENING SMOKE FAIL" in line or "Fatal error:" in line or "Critical error:" in line:
+            errors.append("Runtime failure: " + line)
+    if engines != [True]:
+        errors.append("Expected exactly one Unreal 5.9 session")
+    if heroes != [hero]:
+        errors.append("Wrong/missing hero marker")
+    if done != [0]:
+        errors.append("Missing or nonzero completion")
+    errors.extend("Missing: " + name for name in sorted(REQUIRED - passed.keys()))
+    errors.extend("Duplicate: " + name for name, count in sorted(passed.items()) if count != 1)
+    return REQUIRED & passed.keys(), errors
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("log", type=Path)
+    parser.add_argument("--hero", required=True, choices=("Mira", "Cael"))
+    args = parser.parse_args()
+    with args.log.open(encoding="utf-8-sig", errors="replace") as lines:
+        passed, errors = verify(lines, args.hero)
+    print(f"{args.hero}: {len(passed)}/{len(REQUIRED)} required checks")
+    for error in errors:
+        print("FAIL: " + error, file=sys.stderr)
+    return int(bool(errors))
+
+if __name__ == "__main__":
+    sys.exit(main())

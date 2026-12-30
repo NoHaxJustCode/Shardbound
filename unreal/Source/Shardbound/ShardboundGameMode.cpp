@@ -112,7 +112,7 @@ void AShardboundGameMode::StartPlay()
 		GetWorld()->SpawnActor<AShardboundTown>();
 	}
 
-	if (FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")))
+	if (FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")) || FParse::Param(FCommandLine::Get(), TEXT("OpeningSmokeTest")))
 	{
 		GetWorld()->SpawnActor<AShardboundSmokeTest>();
 	}

@@ -1,6 +1,6 @@
 # Handoff: start here
 
-Snapshot: 2026-12-29 (ET). This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
+Snapshot: 2026-12-30 (ET). This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
 
 ## The short version
 
@@ -21,19 +21,19 @@ PROPOSED:
 - Pause new chapters and side stories until the first 15 minutes is great (D043).
 - Wren, nine, as the person who is lost. **Not approved.**
 
-## Current execution — 2026-12-29
+## Current execution — 2026-12-30
 
 The owner confirmed D045: **narrated lore cinematic → cinematic choice of Mira/Cael (preview only) → tutorial village → first main story area**. The older Wren-first script is a deferred draft and not the tutorial. The opening implementation and seven parallel task packets are in [UE-NAR-01](production/unreal-opening-slice.md). D003 still requires eight final selectable protagonists. No final lore or locations approved by this change.
 
 | Task | Status | Owner / next verification |
 |---|---|---|
-| UE-COMBAT-03 / UE-UX-02 | Source compiled in isolation, draft [PR 56](https://github.com/NoHaxJustCode/Shardbound/pull/56). 14 verifier unit tests; 35 HUD helper assertions. Not yet merged or runtime-tested. | Codex implemented; Claude assigned full UE 5.9 independent integration, 68-check smoke and visual/manual verification. |
-| UE-COMBAT-04 | Guardian/Cael dodge-to-punish balance assigned; no results claimed. | Claude, Guardian files and independent tests. |
-| UE-NAR-01 | Owner confirmed sequence; implementation plan ready, no code or cutscene built. | PM and gameplay/UI/art/narrative/audio teams, then single editor integration. |
+| UE-COMBAT-03 / UE-UX-02 | Merged [PR 56](https://github.com/NoHaxJustCode/Shardbound/pull/56); Claude reported 7/7 automation and 68/68 smoke on its branch. | Remaining actual fallback attack and Vault/Lunge direction regressions tracked for later verification; owner feel pending. |
+| UE-COMBAT-04 | Merged [PR 58](https://github.com/NoHaxJustCode/Shardbound/pull/58); guardian recovery 1.1s, Cael careful wins scripted fights. | See [balance report](production/unreal-balance-guardian.md); numbers provisional, human feel pending. |
+| UE-NAR-01 | Opt-in mechanics-preview implementation staged on `codex/ue-opening-preview`; isolated compilation and tests passed, full engine run pending. | [Implementation and QA](production/unreal-opening-implementation.md); Claude assigned integration, original cinematic/VO/Blender art and packaging work. |
 | UE-REPO-01 | D046 Unreal-only cleanup merged ([PR 59](https://github.com/NoHaxJustCode/Shardbound/pull/59)): Godot removed, shared audio and fonts moved to `art-source/`. Verified by a fresh-clone build and 68/68 smoke. | Audit/remove active Godot-only paths with recovery and dependency checks; preserve original/shared source assets used by Unreal. |
 | Packaging / human playtest | Pending. | Claude packaging readiness and QA; owner playtest once integrated slice works. |
 
-Previous [PR 53–55 verification](production/unreal-pr53-55-verification.md) is historical baseline, not evidence for PR 56 or the new opening. No new protagonist assets or later content expansion until the tutorial slice is demonstrably fun.
+Previous [PR 53–55 verification](production/unreal-pr53-55-verification.md) is historical baseline, not evidence for the new opening. PR56/58 and Unreal-only PR59 are merged. The opening stays opt-in until verified; no actual narrated video or authored first story area yet. No new protagonist assets or later content expansion until the tutorial slice is demonstrably fun.
 
 ## What the owner rejected, and why
 

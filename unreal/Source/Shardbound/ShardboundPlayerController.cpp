@@ -15,6 +15,8 @@
 #include "ShardboundCombatIntent.h"
 #include "ShardboundKeyBindings.h"
 #include "ShardboundSound.h"
+#include "ShardboundOpeningPresentation.h"
+#include "ShardboundOpeningTraining.h"
 
 AShardboundPlayerController::AShardboundPlayerController()
 {
@@ -31,14 +33,56 @@ void AShardboundPlayerController::BeginPlay()
 	CaptureMouse(true);
 	GetWorld()->SpawnActor<AShardboundMusic>();
 	// The game opens on the choice of hero, unless the command line has already made it.
+	bOpeningPreview = (FParse::Param(FCommandLine::Get(), TEXT("OpeningPrototype")) || FParse::Param(FCommandLine::Get(), TEXT("OpeningSmokeTest"))) && !FParse::Param(FCommandLine::Get(), TEXT("SmokeTest"));
+	OpeningFlow.Reset();
 	FString Wanted;
-	bChoosing = !FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")) && !FParse::Value(FCommandLine::Get(), TEXT("Hero="), Wanted);
+	bChoosing = !bOpeningPreview && !FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")) && !FParse::Value(FCommandLine::Get(), TEXT("Hero="), Wanted);
 	if (PlayerCameraManager)
 	{
 		PlayerCameraManager->ViewPitchMin = -60.f;
 		PlayerCameraManager->ViewPitchMax = 40.f;
 	}
 	SetControlRotation(FRotator(-10.f, 0.f, 0.f));
+}
+
+void AShardboundPlayerController::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (bOpeningPreview)
+	{
+		ShardboundOpeningPresentation::Reset(*this);
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+bool AShardboundPlayerController::SubmitOpeningEvent(ShardboundOpening::EEvent Event, FName Subject, int32 HeroIndex)
+{
+	if (!bOpeningPreview || IsInSettings())
+	{
+		return false;
+	}
+	const auto Before = OpeningFlow.GetBeat();
+	const bool bAccepted = OpeningFlow.Apply(Event, Subject, HeroIndex);
+	if (bAccepted)
+	{
+		UE_LOG(LogTemp, Display, TEXT("OPENING event=%d subject=%s beat=%d->%d hero=%d"), static_cast<int32>(Event),
+			*Subject.ToString(), static_cast<int32>(Before), static_cast<int32>(OpeningFlow.GetBeat()), OpeningFlow.GetHeroIndex());
+	}
+	return bAccepted;
+}
+
+bool AShardboundPlayerController::OpeningGameplayAllowed() const
+{
+	using namespace ShardboundOpening;
+	if (!bOpeningPreview) { return true; }
+	const EBeat Beat = OpeningFlow.GetBeat();
+	return Beat != EBeat::Prologue && Beat != EBeat::Select && Beat != EBeat::Complete && !OpeningFlow.NeedsRetry();
+}
+
+bool AShardboundPlayerController::OpeningCombatAllowed(ShardboundOpening::EBeat PracticeBeat) const
+{
+	using namespace ShardboundOpening;
+	return !bOpeningPreview || (OpeningGameplayAllowed() &&
+		(OpeningFlow.GetBeat() == PracticeBeat || (OpeningFlow.GetBeat() == EBeat::Trial && OpeningFlow.IsTrialActive())));
 }
 
 void AShardboundPlayerController::CaptureMouse(bool bCapture)
@@ -181,7 +225,7 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 			Settings->EffectsVolume = FMath::Clamp(Settings->EffectsVolume + Effects, 0.f, 1.f);
 			Settings->bShake ^= bToggle;
 			// The self-test must leave the player's choices alone.
-			if (!FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")))
+			if (!FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")) && !FParse::Param(FCommandLine::Get(), TEXT("OpeningSmokeTest")))
 			{
 				Settings->SaveConfig();
 			}
@@ -191,8 +235,37 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 		return;
 	}
 
+	// The opt-in opening owns selection and prevents changing protagonist mid-journey.
+	if (bOpeningPreview)
+	{
+		using namespace ShardboundOpening;
+		const EBeat AtStart = OpeningFlow.GetBeat();
+		ShardboundOpeningPresentation::Tick(*this, DeltaTime);
+		if (AtStart == EBeat::Prologue)
+		{
+			if (WasInputKeyJustPressed(EKeys::Enter))
+			{
+				SubmitOpeningEvent(EEvent::PrologueFinished, Id::Prologue());
+			}
+			return;
+		}
+		if (OpeningFlow.GetBeat() == EBeat::Select)
+		{
+			const int32 Picked = WasInputKeyJustPressed(EKeys::One) ? 0 : WasInputKeyJustPressed(EKeys::Two) ? 1 : INDEX_NONE;
+			if (AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>(); Hero && Picked != INDEX_NONE
+				&& SubmitOpeningEvent(EEvent::HeroConfirmed, NAME_None, Picked))
+			{
+				Hero->Become(Picked);
+				ShardboundOpeningPresentation::Reset(*this);
+			}
+			return;
+		}
+		ShardboundOpeningTraining::Tick(*this, DeltaTime);
+		if (!OpeningGameplayAllowed()) { return; }
+	}
+
 	// Tab brings the choice of hero back, but not in the middle of a fight.
-	if (WasInputKeyJustPressed(EKeys::Tab))
+	if (!bOpeningPreview && WasInputKeyJustPressed(EKeys::Tab))
 	{
 		bool bFighting = false;
 		for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
@@ -230,7 +303,7 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 
 void AShardboundPlayerController::Look(const FInputActionValue& Value)
 {
-	if (bMouseCaptured)
+	if (bMouseCaptured && OpeningGameplayAllowed())
 	{
 		const FVector2D Travel = Value.Get<FVector2D>();
 		AddYawInput(Travel.X);
@@ -241,7 +314,7 @@ void AShardboundPlayerController::Look(const FInputActionValue& Value)
 void AShardboundPlayerController::Move(const FInputActionValue& Value, FVector2D Direction)
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing && !IsInSettings())
+	if (Hero && !bChoosing && !IsInSettings() && OpeningGameplayAllowed())
 	{
 		Hero->Steer(Direction);
 	}
@@ -252,14 +325,15 @@ void AShardboundPlayerController::Attack()
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
 	if (Hero && !bChoosing && !IsInSettings())
 	{
-		Hero->Attack();
+		if (bOpeningPreview && ShardboundOpeningTraining::Interact(*this)) { return; }
+		if (OpeningCombatAllowed(ShardboundOpening::EBeat::Attack)) { Hero->Attack(); }
 	}
 }
 
 void AShardboundPlayerController::Ability(int32 Slot)
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing && !IsInSettings())
+	if (Hero && !bChoosing && !IsInSettings() && OpeningCombatAllowed(ShardboundOpening::EBeat::Ability))
 	{
 		Hero->UseAbility(Slot);
 	}
@@ -268,7 +342,7 @@ void AShardboundPlayerController::Ability(int32 Slot)
 void AShardboundPlayerController::Dodge()
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing && !IsInSettings())
+	if (Hero && !bChoosing && !IsInSettings() && OpeningCombatAllowed(ShardboundOpening::EBeat::Dodge))
 	{
 		// Enhanced Input delegates can execute before the movement delegates. PlayerInput
 		// has already evaluated every key, so sample the currently mapped digital keys.
