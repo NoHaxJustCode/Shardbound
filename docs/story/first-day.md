@@ -1,6 +1,6 @@
 # The first 15 minutes: script (spoilers)
 
-Draft of 2026-12-28. Wren as the person lost is proposed and not yet confirmed by the owner. Engine-neutral: line IDs (W1, K2 ...) are for voice files and cutscene timing and never change.
+Deferred draft of 2026-12-28; **not the current onboarding sequence** (D045). See the [current opening plan](../production/unreal-opening-slice.md). This script may be considered for the first main story area or later after narrative approval. Wren as the person lost is proposed and not yet confirmed by the owner. Engine-neutral: line IDs (W1, K2 ...) are for voice files and cutscene timing and never change.
 
 **Cast.** You: Mira or Cael, about 20. **The stranger:** whichever of the two you are not. **Wren:** 9, fast, bossy, kind, talks to stone. **Marta:** Wren's mother, a baker, tired and funny. **Tamsin:** records keeper, dry. **The Chancellor:** a goat.
 
