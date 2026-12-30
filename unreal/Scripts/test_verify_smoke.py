@@ -18,13 +18,17 @@ def full_log():
 
 class SmokeGateTests(unittest.TestCase):
     def test_complete(self):
-        self.assertEqual(len(smoke.REQUIRED), 67)
+        self.assertEqual(len(smoke.REQUIRED), 68)
         self.assertEqual(smoke.verify(full_log())[1], [])
 
     def test_subset_even_if_zero_failures(self):
         lines = [full_log()[0], *(f"LogSmoke: Display: SMOKE PASS: {n}"
                  for n in smoke.GROUPS["core input"]), full_log()[-1]]
         self.assertTrue(any("Missing required check" in p for p in smoke.verify(lines)[1]))
+
+    def test_missing_same_frame_dodge(self):
+        lines = [line for line in full_log() if "same-frame back and dodge travels backward" not in line]
+        self.assertIn("Missing required check: same-frame back and dodge travels backward", smoke.verify(lines)[1])
 
     def test_failure_even_with_zero_summary(self):
         lines = full_log()

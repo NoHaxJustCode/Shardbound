@@ -23,6 +23,22 @@ namespace ShardboundActionHUD
 		}
 	}
 
+	// Round up so a cooling-down action never displays zero or appears available early.
+	// Recharging values under 10s keep tenths for short, responsive cooldowns.
+	inline FString CooldownStatusText(EState Value, float Remaining)
+	{
+		if (Value != EState::Recharging || !FMath::IsFinite(Remaining) || Remaining <= 0.f)
+		{
+			return FString(StateText(Value));
+		}
+		if (Remaining >= 10.f)
+		{
+			return FString::Printf(TEXT("%.0f s"), FMath::CeilToFloat(Remaining));
+		}
+		const int32 Tenths = FMath::Max(1, FMath::CeilToInt(Remaining * 10.f));
+		return FString::Printf(TEXT("%d.%d s"), Tenths / 10, Tenths % 10);
+	}
+
 	inline const TCHAR* ActionName(int32 HeroIndex, int32 Slot)
 	{
 		static const TCHAR* const Names[2][Count] = {
@@ -48,7 +64,7 @@ namespace ShardboundActionHUD
 	inline FLayout Layout(float ScreenWidth, float ScreenHeight)
 	{
 		constexpr float BaseWidth = 128.f;
-		constexpr float BaseHeight = 68.f;
+		constexpr float BaseHeight = 76.f;
 		constexpr float BaseGap = 8.f;
 		constexpr float TotalWidth = Count * BaseWidth + (Count - 1) * BaseGap;
 		const float PreferredScale = FMath::Clamp(ScreenHeight / 900.f, 0.8f, 1.2f);

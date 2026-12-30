@@ -18,6 +18,7 @@
 #include "ShardboundGameMode.h"
 #include "ShardboundGuardian.h"
 #include "ShardboundLancePath.h"
+#include "ShardboundCombatIntent.h"
 #include "ShardboundSound.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -247,12 +248,9 @@ void AShardboundCharacter::Step(float DeltaTime)
 
 void AShardboundCharacter::Animate(float DeltaTime)
 {
-	if (!Idle)
-	{
-		return;
-	}
-	LanceLeft -= DeltaTime;
-	if (LanceLeft > 0.f)
+	// Recovery is gameplay state, even if no locomotion/attack clips were imported.
+	LanceLeft = FMath::Max(0.f, LanceLeft - DeltaTime);
+	if (!Idle || LanceLeft > 0.f)
 	{
 		return;
 	}
@@ -359,8 +357,7 @@ void AShardboundCharacter::Steer(FVector2D Direction)
 	{
 		return;
 	}
-	const FRotator Yaw(0.f, GetControlRotation().Yaw, 0.f);
-	AddMovementInput(Yaw.RotateVector(FVector(Direction.X, Direction.Y, 0.0)));
+	AddMovementInput(ShardboundCombatIntent::WorldMove(Direction, GetControlRotation().Yaw));
 }
 
 void AShardboundCharacter::AimAt(const FVector& Point)
@@ -559,50 +556,50 @@ void AShardboundCharacter::TakeHit(float Damage)
 
 void AShardboundCharacter::Attack()
 {
-	if (!IsAlive())
+	if (!IsAlive() || LanceLeft > 0.f || StrikeIn > 0.f)
 	{
 		return;
 	}
+	// Keep wind-up, hit validation and feedback identical with or without a skeletal asset.
 	if (Lance)
 	{
-		// One thrust at a time.
-		if (LanceLeft <= 0.f)
+		Swing();
+	}
+	else
+	{
+		// Placeholder recovery: one hit-time to wind up and the same time to recover.
+		LanceLeft = ShardboundCombatIntent::FallbackAttackDuration(GetKit().HitAt);
+	}
+	StrikeIn = GetKit().HitAt;
+	// The shape of the blow, drawn as it lands: a straight streak for the spear, a crescent for the sword.
+	After(GetKit().HitAt - 0.04f, [this]()
+	{
+		const FVector Front = GetActorForwardVector(), Right = GetActorRightVector(), From = GetActorLocation() + FVector(0.0, 0.0, 15.0);
+		if (HeroIndex == 0)
 		{
-			Swing();
-			StrikeIn = GetKit().HitAt;
-			// The shape of the blow, drawn as it lands: a straight streak for the spear, a crescent for the sword.
-			After(GetKit().HitAt - 0.04f, [this]()
+			AShardboundEffect::Play(GetWorld(), 0.18f, [=](float Age, const FVector&, FSketch& Sketch)
 			{
-				const FVector Front = GetActorForwardVector(), Right = GetActorRightVector(), From = GetActorLocation() + FVector(0.0, 0.0, 15.0);
-				if (HeroIndex == 0)
-				{
-					AShardboundEffect::Play(GetWorld(), 0.18f, [=](float Age, const FVector&, FSketch& Sketch)
-					{
-						const float Out = 90.f + FMath::Min(1.f, Age / 0.06f) * 220.f;
-						const float Thin = 1.f - Age / 0.18f;
-						const FVector Base = From + Right * 25.f;
-						Sketch.Ribbon({ Base + Front * 60.f, Base + Front * (60.f + Out) * 0.6f, Base + Front * Out }, { 1.f, 34.f * Thin, 1.f }, (FVector::UpVector + Right).GetSafeNormal(), ShardboundFx::Teal);
-						Sketch.Ribbon({ Base + Front * 100.f + FVector(0, 0, 2), Base + Front * Out * 0.95f + FVector(0, 0, 2) }, { 1.f, 6.f * Thin }, FVector::UpVector, ShardboundFx::White);
-						return true;
-					});
-				}
-				else
-				{
-					const FVector Across = (Right - FVector::UpVector * 0.55f).GetSafeNormal();
-					AShardboundEffect::Play(GetWorld(), 0.2f, [=](float Age, const FVector&, FSketch& Sketch)
-					{
-						const float Sweep = FMath::Min(1.f, Age / 0.08f);
-						const float Thin = FMath::Clamp((0.2f - Age) / 0.12f, 0.f, 1.f);
-						Sketch.Arc(From, Across, Front, 135.f, 52.f * Thin, 15.f, 15.f + 150.f * Sweep, ShardboundFx::Amber, true);
-						Sketch.Arc(From, Across, Front, 148.f, 14.f * Thin, 30.f, 30.f + 120.f * Sweep, ShardboundFx::Gold, true);
-						return true;
-					});
-				}
+				const float Out = 90.f + FMath::Min(1.f, Age / 0.06f) * 220.f;
+				const float Thin = 1.f - Age / 0.18f;
+				const FVector Base = From + Right * 25.f;
+				Sketch.Ribbon({ Base + Front * 60.f, Base + Front * (60.f + Out) * 0.6f, Base + Front * Out }, { 1.f, 34.f * Thin, 1.f }, (FVector::UpVector + Right).GetSafeNormal(), ShardboundFx::Teal);
+				Sketch.Ribbon({ Base + Front * 100.f + FVector(0, 0, 2), Base + Front * Out * 0.95f + FVector(0, 0, 2) }, { 1.f, 6.f * Thin }, FVector::UpVector, ShardboundFx::White);
+				return true;
 			});
 		}
-		return;
-	}
-	Strike(GetKit().Reach, 0.5f, GetKit().Damage);
+		else
+		{
+			const FVector Across = (Right - FVector::UpVector * 0.55f).GetSafeNormal();
+			AShardboundEffect::Play(GetWorld(), 0.2f, [=](float Age, const FVector&, FSketch& Sketch)
+			{
+				const float Sweep = FMath::Min(1.f, Age / 0.08f);
+				const float Thin = FMath::Clamp((0.2f - Age) / 0.12f, 0.f, 1.f);
+				Sketch.Arc(From, Across, Front, 135.f, 52.f * Thin, 15.f, 15.f + 150.f * Sweep, ShardboundFx::Amber, true);
+				Sketch.Arc(From, Across, Front, 148.f, 14.f * Thin, 30.f, 30.f + 120.f * Sweep, ShardboundFx::Gold, true);
+				return true;
+			});
+		}
+	});
 }
 
 void AShardboundCharacter::UseAbility(int32 Slot)
@@ -989,7 +986,7 @@ void AShardboundCharacter::CaelAbility(int32 Slot)
 	}
 }
 
-void AShardboundCharacter::Dodge()
+void AShardboundCharacter::Dodge(FVector2D Direction)
 {
 	const double Now = GetWorld()->GetTimeSeconds();
 	if (!IsAlive() || Now < DodgeReadyAt)
@@ -1002,17 +999,29 @@ void AShardboundCharacter::Dodge()
 	ShardboundSound::Play(this, "dodge");
 	ShardboundFx::Debris(GetWorld(), FVector(GetActorLocation().X, GetActorLocation().Y, 0.0), 90.f, 6, ShardboundFx::Dust, ShardboundFx::Stone, 10.f);
 
-	// Dodge the way the hero is moving, or forward when standing still.
-	const FVector Moving = GetCharacterMovement()->GetCurrentAcceleration().GetSafeNormal2D();
-	Heading = Moving.IsNearlyZero() ? GetActorForwardVector() : Moving;
+	// Input state was sampled by the controller in this input pass, not the previous movement tick.
+	Heading = ShardboundCombatIntent::DodgeHeading(Direction, GetControlRotation().Yaw, GetActorForwardVector());
 }
 
 bool AShardboundCharacter::IsAbilityReady(int32 Slot) const
 {
-	return Slot >= 0 && Slot < AbilityCount && GetWorld()->GetTimeSeconds() >= AbilityReadyAt[Slot];
+	return Slot >= 0 && Slot < AbilityCount && GetWorld() && GetWorld()->GetTimeSeconds() >= AbilityReadyAt[Slot];
 }
 
 bool AShardboundCharacter::IsDodgeReady() const
 {
-	return GetWorld()->GetTimeSeconds() >= DodgeReadyAt;
+	return GetWorld() && GetWorld()->GetTimeSeconds() >= DodgeReadyAt;
+}
+
+float AShardboundCharacter::GetAbilityCooldownRemaining(int32 Slot) const
+{
+	const UWorld* World = GetWorld();
+	return Slot >= 0 && Slot < AbilityCount && World
+		? static_cast<float>(FMath::Max(0.0, AbilityReadyAt[Slot] - World->GetTimeSeconds())) : 0.f;
+}
+
+float AShardboundCharacter::GetDodgeCooldownRemaining() const
+{
+	const UWorld* World = GetWorld();
+	return World ? static_cast<float>(FMath::Max(0.0, DodgeReadyAt - World->GetTimeSeconds())) : 0.f;
 }

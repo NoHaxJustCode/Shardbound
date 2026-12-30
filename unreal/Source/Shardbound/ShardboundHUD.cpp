@@ -99,9 +99,11 @@ void AShardboundHUD::DrawHUD()
 			const bool bDodge = Slot == Count - 1;
 			const FName Action = bDodge ? FName(TEXT("Dodge")) : FName(*FString::Printf(TEXT("Ability%d"), Slot + 1));
 			const EState Status = State(Hero->IsAlive(), bDodge ? Hero->IsDodgeReady() : Hero->IsAbilityReady(Slot));
+			const float Remaining = Status == EState::Recharging
+				? (bDodge ? Hero->GetDodgeCooldownRemaining() : Hero->GetAbilityCooldownRemaining(Slot)) : 0.f;
 			const bool bReady = Status == EState::Ready;
 			const FLinearColor Accent = bReady ? (Hero->GetHeroIndex() == 0 ? FLinearColor(0.35f, 0.9f, 0.86f) : FLinearColor(1.f, 0.75f, 0.32f))
-				: Status == EState::Down ? FLinearColor(0.92f, 0.56f, 0.55f) : FLinearColor(0.66f, 0.71f, 0.77f);
+				: Status == EState::Down ? FLinearColor(0.92f, 0.56f, 0.55f) : FLinearColor(0.84f, 0.87f, 0.92f);
 			const float Left = Strip.CardLeft(Slot);
 			const float Top = Strip.Top;
 			const float Width = Strip.CardWidth;
@@ -118,8 +120,8 @@ void AShardboundHUD::DrawHUD()
 			CentreText(Key, Centre, Top + 4.f * Scale, Width - 12.f * Scale, GEngine->GetMediumFont(), Scale, FLinearColor::White);
 			CentreText(ActionName(Hero->GetHeroIndex(), Slot), Centre, Top + 27.f * Scale, Width - 8.f * Scale,
 				GEngine->GetMediumFont(), Scale, FLinearColor(0.95f, 0.97f, 1.f));
-			CentreText(StateText(Status), Centre, Top + 50.f * Scale, Width - 8.f * Scale,
-				GEngine->GetSmallFont(), Scale, Accent);
+			CentreText(CooldownStatusText(Status, Remaining), Centre, Top + 50.f * Scale, Width - 12.f * Scale,
+				GEngine->GetMediumFont(), Scale, Accent);
 		}
 		const FString Hint = FString::Printf(TEXT("%s: attack    Tab: change hero    Esc: settings"),
 			*Keys->KeyFor(TEXT("Attack")).GetDisplayName(false).ToString());
