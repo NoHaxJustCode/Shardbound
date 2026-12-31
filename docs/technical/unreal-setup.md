@@ -27,6 +27,9 @@ Attack and ability effects are drawn shapes (flat colour with ink edges) built e
 
 Sound uses the files in `art-source/audio` (heavy style) plus Kenney concrete footsteps from `tools/audio/recordings`, imported by `Scripts/import_audio.py`. `ShardboundSound.cpp` plays each cue at the moment of the cast or the hit, and switches from the town theme to the fight theme while the guardian is hunting. Hits, blows taken and big landings shake the camera lightly. Escape pauses the game, frees the mouse and shows the settings: 1/2 music, 3/4 effects, 5 shake on or off; they are saved per user.
 
+## Packaging
+`unreal/Package.cmd` (or `Package.cmd Shipping`) makes a Windows build that runs without the editor, in `unreal/Saved/Packaged/<config>/Windows`. It deletes and re-imports `Content/Shardbound`, fails if `Scripts/check_content.py` finds an asset missing, and cooks everything under `/Game/Shardbound` (the game loads by path, so nothing else would pull it in). A Development package then runs the self-test below on itself. Close the editor first. The game has no Quit button yet; use Alt+F4.
+
 ## Self-test
 Run the editor with `<uproject> -game -windowed -SmokeTest -log=smoke.log`. It presses the bound keys and moves the mouse, checks movement, mouse look, dodge and the four abilities, saves a screenshot, and quits. Look for `SMOKE DONE: 0 failures` in `unreal/Saved/Logs/smoke.log`. Leave the mouse alone while it runs. With the town imported it also walks through the house door and into the house wall. It fights the guardian (hit, dodge, win, lose, restart). It also checks that the Lancer idles, runs and thrusts, and saves screenshots of her and the guardian; look at those, because the checks do not see the guardian.
 
