@@ -51,6 +51,6 @@ FBX in centimetres, pivot at ground centre, front +X, `UCX_` collision. Material
 
 ## Provenance
 
-The look follows the direction the owner picked on 2026-12-30: soft open-world (games named as direction only). `land.py` renders, `grade.py` paints; `wild.py` is copied from `tools/art3d/direction/botw`. Stills are awaiting review, so no full render yet.
+The look follows the direction the owner picked on 2026-12-30: soft open-world (games named as direction only). `land.py` renders, `grade.py` paints; `wild.py` is copied from `tools/art3d/direction/botw`. The owner approved the stills, and the full 1080p30 render (2026-12-31) uses the detailed hero models; the videos are awaiting review.
 
 Shots, props and layout: original work by Claude, built in code in Blender, no image generator. Reused from this repository: the town pieces and textures (see `../environment/town/README.md`), the Mira and Cael models and clips (CC0 base bodies, see `../characters/`), the Alegreya fonts (OFL, `../ui/fonts/`) and the project's own music.
