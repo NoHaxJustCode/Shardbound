@@ -87,6 +87,10 @@ def plain_material(slot, folder, textures):
     rough = editing.create_material_expression(made, unreal.MaterialExpressionConstant, -400, 300)
     rough.r = 0.9
     editing.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    # No shine: the two-tone pass reads the light left on the painted colour.
+    shine = editing.create_material_expression(made, unreal.MaterialExpressionConstant, -400, 420)
+    shine.r = 0.0
+    editing.connect_material_property(shine, "", unreal.MaterialProperty.MP_SPECULAR)
     editing.recompile_material(made)
     library.save_loaded_asset(made)
     return made
@@ -139,13 +143,13 @@ def custom_node(made, code, sources, output):
 
 
 def drawn_material(slot, folder, textures):
-    """Flat colour with one hard shadow, unlit so that no other light touches it."""
+    """Flat colour with one soft-edged shadow, unlit so that no other light touches it."""
     part = slot.split("_")[-1]
     made = fresh(slot, folder)
     made.set_editor_property("two_sided", part in ("Hair", "Cloth"))
     albedo = node(made, unreal.MaterialExpressionTextureSample, 0, texture=textures["T_" + slot[2:] + "_D"])
     sources = [("D", albedo, "RGB"),
-               ("Brightness", node(made, unreal.MaterialExpressionScalarParameter, 1, parameter_name="Brightness", default_value=0.86), "")]
+               ("Brightness", node(made, unreal.MaterialExpressionScalarParameter, 1, parameter_name="Brightness", default_value=1.0), "")]
     lines = "float3 c = D;\n"
     if part == "Eyes":
         made.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -159,7 +163,7 @@ def drawn_material(slot, folder, textures):
                     ("InShadow", node(made, unreal.MaterialExpressionScalarParameter, 4, parameter_name="InShadow", default_value=0.0), "")]
         shaded = "min(D, T)" if darkest else "D * T"
         lines += f"float3 T = float3({', '.join(f'{v:.4f}' for v in linear(tint))});\n"
-        lines += f"if (dot(N, Sun.rgb) < lerp({edge}, 1.01, InShadow)) c = {shaded};\n"
+        lines += f"float e = lerp({edge}, 1.05, InShadow);\nc = lerp({shaded}, c, smoothstep(e - 0.04, e + 0.04, dot(N, Sun.rgb)));\n"
         if part in ("Gear", "Spear", "Sword"):
             orm = textures["T_" + slot[2:] + "_ORM"]
             orm.set_editor_property("srgb", False)
@@ -168,11 +172,8 @@ def drawn_material(slot, folder, textures):
                                      sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS), "RGB"),
                         ("View", node(made, unreal.MaterialExpressionCameraVectorWS, 6), "")]
             lines += "if (Orm.b > 0.5 && Orm.g < 0.275 && dot(N, normalize(View + Sun.rgb)) > 0.955) c *= float3(1.9, 1.85, 1.75);\n"
-    # The screen's film curve would grey the flat colours, so it is undone here (the Narkowicz fit of it).
-    lines += """float3 y = min(c, 0.93);
-float3 a = 2.43 * y - 2.51;
-float3 b = 0.59 * y - 0.03;
-return (-b - sqrt(max(b * b - 0.56 * a * y, 0.0))) / (2.0 * a) * Brightness;"""
+    # The scene has no film curve (wild_land.py's screen pass), so the painted colour is what shows.
+    lines += "return max(c, 0.0) * Brightness;"
     custom = custom_node(made, lines, sources, unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     editing.connect_material_property(custom, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     editing.recompile_material(made)
@@ -211,6 +212,14 @@ def textures_from(source, folder, prefix):
     return found
 
 
+def keep_sharp(pictures):
+    for name, picture in pictures.items():
+        # The clothes are painted at 4096; they keep that size, with mipmaps.
+        unreal.log(f"CHARACTER texture {name} {picture.blueprint_get_size_x()} mips={picture.get_editor_property('mip_gen_settings')}")
+        picture.set_editor_property("never_stream", True)
+        library.save_loaded_asset(picture)
+
+
 def character(source, folder, mesh_file, animations, textures, drawn=False):
     target = f"{ROOT}/{folder}"
     mesh = [a for a in import_file(os.path.join(source, mesh_file), target, mesh_options(True, drawn)) if isinstance(a, unreal.SkeletalMesh)][0]
@@ -233,6 +242,7 @@ def character(source, folder, mesh_file, animations, textures, drawn=False):
 
 mira = os.path.join(ART, "characters", "mira")
 skins = textures_from(mira, "Characters/Mira", "T_Mira")
+keep_sharp(skins)
 character(mira, "Characters/Mira", "SK_Mira.fbx",
           ["A_Mira_Idle", "A_Mira_Walk", "A_Mira_Run", "A_Mira_Lance_Attack"], skins, drawn=True)
 outline_material("Characters/Mira")
@@ -244,6 +254,7 @@ library.save_loaded_asset(spear)
 # Cael has his own skeleton. His outline is Mira's material.
 cael = os.path.join(ART, "characters", "cael")
 his = textures_from(cael, "Characters/Cael", "T_Cael")
+keep_sharp(his)
 character(cael, "Characters/Cael", "SK_Cael.fbx",
           ["A_Cael_Idle", "A_Cael_Walk", "A_Cael_Run", "A_Cael_Slash_Attack"], his, drawn=True)
 sword = [a for a in import_file(os.path.join(cael, "SM_Cael_Sword.fbx"), f"{ROOT}/Characters/Cael", mesh_options(False, True)) if isinstance(a, unreal.StaticMesh)][0]
@@ -262,14 +273,16 @@ character(town, "Characters/Guardian", "SK_Guardian.fbx", ["A_Guardian_Idle", "A
 # The drawn effects: each shape's own colour, unlit, as ShardboundEffects.cpp paints it.
 effect = fresh("M_FX", "Effects")
 paint = node(effect, unreal.MaterialExpressionVertexColor, 0)
-glow = custom_node(effect, """float3 y = min(pow(abs(C), 2.2), 0.93);
-float3 a = 2.43 * y - 2.51;
-float3 b = 0.59 * y - 0.03;
-return (-b - sqrt(max(b * b - 0.56 * a * y, 0.0))) / (2.0 * a) * 0.86;""", [("C", paint, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+glow = custom_node(effect, "return min(pow(abs(C), 2.2), 1.0);", [("C", paint, "")], unreal.CustomMaterialOutputType.CMOT_FLOAT3)
 editing.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 editing.recompile_material(effect)
 library.save_loaded_asset(effect)
 
 # Skeletons are made as a side effect of the mesh import, so save everything that changed.
 library.save_directory(ROOT + "/Characters", True, True)
+# Play.cmd looks for this to know that the figures were imported for the current look.
+fresh("M_Look_SoftTone", "Characters")
+# And for this, that they are the ones with the detailed clothes and faces.
+fresh("M_Look_Detail", "Characters")
+library.save_directory(ROOT + "/Characters/Materials", False, True)
 unreal.log("CHARACTER DONE")
