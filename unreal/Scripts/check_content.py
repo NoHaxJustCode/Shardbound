@@ -44,6 +44,7 @@ def expected(repo):
     sounds += [art / "audio" / "music" / f"{n}.ogg" for n in ("town", "combat")]
     sounds += (repo / "tools" / "audio" / "recordings").glob("footstep_concrete_*.mp3")
     names += [f"Audio/{f.stem}" for f in sounds]
+    names += [f"Gear/{f.stem}" for f in (art / "gear").glob("*.fbx")]
     names += wild(repo)
     return sorted(names)
 

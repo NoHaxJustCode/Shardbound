@@ -8,6 +8,8 @@
 #include "ShardboundCharacter.h"
 #include "ShardboundGuardian.h"
 #include "ShardboundSound.h"
+#include "ShardboundGear.h"
+#include "ShardboundGearUI.h"
 #include "ShardboundPlayerController.h"
 #include "ShardboundOpeningPresentation.h"
 
@@ -29,6 +31,13 @@ void AShardboundHUD::DrawHUD()
 			ShardboundOpeningPresentation::Draw(*this, *Canvas, *Player);
 			return;
 		}
+	}
+	const AShardboundCharacter* Wearer = Cast<AShardboundCharacter>(GetOwningPawn());
+	if (Player && Wearer && Player->GetBag().bOpen)
+	{
+		ShardboundGearUI::Draw(*this, *Canvas, *Wearer->GetGear(), Player->GetBag());
+		ShardboundGearUI::DrawNews(*this, *Canvas, *Wearer->GetGear());
+		return;
 	}
 	const float X = Canvas->ClipX * 0.5f;
 	const float Y = Canvas->ClipY * 0.5f;
@@ -135,7 +144,7 @@ void AShardboundHUD::DrawHUD()
 				GEngine->GetMediumFont(), Scale, Accent);
 		}
 		const FString Hint = Keys->KeyFor(TEXT("Attack")).GetDisplayName(false).ToString() +
-			(Player && Player->IsOpeningPreview() ? TEXT(": attack / interact    Esc: settings") : TEXT(": attack    Tab: change hero    Esc: settings"));
+			(Player && Player->IsOpeningPreview() ? TEXT(": attack / interact    Esc: settings") : TEXT(": attack    I: gear    Tab: change hero    Esc: settings"));
 		// A dark backing, because the pale cobbles swallow small light text.
 		float HintWidth = 0.f;
 		float HintHeight = 0.f;
@@ -149,7 +158,8 @@ void AShardboundHUD::DrawHUD()
 	{
 		if (It->IsEngaged())
 		{
-			Bar(46.f, 520.f, It->GetHealth() / AShardboundGuardian::MaxHealth, FLinearColor(0.85f, 0.25f, 0.1f), TEXT("Stone guardian"));
+			Bar(46.f, 520.f, It->GetHealth() / It->GetMaxHealth(), FLinearColor(0.85f, 0.25f, 0.1f),
+				It->GetTier() > 0 ? *FString::Printf(TEXT("Stone guardian, level %d"), It->GetTier()) : TEXT("Stone guardian"));
 		}
 		if (It->IsMarked(Hero->GetActorLocation()))
 		{
@@ -160,6 +170,7 @@ void AShardboundHUD::DrawHUD()
 			Say(TEXT("THE GUARDIAN FALLS"), Canvas->ClipY * 0.25f, FLinearColor(1.f, 0.85f, 0.4f));
 		}
 	}
+	ShardboundGearUI::DrawNews(*this, *Canvas, *Hero->GetGear());
 	if (!Hero->IsAlive())
 	{
 		Say(TEXT("YOU FALL"), Canvas->ClipY * 0.35f, FLinearColor(1.f, 0.25f, 0.2f));
