@@ -1,6 +1,6 @@
 # UE-NAR-01 — Opening vertical slice: implementation and verification brief
 
-**Status:** Opening structure CONFIRMED by owner, implementation PROPOSED; not implemented or playtested.  
+**Status:** Opening structure CONFIRMED by owner. First opt-in mechanics-preview source implemented, full engine run and owner playtest pending. Current implementation and gaps: [UE-NAR-01 preview delivery](unreal-opening-implementation.md). Remaining design below is PROPOSED.  
 **Baseline:** main d4b52cc83d508e0e184397e9984cf07581c65a6a, reviewed 2026-12-29.  
 **Target:** Windows, Unreal Engine 5.9, C++; approximately fifteen minutes of onboarding leading into the first main story area.
 

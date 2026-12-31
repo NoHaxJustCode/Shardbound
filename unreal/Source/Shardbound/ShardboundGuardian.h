@@ -4,7 +4,7 @@
 #include "GameFramework/Actor.h"
 #include "ShardboundGuardian.generated.h"
 
-class AShardboundCharacter;
+class AShardboundCharacter; class AShardboundPlayerController;
 class UAnimSequence;
 class UCapsuleComponent;
 class USkeletalMeshComponent;
@@ -30,7 +30,11 @@ public:
 	virtual void Tick(float DeltaTime) override;
 
 	/** A hit from the hero. */
-	void Hurt(float Damage);
+	void Hurt(float Damage, bool bBasic = false);
+	bool CanReceiveHit() const;
+	/** Opening only: inert target, practice warning, gated trial and checkpoint. */
+	void UpdateOpening(AShardboundPlayerController& Player);
+	bool InteractOpening(AShardboundPlayerController& Player);
 	/** Back home, standing, with full health. */
 	void Restore();
 
@@ -81,6 +85,14 @@ private:
 	FVector Home = FVector::ZeroVector;
 	FRotator HomeFacing = FRotator::ZeroRotator;
 	FVector Mark = FVector::ZeroVector;
+
+	int32 OpeningStage = INDEX_NONE;
+	bool bVillageCrossed = false;
+	bool bOpeningStandIn = false;
+	double PracticeStarted = -1.0;
+	FVector PracticeMark = FVector::ZeroVector;
+	bool bPracticeEvaded = false;
+	void EnsureOpeningStandIn();
 
 	AShardboundCharacter* Hero() const;
 	/** Draws the warning on the ground for as long as this wind-up lasts. */

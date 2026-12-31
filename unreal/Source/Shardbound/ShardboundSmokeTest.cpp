@@ -21,6 +21,9 @@
 #include "ShardboundSound.h"
 #include "ShardboundTown.h"
 #include "UnrealClient.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "ShardboundOpeningTraining.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSmoke, Log, All);
 
@@ -64,6 +67,12 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 	Wait -= UGameplayStatics::IsGamePaused(this) ? RealDelta : DeltaTime;
 	if (Wait > 0.f)
 	{
+		return;
+	}
+
+	if (FParse::Param(FCommandLine::Get(), TEXT("OpeningSmokeTest")) && !FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")))
+	{
+		TickOpening();
 		return;
 	}
 
@@ -623,6 +632,198 @@ void AShardboundSmokeTest::Tick(float DeltaTime)
 		UE_LOG(LogSmoke, Display, TEXT("SMOKE DONE: %d failures"), Failures);
 		UKismetSystemLibrary::QuitGame(this, Player, EQuitPreference::Quit, false);
 		SetActorTickEnabled(false);
+	}
+	++Step;
+}
+
+
+// Fixture moves between lessons deliberately isolate the real input paths from map navigation.
+// No synthetic completion events, direct damage, cooldown resets or forced victories.
+void AShardboundSmokeTest::TickOpening()
+{
+	using namespace ShardboundOpening;
+	AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(UGameplayStatics::GetPlayerController(this, 0));
+	AShardboundCharacter* Hero = Player ? Player->GetPawn<AShardboundCharacter>() : nullptr;
+	const UShardboundKeyBindings* Keys = GetDefault<UShardboundKeyBindings>();
+	const auto Key = [this, Keys](const TCHAR* Action, bool bDown) { Send(Keys->KeyFor(FName(Action)), bDown); };
+	const auto Finish = [this, Player, &Key]()
+	{
+		for (const TCHAR* Action : { TEXT("MoveForward"), TEXT("MoveBack"), TEXT("Attack"), TEXT("Ability1"), TEXT("Dodge") }) { Key(Action, false); }
+		UE_LOG(LogSmoke, Display, TEXT("OPENING SMOKE DONE: %d failures"), Failures);
+		SetActorTickEnabled(false);
+		UKismetSystemLibrary::QuitGame(this, Player, EQuitPreference::Quit, false);
+	};
+	const auto Expect = [this, &Finish](const TCHAR* Name, bool bPassed)
+	{
+		UE_LOG(LogSmoke, Display, TEXT("OPENING SMOKE %s: %s"), bPassed ? TEXT("PASS") : TEXT("FAIL"), Name);
+		if (!bPassed) { ++Failures; Finish(); }
+		return bPassed;
+	};
+	if (!Player || !Hero)
+	{
+		UE_LOG(LogSmoke, Error, TEXT("OPENING SMOKE FAIL: controller or hero missing"));
+		++Failures;
+		SetActorTickEnabled(false);
+		UKismetSystemLibrary::QuitGame(this, Player, EQuitPreference::Quit, false);
+		return;
+	}
+	const auto& Flow = Player->GetOpeningFlow();
+	const auto Place = [Hero, Player](FVector Spot, float Yaw = 0.f)
+	{
+		Hero->GetCharacterMovement()->StopMovementImmediately();
+		Hero->SetActorLocation(Spot + FVector(0, 0, 120));
+		Player->SetControlRotation(FRotator(-10.f, Yaw, 0));
+	};
+	FString Choice;
+	FParse::Value(FCommandLine::Get(), TEXT("OpeningHero="), Choice);
+	const int32 Pick = Choice.Equals(TEXT("Cael"), ESearchCase::IgnoreCase) ? 1 : 0;
+	Wait = 0.3f;
+	if (Step == 0)
+	{
+		UE_LOG(LogSmoke, Display, TEXT("OPENING SMOKE HERO: %s"), Pick == 0 ? TEXT("Mira") : TEXT("Cael"));
+		if (!Expect(TEXT("prologue starts with no chosen hero"), Player->IsOpeningPreview() && Flow.GetBeat() == EBeat::Prologue && Flow.GetHeroIndex() == INDEX_NONE)) { return; }
+		Send(EKeys::One, true);
+		Key(TEXT("MoveForward"), true);
+		Start = Hero->GetActorLocation();
+	}
+	else if (Step == 1)
+	{
+		Send(EKeys::One, false);
+		Key(TEXT("MoveForward"), false);
+		if (!Expect(TEXT("prologue locks selection and movement"), Flow.GetBeat() == EBeat::Prologue && FVector::Dist2D(Start, Hero->GetActorLocation()) < 10.f)) { return; }
+		if (FParse::Param(FCommandLine::Get(), TEXT("OpeningWatch"))) { Wait = 33.f; }
+		else { Send(EKeys::Enter, true); }
+	}
+	else if (Step == 2)
+	{
+		Send(EKeys::Enter, false);
+		if (!Expect(TEXT("prologue reaches explicit choice"), Flow.GetBeat() == EBeat::Select && Flow.GetHeroIndex() == INDEX_NONE)) { return; }
+		FScreenshotRequest::RequestScreenshot(TEXT("opening_choice"), false, false);
+		Send(Pick == 0 ? EKeys::One : EKeys::Two, true);
+	}
+	else if (Step == 3)
+	{
+		Send(Pick == 0 ? EKeys::One : EKeys::Two, false);
+		if (!Expect(TEXT("chosen hero enters village"), Flow.GetBeat() == EBeat::Village && Flow.GetHeroIndex() == Pick && Hero->GetHeroIndex() == Pick)) { return; }
+		Place(FVector(100, 0, 0));
+		Key(TEXT("MoveForward"), true);
+		Wait = 0.65f;
+	}
+	else if (Step == 4)
+	{
+		Key(TEXT("MoveForward"), false);
+		if (!Expect(TEXT("movement reaches village marker"), Flow.HasReachedVillageMarker())) { return; }
+		Key(TEXT("Attack"), true);
+	}
+	else if (Step == 5)
+	{
+		Key(TEXT("Attack"), false);
+		if (!Expect(TEXT("context click completes village"), Flow.GetBeat() == EBeat::Attack)) { return; }
+		TActorIterator<AShardboundGuardian> Stone(GetWorld());
+		if (!Expect(TEXT("practice target available"), static_cast<bool>(Stone))) { return; }
+		const FVector At = Stone->GetActorLocation();
+		Place(FVector(At.X - 220, At.Y, 0));
+	}
+	else if (Step == 6)
+	{
+		Key(TEXT("Attack"), true);
+		Wait = 1.f;
+	}
+	else if (Step == 7)
+	{
+		Key(TEXT("Attack"), false);
+		if (!Expect(TEXT("actual basic hit completes practice"), Flow.GetBeat() == EBeat::Ability)) { return; }
+		Key(TEXT("Ability1"), true);
+		Wait = 1.5f;
+	}
+	else if (Step == 8)
+	{
+		Key(TEXT("Ability1"), false);
+		if (!Expect(TEXT("actual ability hit completes practice"), Flow.GetBeat() == EBeat::Dodge)) { return; }
+		Place(FVector(350, 0, 0));
+	}
+	else if (Step == 9)
+	{
+		Key(TEXT("Attack"), true);
+		Wait = 0.3f;
+	}
+	else if (Step == 10)
+	{
+		Key(TEXT("Attack"), false);
+		Key(TEXT("MoveBack"), true);
+		Key(TEXT("Dodge"), true);
+		Wait = 0.3f;
+	}
+	else if (Step == 11)
+	{
+		Key(TEXT("Dodge"), false);
+		Key(TEXT("MoveBack"), false);
+		Wait = 1.2f;
+	}
+	else if (Step == 12)
+	{
+		if (!Expect(TEXT("timed actual dodge exits harmless warning"), Flow.GetBeat() == EBeat::Trial && Hero->GetHealth() == Hero->GetMaxHealth())) { return; }
+		Place(FVector(1100, 450, 0));
+	}
+	else if (Step == 13)
+	{
+		Key(TEXT("Attack"), true);
+	}
+	else if (Step == 14)
+	{
+		Key(TEXT("Attack"), false);
+		if (!Expect(TEXT("trial explicitly starts"), Flow.GetBeat() == EBeat::Trial && Flow.IsTrialActive())) { return; }
+		FightTicks = 0;
+	}
+	else if (Step == 15)
+	{
+		// Actual movement and basic attack, with a frame-rate-independent bounded timeout.
+		TActorIterator<AShardboundGuardian> Stone(GetWorld());
+		if (!Stone) { Expect(TEXT("guardian available for trial"), false); return; }
+		const auto Report = [this, &Stone, Hero]()
+		{
+			UE_LOG(LogSmoke, Display, TEXT("Opening trial: %d ticks, hero health %.1f, guardian health %.1f"), FightTicks, Hero->GetHealth(), Stone->GetHealth());
+		};
+		if (Flow.GetBeat() == EBeat::Depart)
+		{
+			Key(TEXT("MoveForward"), false); Key(TEXT("MoveBack"), false); Key(TEXT("Attack"), false); Key(TEXT("Dodge"), false);
+			Report();
+			if (!Expect(TEXT("trial won through real actions"), Hero->IsAlive())) { return; }
+			Place(FVector(-650, 0, 0));
+		}
+		else
+		{
+			if (Flow.NeedsRetry() || !Hero->IsAlive() || ++FightTicks > 1500)
+			{
+				Report();
+				Expect(TEXT("trial won through real actions"), false);
+				return;
+			}
+			const FVector To = Stone->GetActorLocation() - Hero->GetActorLocation();
+			Player->SetControlRotation(FRotator(-10.f, To.Rotation().Yaw, 0.f));
+			const float Reach = Hero->GetKit().Reach + AShardboundGuardian::BodyRadius - 8.f;
+			const bool bBack = Stone->IsWindingUp() && Stone->IsMarked(Hero->GetActorLocation());
+			const bool bForward = !Stone->IsWindingUp() && To.Size2D() > Reach;
+			if (bBack != bFightBack) { Key(TEXT("MoveBack"), bBack); bFightBack = bBack; }
+			if (bForward != bFightForward) { Key(TEXT("MoveForward"), bForward); bFightForward = bForward; }
+			// Walks out of the mark without dodging: a dodge on every wind-up throws the Blade so far that
+			// he never gets back into range. The dodge key itself is checked in the dodge lesson.
+			Key(TEXT("Attack"), !Stone->IsWindingUp() && To.Size2D() <= Reach + 8.f && FightTicks % 2 == 0);
+			Wait = 0.08f;
+			return;
+		}
+	}
+	else if (Step == 16)
+	{
+		Key(TEXT("Attack"), true);
+	}
+	else if (Step == 17)
+	{
+		Key(TEXT("Attack"), false);
+		if (!Expect(TEXT("explicit departure keeps protagonist"), Flow.GetBeat() == EBeat::Complete && Flow.GetHeroIndex() == Pick && !Flow.WasAssisted())) { return; }
+		FScreenshotRequest::RequestScreenshot(TEXT("opening_complete"), false, false);
+		Finish();
+		return;
 	}
 	++Step;
 }

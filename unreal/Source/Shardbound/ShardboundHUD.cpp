@@ -9,6 +9,7 @@
 #include "ShardboundGuardian.h"
 #include "ShardboundSound.h"
 #include "ShardboundPlayerController.h"
+#include "ShardboundOpeningPresentation.h"
 
 void AShardboundHUD::DrawHUD()
 {
@@ -17,6 +18,17 @@ void AShardboundHUD::DrawHUD()
 	if (!Canvas)
 	{
 		return;
+	}
+	const AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(PlayerOwner);
+	if (Player && Player->IsOpeningPreview() && !Player->IsInSettings())
+	{
+		using ShardboundOpening::EBeat;
+		const EBeat Beat = Player->GetOpeningFlow().GetBeat();
+		if (Beat == EBeat::Prologue || Beat == EBeat::Select || Beat == EBeat::Complete)
+		{
+			ShardboundOpeningPresentation::Draw(*this, *Canvas, *Player);
+			return;
+		}
 	}
 	const float X = Canvas->ClipX * 0.5f;
 	const float Y = Canvas->ClipY * 0.5f;
@@ -54,7 +66,6 @@ void AShardboundHUD::DrawHUD()
 		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X + 156.f - Width, Canvas->ClipY - 72.f, Width + 8.f, Height + 4.f);
 		DrawText(Shield, FLinearColor(1.f, 0.8f, 0.4f), X + 160.f - Width, Canvas->ClipY - 70.f, GEngine->GetSmallFont());
 	}
-	const AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(PlayerOwner);
 	if (Player && Player->IsInSettings())
 	{
 		const UShardboundSettings* Settings = GetDefault<UShardboundSettings>();
@@ -123,8 +134,8 @@ void AShardboundHUD::DrawHUD()
 			CentreText(CooldownStatusText(Status, Remaining), Centre, Top + 50.f * Scale, Width - 12.f * Scale,
 				GEngine->GetMediumFont(), Scale, Accent);
 		}
-		const FString Hint = FString::Printf(TEXT("%s: attack    Tab: change hero    Esc: settings"),
-			*Keys->KeyFor(TEXT("Attack")).GetDisplayName(false).ToString());
+		const FString Hint = Keys->KeyFor(TEXT("Attack")).GetDisplayName(false).ToString() +
+			(Player && Player->IsOpeningPreview() ? TEXT(": attack / interact    Esc: settings") : TEXT(": attack    Tab: change hero    Esc: settings"));
 		// A dark backing, because the pale cobbles swallow small light text.
 		float HintWidth = 0.f;
 		float HintHeight = 0.f;
@@ -152,5 +163,9 @@ void AShardboundHUD::DrawHUD()
 	if (!Hero->IsAlive())
 	{
 		Say(TEXT("YOU FALL"), Canvas->ClipY * 0.35f, FLinearColor(1.f, 0.25f, 0.2f));
+	}
+	if (Player && Player->IsOpeningPreview() && !Player->IsInSettings())
+	{
+		ShardboundOpeningPresentation::Draw(*this, *Canvas, *Player);
 	}
 }

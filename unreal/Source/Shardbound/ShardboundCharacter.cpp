@@ -17,6 +17,7 @@
 #include "ShardboundEffects.h"
 #include "ShardboundGameMode.h"
 #include "ShardboundGuardian.h"
+#include "ShardboundPlayerController.h"
 #include "ShardboundLancePath.h"
 #include "ShardboundCombatIntent.h"
 #include "ShardboundSound.h"
@@ -104,6 +105,7 @@ void AShardboundCharacter::Become(int32 Index)
 	Pending.Reset();
 	CancelLance();
 	DodgeReadyAt = 0.0;
+	LastDodgeTime = -1.0;
 	for (double& ReadyAt : AbilityReadyAt)
 	{
 		ReadyAt = 0.0;
@@ -299,6 +301,11 @@ void AShardboundCharacter::Tick(float DeltaTime)
 	Step(DeltaTime);
 	if (!IsAlive())
 	{
+		// The opening has an explicit checkpoint retry. Do not auto-respawn or change its selected hero.
+		if (const AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(Controller); Player && Player->IsOpeningPreview())
+		{
+			return;
+		}
 		// Back at the start after a moment, and the guardian back at its post.
 		if ((DownLeft -= DeltaTime) <= 0.f)
 		{
@@ -341,7 +348,7 @@ void AShardboundCharacter::Tick(float DeltaTime)
 	Animate(DeltaTime);
 	if (StrikeIn > 0.f && (StrikeIn -= DeltaTime) <= 0.f)
 	{
-		Strike(GetKit().Reach, 0.5f, GetKit().Damage);
+		Strike(GetKit().Reach, 0.5f, GetKit().Damage, true);
 	}
 
 	if (DodgeLeft > 0.f)
@@ -369,7 +376,7 @@ void AShardboundCharacter::AimAt(const FVector& Point)
 	}
 }
 
-void AShardboundCharacter::Strike(float Range, float Arc, float Damage)
+void AShardboundCharacter::Strike(float Range, float Arc, float Damage, bool bBasic)
 {
 	const FColor Colour = HeroIndex == 0 ? ShardboundFx::Teal : ShardboundFx::Amber;
 	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
@@ -387,12 +394,12 @@ void AShardboundCharacter::Strike(float Range, float Arc, float Damage)
 		SolidObjects.AddObjectTypesToQuery(ECC_WorldStatic);
 		SolidObjects.AddObjectTypesToQuery(ECC_WorldDynamic);
 		const FCollisionQueryParams Query(NAME_None, false, this);
-		if (!It->IsFallen() && FMath::Abs(Origin.Z - Target.Z) <= HalfHeight
+		if (It->CanReceiveHit() && FMath::Abs(Origin.Z - Target.Z) <= HalfHeight
 			&& Way.Size() - AShardboundGuardian::BodyRadius <= Range
 			&& FVector::DotProduct(Way.GetSafeNormal(), GetActorForwardVector()) >= Arc
 			&& !GetWorld()->LineTraceSingleByObjectType(Block, Origin, End, SolidObjects, Query))
 		{
-			It->Hurt(Damage);
+			It->Hurt(Damage, bBasic);
 			const FVector Spot = It->GetActorLocation() - Way.GetSafeNormal() * AShardboundGuardian::BodyRadius;
 			ShardboundFx::Impact(GetWorld(), FVector(Spot.X, Spot.Y, GetActorLocation().Z + 20.0), Colour, 70.f);
 			// A beat of stillness sells the hit. Only her animation stops, never the game.
@@ -409,7 +416,7 @@ void AShardboundCharacter::Blast(const FVector& From, const FVector& To, float R
 	{
 		const FVector At = It->GetActorLocation();
 		const FVector Flat(At.X, At.Y, From.Z);
-		if (!It->IsFallen() && FMath::PointDistToSegment(Flat, From, FVector(To.X, To.Y, From.Z)) <= Radius + AShardboundGuardian::BodyRadius)
+		if (It->CanReceiveHit() && FMath::PointDistToSegment(Flat, From, FVector(To.X, To.Y, From.Z)) <= Radius + AShardboundGuardian::BodyRadius)
 		{
 			It->Hurt(Damage);
 			const FVector Near = At + (GetActorLocation() - At).GetSafeNormal2D() * AShardboundGuardian::BodyRadius;
@@ -498,7 +505,7 @@ FVector AShardboundCharacter::GroundAim(float Range) const
 	{
 		const FVector To = FVector(It->GetActorLocation().X, It->GetActorLocation().Y, 0.0) - Feet;
 		const double Along = FVector::DotProduct(To, Flat);
-		if (!It->IsFallen() && Along > 0.0 && To.Size() <= Range + AShardboundGuardian::BodyRadius && (To - Flat * Along).Size() < 180.0)
+		if (It->CanReceiveHit() && Along > 0.0 && To.Size() <= Range + AShardboundGuardian::BodyRadius && (To - Flat * Along).Size() < 180.0)
 		{
 			return Feet + To;
 		}
@@ -735,7 +742,7 @@ void AShardboundCharacter::AdvanceLance(float DeltaTime)
 	const FVector End = bBlocked ? Hit.ImpactPoint : Path->GetHead();
 	if (AShardboundGuardian* Guardian = bBlocked ? Cast<AShardboundGuardian>(Hit.GetActor()) : nullptr)
 	{
-		if (!Guardian->IsFallen())
+		if (Guardian->CanReceiveHit())
 		{
 			Guardian->Hurt(20.f);
 			PauseLeft = 0.08f;
@@ -993,6 +1000,8 @@ void AShardboundCharacter::Dodge(FVector2D Direction)
 	{
 		return;
 	}
+	LastDodgeTime = Now;
+	LastDodgeStart = GetActorLocation();
 	DodgeReadyAt = Now + DodgeCooldown;
 	DodgeLeft = DodgeSeconds;
 	DashSpeed = DodgeSpeed;
@@ -1001,6 +1010,20 @@ void AShardboundCharacter::Dodge(FVector2D Direction)
 
 	// Input state was sampled by the controller in this input pass, not the previous movement tick.
 	Heading = ShardboundCombatIntent::DodgeHeading(Direction, GetControlRotation().Yaw, GetActorForwardVector());
+}
+
+void AShardboundCharacter::ResetOpeningCheckpoint(const FVector& At)
+{
+	Become(HeroIndex);
+	DownLeft = 0.f;
+	GetMesh()->SetRelativeRotation(FRotator::ZeroRotator);
+	GetMesh()->GlobalAnimRateScale = 1.f;
+	GetCharacterMovement()->StopMovementImmediately();
+	SetActorLocation(At);
+	if (Controller)
+	{
+		Controller->SetControlRotation(FRotator(-10.f, 0.f, 0.f));
+	}
 }
 
 bool AShardboundCharacter::IsAbilityReady(int32 Slot) const

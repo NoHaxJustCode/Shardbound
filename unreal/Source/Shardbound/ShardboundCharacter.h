@@ -44,6 +44,10 @@ public:
 	void Attack();
 	void UseAbility(int32 Slot);
 	void Dodge(FVector2D Direction = FVector2D::ZeroVector);
+	/** Actual accepted dodge, used only to validate the opening practice. */
+	double GetLastDodgeTime() const { return LastDodgeTime; }
+	FVector GetLastDodgeStart() const { return LastDodgeStart; }
+	void ResetOpeningCheckpoint(const FVector& At);
 
 	bool IsAbilityReady(int32 Slot) const;
 	bool IsDodgeReady() const;
@@ -135,7 +139,7 @@ private:
 	float DownLeft = 0.f;
 
 	/** Hurts the guardian if it is in reach in front of the hero. */
-	void Strike(float Range, float Arc, float Damage);
+	void Strike(float Range, float Arc, float Damage, bool bBasic = false);
 
 	void Animate(float DeltaTime);
 	void Play(UAnimSequence* Animation, bool bLoop, float Rate);
@@ -173,5 +177,7 @@ private:
 	void CaelAbility(int32 Slot);
 	void Dash(float Distance);
 	double DodgeReadyAt = 0.0;
+	double LastDodgeTime = -1.0;
+	FVector LastDodgeStart = FVector::ZeroVector;
 	double AbilityReadyAt[AbilityCount] = {};
 };

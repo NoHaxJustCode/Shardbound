@@ -3,6 +3,11 @@
 #include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "ShardboundPlayerController.h"
+#include "ShardboundOpeningFlow.h"
+#include "ShardboundOpeningTraining.h"
 #include "Engine/SkeletalMesh.h"
 #include "Kismet/GameplayStatics.h"
 #include "ShardboundCharacter.h"
@@ -129,8 +134,46 @@ void AShardboundGuardian::Head(const FVector& Target, float DeltaTime)
 	Play(Walk, true, 1.f);
 }
 
-void AShardboundGuardian::Hurt(float Damage)
+bool AShardboundGuardian::CanReceiveHit() const
 {
+	if (State == EState::Fallen)
+	{
+		return false;
+	}
+	if (const AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(GetWorld()->GetFirstPlayerController()); Player && Player->IsOpeningPreview())
+	{
+		using namespace ShardboundOpening;
+		const FFlow& Flow = Player->GetOpeningFlow();
+		return Flow.GetBeat() == EBeat::Attack || Flow.GetBeat() == EBeat::Ability ||
+			(Flow.GetBeat() == EBeat::Trial && Flow.IsTrialActive());
+	}
+	return true;
+}
+
+void AShardboundGuardian::Hurt(float Damage, bool bBasic)
+{
+	if (AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(GetWorld()->GetFirstPlayerController()); Player && Player->IsOpeningPreview())
+	{
+		using namespace ShardboundOpening;
+		const EBeat Beat = Player->GetOpeningFlow().GetBeat();
+		if (!FMath::IsFinite(Damage) || Damage <= 0.f || !CanReceiveHit())
+		{
+			return;
+		}
+		// The inert target is not killed. This is reached only from validated gameplay damage paths.
+		if (Beat == EBeat::Attack || Beat == EBeat::Ability)
+		{
+			if (Beat == EBeat::Attack && bBasic)
+			{
+				Player->SubmitOpeningEvent(EEvent::TrainingHit, TEXT("dummy"));
+			}
+			else if (Beat == EBeat::Ability && !bBasic)
+			{
+				Player->SubmitOpeningEvent(EEvent::AbilityResolved, TEXT("dummy"));
+			}
+			return;
+		}
+	}
 	if (State == EState::Fallen)
 	{
 		return;
@@ -159,6 +202,14 @@ void AShardboundGuardian::Hurt(float Damage)
 void AShardboundGuardian::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (const AShardboundPlayerController* Player = Cast<AShardboundPlayerController>(GetWorld()->GetFirstPlayerController()); Player && Player->IsOpeningPreview())
+	{
+		if (Player->GetOpeningFlow().GetBeat() != ShardboundOpening::EBeat::Trial
+			|| !Player->GetOpeningFlow().IsTrialActive() || State == EState::Fallen)
+		{
+			return; // no autonomous aggro or later respawn in the opening
+		}
+	}
 	AShardboundCharacter* Target = Hero();
 	if (!Target)
 	{
@@ -253,4 +304,191 @@ void AShardboundGuardian::Tick(float DeltaTime)
 	default:
 		break;
 	}
+}
+
+void AShardboundGuardian::EnsureOpeningStandIn()
+{
+	if (bOpeningStandIn || Figure->GetSkeletalMeshAsset())
+	{
+		return;
+	}
+	if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")))
+	{
+		UStaticMeshComponent* StandIn = NewObject<UStaticMeshComponent>(this, TEXT("OpeningStandIn"));
+		StandIn->SetupAttachment(Solid);
+		StandIn->SetStaticMesh(Mesh);
+		StandIn->SetRelativeScale3D(FVector(2.0, 2.0, 3.4));
+		StandIn->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		AddInstanceComponent(StandIn);
+		StandIn->RegisterComponent();
+		bOpeningStandIn = true;
+	}
+}
+
+void AShardboundGuardian::UpdateOpening(AShardboundPlayerController& Player)
+{
+	using namespace ShardboundOpening;
+	using namespace ShardboundOpeningTraining;
+	AShardboundCharacter* Target = Player.GetPawn<AShardboundCharacter>();
+	if (!Target)
+	{
+		return;
+	}
+	const EBeat Beat = Player.GetOpeningFlow().GetBeat();
+	const int32 Stage = static_cast<int32>(Beat);
+	if (OpeningStage != Stage)
+	{
+		OpeningStage = Stage;
+		bVillageCrossed = false;
+		PracticeStarted = -1.0;
+		bPracticeEvaded = false;
+		const bool bShow = Beat == EBeat::Attack || Beat == EBeat::Ability || Beat == EBeat::Trial;
+		if (bShow)
+		{
+			EnsureOpeningStandIn();
+			Restore();
+		}
+		SetActorHiddenInGame(!bShow);
+		SetActorEnableCollision(bShow);
+
+		FVector Objective;
+		if (GetObjectiveLocation(Player, Objective))
+		{
+			Objective.Z = 8.f;
+			const TWeakObjectPtr<AShardboundGuardian> Self(this);
+			const TWeakObjectPtr<AShardboundPlayerController> OpeningPlayer(&Player);
+			const bool bTargetMarker = Beat == EBeat::Attack || Beat == EBeat::Ability;
+			// A non-colliding ring and short beacon; one effect per beat, discarded on transition.
+			AShardboundEffect::Play(GetWorld(), 86400.f, [Self, OpeningPlayer, Beat, Objective, bTargetMarker](float Age, const FVector&, FSketch& Sketch)
+			{
+				if (!Self.IsValid() || !OpeningPlayer.IsValid() || !OpeningPlayer->IsOpeningPreview() || OpeningPlayer->GetOpeningFlow().GetBeat() != Beat
+					|| (Beat == EBeat::Trial && OpeningPlayer->GetOpeningFlow().IsTrialActive()))
+				{
+					return false;
+				}
+				const float Radius = bTargetMarker ? 130.f : 105.f;
+				Sketch.Arc(Objective, FVector::ForwardVector, FVector::RightVector, Radius, 12.f, 0.f, 360.f, ShardboundFx::Gold);
+				if (!bTargetMarker)
+				{
+					const FVector Base = Objective + FVector(0., 0., 120. + 12. * FMath::Sin(Age * 2.f));
+					Sketch.Gem(Base, Base + FVector(0., 0., 80.), 25.f, ShardboundFx::Gold, ShardboundFx::DeepAmber);
+				}
+				return true;
+			});
+		}
+	}
+	if (Beat == EBeat::Village && !bVillageCrossed && FVector::Dist2D(Target->GetActorLocation(), VillageMarker) <= CrossingDistance)
+	{
+		bVillageCrossed |= Player.SubmitOpeningEvent(EEvent::MarkerReached, TEXT("village_marker"));
+	}
+	else if (Beat == EBeat::Dodge && PracticeStarted >= 0.0)
+	{
+		const double Now = GetWorld()->GetTimeSeconds();
+		const double DodgedAt = Target->GetLastDodgeTime();
+		const bool bOutside = FVector::Dist2D(Target->GetActorLocation(), PracticeMark) > PracticeRadius;
+		if (DodgedAt >= PracticeStarted && DodgedAt <= PracticeStarted + PracticeWindup
+			&& Now - DodgedAt <= DodgeExitWindow
+			&& FVector::Dist2D(Target->GetLastDodgeStart(), PracticeMark) <= PracticeRadius
+			&& bOutside)
+		{
+			bPracticeEvaded = true;
+		}
+		if (Now >= PracticeStarted + PracticeWindup)
+		{
+			const bool bSuccess = bPracticeEvaded && bOutside;
+			PracticeStarted = -1.0;
+			bPracticeEvaded = false;
+			ShardboundFx::Shockwave(GetWorld(), PracticeMark, PracticeRadius, bSuccess ? ShardboundFx::Teal : ShardboundFx::Gold, 0.3f);
+			if (bSuccess)
+			{
+				Player.SubmitOpeningEvent(EEvent::DodgeResolved, TEXT("practice_hazard"));
+			}
+		}
+	}
+	else if (Beat == EBeat::Trial && Player.GetOpeningFlow().IsTrialActive())
+	{
+		if (!Target->IsAlive())
+		{
+			Player.SubmitOpeningEvent(EEvent::TrialFailed, TEXT("training_opponent"));
+		}
+		else if (IsFallen())
+		{
+			Player.SubmitOpeningEvent(EEvent::TrialDefeated, TEXT("training_opponent"));
+		}
+	}
+}
+
+bool AShardboundGuardian::InteractOpening(AShardboundPlayerController& Player)
+{
+	using namespace ShardboundOpening;
+	using namespace ShardboundOpeningTraining;
+	AShardboundCharacter* Target = Player.GetPawn<AShardboundCharacter>();
+	if (!Target || !Player.IsOpeningPreview())
+	{
+		return false;
+	}
+	const FFlow& Flow = Player.GetOpeningFlow();
+	const EBeat Beat = Flow.GetBeat();
+	const FVector At = Target->GetActorLocation();
+	const auto Near = [&At](const FVector& Location, float Distance) { return FVector::Dist2D(At, Location) <= Distance; };
+	if (Beat == EBeat::Village && Near(VillageMarker, InteractionDistance))
+	{
+		if (!bVillageCrossed && Near(VillageMarker, CrossingDistance))
+		{
+			bVillageCrossed |= Player.SubmitOpeningEvent(EEvent::MarkerReached, TEXT("village_marker"));
+		}
+		Player.SubmitOpeningEvent(EEvent::InteractionCompleted, TEXT("village_interaction"));
+		return true;
+	}
+	if (Beat == EBeat::Dodge && Near(VillageMarker, InteractionDistance))
+	{
+		if (PracticeStarted < 0.0 && Target->IsDodgeReady())
+		{
+			PracticeMark = FVector(At.X, At.Y, 8.0);
+			PracticeStarted = GetWorld()->GetTimeSeconds();
+			bPracticeEvaded = false;
+			ShardboundSound::Play(this, "circle_warning");
+			const TWeakObjectPtr<AShardboundGuardian> Self(this);
+			const double Started = PracticeStarted;
+			const FVector Centre = PracticeMark;
+			AShardboundEffect::Play(GetWorld(), PracticeWindup, [Self, Started, Centre](float Age, const FVector&, FSketch& Sketch)
+			{
+				if (!Self.IsValid() || Self->PracticeStarted != Started)
+				{
+					return false;
+				}
+				const float Part = FMath::Clamp(Age / PracticeWindup, 0.f, 1.f);
+				Sketch.Arc(Centre, FVector::ForwardVector, FVector::RightVector, PracticeRadius, 14.f, 0.f, 360.f, ShardboundFx::Red);
+				Sketch.Arc(Centre, FVector::ForwardVector, FVector::RightVector, FMath::Max(8.f, PracticeRadius * Part), 10.f, 0.f, 360.f, ShardboundFx::Flame);
+				return true;
+			});
+		}
+		return true;
+	}
+	if (Beat == EBeat::Trial && Flow.NeedsRetry())
+	{
+		if (Player.SubmitOpeningEvent(EEvent::Retry, TEXT("training_opponent")))
+		{
+			Target->ResetOpeningCheckpoint(TrialMarker + FVector(0., 0., 120.));
+			Restore();
+			// Recreate the start marker after retry even though the beat remains Trial.
+			OpeningStage = INDEX_NONE;
+		}
+		return true;
+	}
+	if (Beat == EBeat::Trial && !Flow.IsTrialActive() && Near(TrialMarker, TrialInteractionDistance))
+	{
+		// Clear practice strikes, projectiles, delayed abilities and cooldowns. The already chosen
+		// hero starts at the same safe checkpoint on every explicit attempt.
+		Target->ResetOpeningCheckpoint(TrialMarker + FVector(0., 0., 120.));
+		Restore();
+		Player.SubmitOpeningEvent(EEvent::TrialStarted, TEXT("training_opponent"));
+		return true;
+	}
+	if (Beat == EBeat::Depart && Near(DepartureMarker, InteractionDistance))
+	{
+		Player.SubmitOpeningEvent(EEvent::DestinationEntered, TEXT("destination"));
+		return true; // Neutral arrival placeholder; no actual story map yet.
+	}
+	return false;
 }
