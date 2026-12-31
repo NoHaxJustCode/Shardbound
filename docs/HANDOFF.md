@@ -1,10 +1,10 @@
 # Handoff: start here
 
-Snapshot: 2026-12-30 (ET). This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
+Snapshot: 2026-12-31 (ET). This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
 
 ## The short version
 
-The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game has been removed from the active tree (D046); it is at commit `de1ab19`, and what the rebuild still needs is in [reference/](../reference/README.md). Unreal C++ is in `unreal/` and **builds and runs on Unreal 5.9**: third-person Lancer or Blade in a town corner with one guardian fight; the owner has tried an early build but not the fight. The next goal is one great first 15 minutes.
+The owner played the Godot game and rejected it, then chose to **rebuild in 3D in Unreal Engine**. The Godot game has been removed from the active tree (D046); it is at commit `de1ab19`, and what the rebuild still needs is in [reference/](../reference/README.md). Unreal C++ is in `unreal/` and **builds, runs and packages on Unreal 5.9**. `main` now has the opt-in opening, the new open world around the town, detailed Mira and Cael, and the guardian fight. The next goal is one great first 15 minutes.
 
 ## Decisions (details in the [decision register](production/decisions.md))
 
@@ -21,7 +21,7 @@ PROPOSED:
 - Pause new chapters and side stories until the first 15 minutes is great (D043).
 - Wren, nine, as the person who is lost. **Not approved.**
 
-## Current execution — 2026-12-30
+## Current execution — 2026-12-31
 
 The owner confirmed D045: **narrated lore cinematic → cinematic choice of Mira/Cael (preview only) → tutorial village → first main story area**. The older Wren-first script is a deferred draft and not the tutorial. The opening implementation and seven parallel task packets are in [UE-NAR-01](production/unreal-opening-slice.md). D003 still requires eight final selectable protagonists. No final lore or locations approved by this change.
 
@@ -29,11 +29,20 @@ The owner confirmed D045: **narrated lore cinematic → cinematic choice of Mira
 |---|---|---|
 | UE-COMBAT-03 / UE-UX-02 | Merged [PR 56](https://github.com/NoHaxJustCode/Shardbound/pull/56); Claude reported 7/7 automation and 68/68 smoke on its branch. | Remaining actual fallback attack and Vault/Lunge direction regressions tracked for later verification; owner feel pending. |
 | UE-COMBAT-04 | Merged [PR 58](https://github.com/NoHaxJustCode/Shardbound/pull/58); guardian recovery 1.1s, Cael careful wins scripted fights. | See [balance report](production/unreal-balance-guardian.md); numbers provisional, human feel pending. |
-| UE-NAR-01 | Opt-in mechanics preview on draft [PR 61](https://github.com/NoHaxJustCode/Shardbound/pull/61): built and tested 2026-12-30 (9/9 automation, 68/68 smoke, 13/13 opening smoke per hero, scripted playthroughs), with two fixes. Not merged, not played by hand. Try it with `unreal/Play.cmd -OpeningPrototype`. | [Implementation and QA](production/unreal-opening-implementation.md); Claude assigned integration, original cinematic/VO/Blender art and packaging work. |
+| UE-NAR-01 | Mechanics preview merged ([PR 61](https://github.com/NoHaxJustCode/Shardbound/pull/61)). Opt-in: `unreal/Play.cmd -OpeningPrototype`. Enter skips the prologue, 1/2 picks Mira/Cael. | [Implementation and QA](production/unreal-opening-implementation.md); owner playtest. |
 | UE-REPO-01 | D046 Unreal-only cleanup merged ([PR 59](https://github.com/NoHaxJustCode/Shardbound/pull/59)): Godot removed, shared audio and fonts moved to `art-source/`. Verified by a fresh-clone build and 68/68 smoke. | Audit/remove active Godot-only paths with recovery and dependency checks; preserve original/shared source assets used by Unreal. |
-| Packaging / human playtest | Pending. | Claude packaging readiness and QA; owner playtest once integrated slice works. |
+| Packaging | Merged ([PR 65](https://github.com/NoHaxJustCode/Shardbound/pull/65)): `unreal/Package.cmd [Development\|Shipping]`, see [setup](technical/unreal-setup.md). Sharp at 4K. No Quit button yet (Alt+F4). | Claude. Add Quit; leave the Shipping `.pdb` out of anything shared. |
+| New world | Merged ([PR 66](https://github.com/NoHaxJustCode/Shardbound/pull/66)), with the detailed heroes and weapon grips. | Owner playtest. |
 
-Previous [PR 53–55 verification](production/unreal-pr53-55-verification.md) is historical baseline, not evidence for the new opening. PR56/58 and Unreal-only PR59 are merged. The opening stays opt-in until verified; no actual narrated video or authored first story area yet. No new protagonist assets or later content expansion until the tutorial slice is demonstrably fun.
+The owner approved merging PRs 61, 65 and 66 ("looks good", 2026-12-31). Whether they played the build by hand is **not known**.
+
+Merged `main` `1b43b83`, checked on the owner's Windows PC (2026-12-31): Python tests 25/25, automation 9/9, 158/158 imported assets, Development and Shipping packaged, smoke 68/68 in 5 of 5 runs, opening smoke 13/13 in 3 of 3 runs for each hero, no crash. Shipping has no log, so it was only checked to reach the hero choice. Nobody has listened to it.
+
+**Open for Codex:** HUD and opening text do not scale with resolution; at 3840x2160 letters are about 15 px tall. Scale them with screen height (HUD and opening sources).
+
+**Watch:** import warns of degenerate tangent bases on 28 town and wild meshes (looked fine in screenshots). One graphics crash while drawing an animated character was seen once during the world work and has not recurred.
+
+No actual narrated video is in the game and there is no authored first story area yet. No new protagonist assets or later content expansion until the tutorial slice is demonstrably fun.
 
 ## What the owner rejected, and why
 

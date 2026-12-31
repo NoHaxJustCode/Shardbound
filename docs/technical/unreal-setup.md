@@ -3,7 +3,7 @@
 Last updated: 2026-12-28.
 
 ## Status: builds and runs
-Verified 2026-12-28 on Windows with Unreal 5.9.0, Visual Studio 2022 17.14 (MSVC 14.44.35230), Windows SDK 10.0.26100: `ShardboundEditor` builds, the game starts in its own window and the self-test below passes. **No person has played it yet**, so feel is unverified. A packaged build has not been tried. Git LFS is not enabled.
+Verified 2026-12-28 on Windows with Unreal 5.9.0, Visual Studio 2022 17.14 (MSVC 14.44.35230), Windows SDK 10.0.26100: `ShardboundEditor` builds, the game starts in its own window and the self-test below passes. **No person has played it yet**, so feel is unverified. Packaging was added later (see below). Git LFS is not enabled.
 
 ## Setting up a machine
 1. Epic Games Launcher: install Unreal 5.9 (about 31 GB without extras).
