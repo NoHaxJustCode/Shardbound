@@ -8,6 +8,7 @@ class UAnimSequence;
 class UCameraComponent;
 class UMaterialInstanceDynamic;
 class USpringArmComponent;
+class UShardboundGear;
 class UStaticMeshComponent;
 class FShardboundLancePath;
 /** What sets one playable hero apart. Distances are centimetres; numbers are provisional. */
@@ -62,7 +63,14 @@ public:
 	void Become(int32 Index);
 	int32 GetHeroIndex() const { return HeroIndex; }
 	const FHeroKit& GetKit() const { return Kit(HeroIndex); }
-	float GetMaxHealth() const { return GetKit().Health; }
+	float GetMaxHealth() const;
+	UShardboundGear* GetGear() const { return Gear; }
+	/** Puts the worn weapon and mantle on the figure, keeping the fight as it is. */
+	void RefreshGear();
+	void Heal(float Amount);
+	/** A shield from gear; as with Guard, the larger wins. */
+	void RaiseShield(float Amount, float Seconds);
+	void RefundCooldowns(float Seconds);
 
 	/** A blow that has landed. */
 	void TakeHit(float Damage);
@@ -131,6 +139,9 @@ private:
 
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> Weapon;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UShardboundGear> Gear;
 
 	/** Blinking, and Cael's serious face while a fight is on. */
 	void Emote(float DeltaTime);

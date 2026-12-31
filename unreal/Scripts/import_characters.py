@@ -270,6 +270,43 @@ for name in ("T_Stone_D", "T_StoneTrim_D", "T_Iron_D", "T_Gold_D", "T_ClothRed_D
         stone[name] = import_file(os.path.join(town, name + ".png"), f"{ROOT}/Characters/Guardian/Textures")[0]
 character(town, "Characters/Guardian", "SK_Guardian.fbx", ["A_Guardian_Idle", "A_Guardian_Walk", "A_Guardian_Slam"], stone)
 
+# Loot weapons and mantles (tools/art3d/gear): a material is only its colour, M_W_rrggbb shaded, M_G_rrggbb glowing.
+def gear_material(slot):
+    path = f"{ROOT}/Gear/Materials/{slot}"
+    if library.does_asset_exist(path):
+        return library.load_asset(path)
+    made = fresh(slot, "Gear")
+    made.set_editor_property("two_sided", True)
+    colour = node(made, unreal.MaterialExpressionConstant3Vector, 0, constant=unreal.LinearColor(*linear("#" + slot[4:]), 1.0))
+    sources = [("D", colour, ""),
+               ("Brightness", node(made, unreal.MaterialExpressionScalarParameter, 1, parameter_name="Brightness", default_value=1.0), "")]
+    if slot.startswith("M_G_"):
+        code = "return D * 1.35 * Brightness;"
+    else:
+        sources += [("N", node(made, unreal.MaterialExpressionVertexNormalWS, 2), ""),
+                    ("Sun", node(made, unreal.MaterialExpressionVectorParameter, 3, parameter_name="SunDirection",
+                                 default_value=unreal.LinearColor(-0.644, -0.372, 0.669, 0.0)), ""),
+                    ("InShadow", node(made, unreal.MaterialExpressionScalarParameter, 4, parameter_name="InShadow", default_value=0.0), "")]
+        tint = ", ".join(f"{v:.4f}" for v in linear(SHADE["Gear"][1]))
+        code = f"float e = lerp(0.1, 1.05, InShadow);\nreturn lerp(D * float3({tint}), D, smoothstep(e - 0.04, e + 0.04, dot(N, Sun.rgb))) * Brightness;"
+    custom = custom_node(made, code, sources, unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    editing.connect_material_property(custom, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    editing.recompile_material(made)
+    library.save_loaded_asset(made)
+    return made
+
+
+gear = os.path.join(ART, "gear")
+for file in sorted(os.listdir(gear)):
+    if not file.endswith(".fbx"):
+        continue
+    mesh = [a for a in import_file(os.path.join(gear, file), f"{ROOT}/Gear", mesh_options(False, True)) if isinstance(a, unreal.StaticMesh)][0]
+    for index, entry in enumerate(mesh.static_materials):
+        mesh.set_material(index, gear_material(str(entry.get_editor_property("material_slot_name")).split(".")[0]))
+    library.save_loaded_asset(mesh)
+library.save_directory(ROOT + "/Gear", True, True)
+unreal.log("GEAR IMPORTED")
+
 # The drawn effects: each shape's own colour, unlit, as ShardboundEffects.cpp paints it.
 effect = fresh("M_FX", "Effects")
 paint = node(effect, unreal.MaterialExpressionVertexColor, 0)

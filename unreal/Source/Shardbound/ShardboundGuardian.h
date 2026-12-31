@@ -39,6 +39,11 @@ public:
 	void Restore();
 
 	float GetHealth() const { return Health; }
+	/** MaxHealth, more for each time it has been beaten. */
+	float GetMaxHealth() const;
+	int32 GetTier() const;
+	/** Gear can slow its walk for a while. */
+	void Slow(float Seconds) { SlowLeft = FMath::Max(SlowLeft, Seconds); }
 	bool IsEngaged() const { return State != EState::Waiting && State != EState::Fallen; }
 	bool IsFallen() const { return State == EState::Fallen; }
 	bool IsWindingUp() const { return State == EState::Windup; }
@@ -82,6 +87,7 @@ private:
 	EState State = EState::Waiting;
 	float Health = MaxHealth;
 	float Timer = 0.f;
+	float SlowLeft = 0.f;
 	FVector Home = FVector::ZeroVector;
 	FRotator HomeFacing = FRotator::ZeroRotator;
 	FVector Mark = FVector::ZeroVector;

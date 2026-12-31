@@ -15,6 +15,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "ShardboundEffects.h"
+#include "ShardboundGear.h"
 #include "ShardboundGameMode.h"
 #include "ShardboundGuardian.h"
 #include "ShardboundPlayerController.h"
@@ -65,6 +66,8 @@ AShardboundCharacter::AShardboundCharacter()
 	Nose->SetRelativeLocation(FVector(45.f, 0.f, 40.f));
 	Nose->SetRelativeScale3D(FVector(0.4f, 0.15f, 0.15f));
 	Nose->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	Gear = CreateDefaultSubobject<UShardboundGear>(TEXT("Gear"));
 }
 
 void AShardboundCharacter::BeginPlay()
@@ -100,7 +103,7 @@ void AShardboundCharacter::Become(int32 Index)
 {
 	HeroIndex = FMath::Clamp(Index, 0, HeroCount - 1);
 	const FHeroKit& Hero = GetKit();
-	Health = Hero.Health;
+	Health = GetMaxHealth();
 	StrikeIn = LanceLeft = DodgeLeft = Shield = ShieldLeft = PauseLeft = 0.f;
 	Pending.Reset();
 	CancelLance();
@@ -150,8 +153,33 @@ void AShardboundCharacter::Become(int32 Index)
 	Body->SetVisibility(false);
 	Nose->SetVisibility(false);
 
+	RefreshGear();
+	Health = GetMaxHealth();
+	Play(Idle, true, 1.f);
+}
+
+void AShardboundCharacter::RefreshGear()
+{
+	Health = FMath::Min(Health, GetMaxHealth());
+	if (Weapon)
+	{
+		Weapon->DestroyComponent();
+		Weapon = nullptr;
+	}
+	Skins.Reset();
+	GetMesh()->EmptyOverrideMaterials();
+	if (!GetMesh()->GetSkeletalMeshAsset())
+	{
+		return;
+	}
+	const FHeroKit& Hero = GetKit();
 	const FString Arm = FString::Printf(TEXT("SM_%s_%s"), Hero.Name, Hero.Weapon);
-	if (UStaticMesh* Held3D = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s%s.%s"), *Home, *Arm, *Arm)))
+	UStaticMesh* Held3D = Gear->WeaponMesh();
+	if (!Held3D)
+	{
+		Held3D = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Shardbound/Characters/%s/%s.%s"), Hero.Name, *Arm, *Arm));
+	}
+	if (Held3D)
 	{
 		UStaticMeshComponent* Held = NewObject<UStaticMeshComponent>(this);
 		Weapon = Held;
@@ -161,8 +189,41 @@ void AShardboundCharacter::Become(int32 Index)
 		Held->RegisterComponent();
 		Draw(Held);
 	}
+	for (UStaticMeshComponent* Part : Gear->Dress())
+	{
+		Draw(Part);
+	}
 	Draw(GetMesh());
-	Play(Idle, true, 1.f);
+}
+
+float AShardboundCharacter::GetMaxHealth() const
+{
+	return GetKit().Health + Gear->BonusHealth();
+}
+
+void AShardboundCharacter::Heal(float Amount)
+{
+	if (IsAlive())
+	{
+		Health = FMath::Min(GetMaxHealth(), Health + Amount);
+	}
+}
+
+void AShardboundCharacter::RaiseShield(float Amount, float Seconds)
+{
+	if (IsAlive() && Amount > Shield)
+	{
+		Shield = Amount;
+		ShieldLeft = Seconds;
+	}
+}
+
+void AShardboundCharacter::RefundCooldowns(float Seconds)
+{
+	for (double& ReadyAt : AbilityReadyAt)
+	{
+		ReadyAt -= Seconds;
+	}
 }
 
 void AShardboundCharacter::Draw(UMeshComponent* Part)
@@ -399,7 +460,7 @@ void AShardboundCharacter::Strike(float Range, float Arc, float Damage, bool bBa
 			&& FVector::DotProduct(Way.GetSafeNormal(), GetActorForwardVector()) >= Arc
 			&& !GetWorld()->LineTraceSingleByObjectType(Block, Origin, End, SolidObjects, Query))
 		{
-			It->Hurt(Damage, bBasic);
+			Gear->Deal(**It, Damage, bBasic);
 			const FVector Spot = It->GetActorLocation() - Way.GetSafeNormal() * AShardboundGuardian::BodyRadius;
 			ShardboundFx::Impact(GetWorld(), FVector(Spot.X, Spot.Y, GetActorLocation().Z + 20.0), Colour, 70.f);
 			// A beat of stillness sells the hit. Only her animation stops, never the game.
@@ -418,7 +479,7 @@ void AShardboundCharacter::Blast(const FVector& From, const FVector& To, float R
 		const FVector Flat(At.X, At.Y, From.Z);
 		if (It->CanReceiveHit() && FMath::PointDistToSegment(Flat, From, FVector(To.X, To.Y, From.Z)) <= Radius + AShardboundGuardian::BodyRadius)
 		{
-			It->Hurt(Damage);
+			Gear->Deal(**It, Damage, false);
 			const FVector Near = At + (GetActorLocation() - At).GetSafeNormal2D() * AShardboundGuardian::BodyRadius;
 			ShardboundFx::Impact(GetWorld(), Near, Colour, 100.f);
 			ShardboundSound::Play(this, HeroIndex == 0 ? "lance_hit" : "sword_hit");
@@ -485,7 +546,7 @@ void AShardboundCharacter::Swing()
 	Play(Lance, false, 1.f);
 	LanceLeft = Lance->GetPlayLength();
 	const float Hit = GetKit().HitAt;
-	Trail(Hit - 0.17f, Hit + 0.08f, HeroIndex == 0 ? ShardboundFx::Teal : ShardboundFx::Amber);
+	Trail(Hit - 0.17f, Hit + 0.08f, Gear->TrailColour(HeroIndex == 0 ? ShardboundFx::Teal : ShardboundFx::Amber));
 }
 
 FVector AShardboundCharacter::GroundAim(float Range) const
@@ -522,6 +583,7 @@ void AShardboundCharacter::TakeHit(float Damage)
 	{
 		return;
 	}
+	Damage *= Gear->DamageTakenFactor();
 	// A shield takes the blow first, and shatters when it is spent.
 	if (Shield > 0.f)
 	{
@@ -618,7 +680,8 @@ void AShardboundCharacter::UseAbility(int32 Slot)
 	}
 	// Cooldowns carried over from the prototype rules, which also charged a resource that is not here yet.
 	static const double Cooldowns[HeroCount][AbilityCount] = { { 3.0, 8.0, 9.0, 25.0 }, { 4.0, 10.0, 7.0, 25.0 } };
-	AbilityReadyAt[Slot] = Now + Cooldowns[HeroIndex][Slot];
+	AbilityReadyAt[Slot] = Now + Cooldowns[HeroIndex][Slot] * Gear->CooldownFactor();
+	Gear->OnAbility();
 	if (HeroIndex == 0)
 	{
 		MiraAbility(Slot);
@@ -744,7 +807,7 @@ void AShardboundCharacter::AdvanceLance(float DeltaTime)
 	{
 		if (Guardian->CanReceiveHit())
 		{
-			Guardian->Hurt(20.f);
+			Gear->Deal(*Guardian, 20.f, false);
 			PauseLeft = 0.08f;
 			ShardboundSound::Play(this, "lance_hit");
 			Shake(4.f);
@@ -1001,6 +1064,7 @@ void AShardboundCharacter::Dodge(FVector2D Direction)
 		return;
 	}
 	LastDodgeTime = Now;
+	Gear->OnDodge();
 	LastDodgeStart = GetActorLocation();
 	DodgeReadyAt = Now + DodgeCooldown;
 	DodgeLeft = DodgeSeconds;

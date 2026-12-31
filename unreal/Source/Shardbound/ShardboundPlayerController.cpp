@@ -13,6 +13,7 @@
 #include "InputMappingContext.h"
 #include "ShardboundCharacter.h"
 #include "ShardboundCombatIntent.h"
+#include "ShardboundGear.h"
 #include "ShardboundKeyBindings.h"
 #include "ShardboundSound.h"
 #include "ShardboundOpeningPresentation.h"
@@ -101,6 +102,18 @@ void AShardboundPlayerController::CaptureMouse(bool bCapture)
 		Mode.SetHideCursorDuringCapture(false);
 		SetInputMode(Mode);
 	}
+}
+
+void AShardboundPlayerController::ToggleBag()
+{
+	// Not in the middle of the opening, and not on top of the settings.
+	if (bOpeningPreview || IsInSettings())
+	{
+		return;
+	}
+	// The same pause and mouse handling as the settings.
+	ToggleSettings();
+	Bag.bOpen = !bMouseCaptured;
 }
 
 void AShardboundPlayerController::ToggleSettings()
@@ -206,6 +219,26 @@ void AShardboundPlayerController::Rebind(FName Action, const FString& KeyName)
 void AShardboundPlayerController::PlayerTick(float DeltaTime)
 {
 	Super::PlayerTick(DeltaTime);
+
+	AShardboundCharacter* Wearer = GetPawn<AShardboundCharacter>();
+	if (WasInputKeyJustPressed(EKeys::I) || (Bag.bOpen && WasInputKeyJustPressed(EKeys::Escape)))
+	{
+		ToggleBag();
+		return;
+	}
+	if (Bag.bOpen)
+	{
+		float MouseX = 0.f;
+		float MouseY = 0.f;
+		int32 Width = 0;
+		int32 Height = 0;
+		GetViewportSize(Width, Height);
+		if (Wearer && WasInputKeyJustPressed(EKeys::LeftMouseButton) && GetMousePosition(MouseX, MouseY))
+		{
+			ShardboundGearUI::Click(*Wearer->GetGear(), Bag, FVector2D(MouseX, MouseY), FVector2D(Width, Height));
+		}
+		return;
+	}
 
 	// Escape pauses combat and opens settings; the second press resumes.
 	if (WasInputKeyJustPressed(EKeys::Escape))
@@ -314,7 +347,7 @@ void AShardboundPlayerController::Look(const FInputActionValue& Value)
 void AShardboundPlayerController::Move(const FInputActionValue& Value, FVector2D Direction)
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing && !IsInSettings() && OpeningGameplayAllowed())
+	if (Hero && !bChoosing && !IsInMenu() && OpeningGameplayAllowed())
 	{
 		Hero->Steer(Direction);
 	}
@@ -323,7 +356,7 @@ void AShardboundPlayerController::Move(const FInputActionValue& Value, FVector2D
 void AShardboundPlayerController::Attack()
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing && !IsInSettings())
+	if (Hero && !bChoosing && !IsInMenu())
 	{
 		if (bOpeningPreview && ShardboundOpeningTraining::Interact(*this)) { return; }
 		if (OpeningCombatAllowed(ShardboundOpening::EBeat::Attack)) { Hero->Attack(); }
@@ -333,7 +366,7 @@ void AShardboundPlayerController::Attack()
 void AShardboundPlayerController::Ability(int32 Slot)
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing && !IsInSettings() && OpeningCombatAllowed(ShardboundOpening::EBeat::Ability))
+	if (Hero && !bChoosing && !IsInMenu() && OpeningCombatAllowed(ShardboundOpening::EBeat::Ability))
 	{
 		Hero->UseAbility(Slot);
 	}
@@ -342,7 +375,7 @@ void AShardboundPlayerController::Ability(int32 Slot)
 void AShardboundPlayerController::Dodge()
 {
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
-	if (Hero && !bChoosing && !IsInSettings() && OpeningCombatAllowed(ShardboundOpening::EBeat::Dodge))
+	if (Hero && !bChoosing && !IsInMenu() && OpeningCombatAllowed(ShardboundOpening::EBeat::Dodge))
 	{
 		// Enhanced Input delegates can execute before the movement delegates. PlayerInput
 		// has already evaluated every key, so sample the currently mapped digital keys.

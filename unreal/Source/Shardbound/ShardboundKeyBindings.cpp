@@ -46,7 +46,7 @@ bool UShardboundKeyBindings::IsAssignableKey(FKey Key)
 {
 	return Key.IsValid() && Key.IsBindableToActions() && Key.IsDigital() && !Key.IsButtonAxis()
 		&& !Key.IsTouch() && !Key.IsGesture() && !Key.IsVirtual() && !Key.IsDeprecated()
-		&& Key != EKeys::AnyKey && Key != EKeys::Escape && Key != EKeys::Tab
+		&& Key != EKeys::AnyKey && Key != EKeys::Escape && Key != EKeys::Tab && Key != EKeys::I
 		&& Key != EKeys::One && Key != EKeys::Two && Key != EKeys::Three && Key != EKeys::Four && Key != EKeys::Five;
 }
 

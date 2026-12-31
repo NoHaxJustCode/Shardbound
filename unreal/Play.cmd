@@ -21,6 +21,7 @@ set "CHARS=%~dp0Content\Shardbound\Characters"
 set "MISSING="
 if not exist "%CHARS%\Mira\Materials\M_Mira_Line.uasset" set MISSING=1
 if not exist "%CHARS%\Cael\SM_Cael_Sword.uasset" set MISSING=1
+if not exist "%~dp0Content\Shardbound\Gear\SM_Gear_Mantle_Mythic_Back.uasset" set MISSING=1
 if not exist "%CHARS%\Guardian\Animations\A_Guardian_Slam.uasset" set MISSING=1
 if not exist "%~dp0Content\Shardbound\Effects\Materials\M_FX.uasset" set MISSING=1
 if defined MISSING (

@@ -12,6 +12,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "ShardboundCharacter.h"
 #include "ShardboundEffects.h"
+#include "ShardboundGear.h"
 #include "ShardboundSound.h"
 
 #define GUARDIAN_HOME TEXT("/Game/Shardbound/Characters/Guardian/")
@@ -63,11 +64,23 @@ void AShardboundGuardian::BeginPlay()
 void AShardboundGuardian::Restore()
 {
 	State = EState::Waiting;
-	Health = MaxHealth;
+	Health = GetMaxHealth();
+	SlowLeft = 0.f;
 	SetActorLocationAndRotation(Home, HomeFacing);
 	Figure->SetRelativeLocation(FVector(0.f, 0.f, -HalfHeight - 10.f));
 	Solid->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 	Play(Idle, true, 1.f);
+}
+
+int32 AShardboundGuardian::GetTier() const
+{
+	const AShardboundCharacter* Target = Hero();
+	return Target ? Target->GetGear()->Tier() : 0;
+}
+
+float AShardboundGuardian::GetMaxHealth() const
+{
+	return MaxHealth * ShardboundLoot::TierHealth(GetTier());
 }
 
 AShardboundCharacter* AShardboundGuardian::Hero() const
@@ -130,7 +143,7 @@ void AShardboundGuardian::Head(const FVector& Target, float DeltaTime)
 	Way.Z = 0.0;
 	SetActorRotation(Way.Rotation());
 	// No path finding: it walks straight and stops at walls.
-	AddActorWorldOffset(Way.GetSafeNormal() * FMath::Min(Way.Size(), Pace * DeltaTime), true);
+	AddActorWorldOffset(Way.GetSafeNormal() * FMath::Min(Way.Size(), Pace * (SlowLeft > 0.f ? 0.6f : 1.f) * DeltaTime), true);
 	Play(Walk, true, 1.f);
 }
 
@@ -195,6 +208,7 @@ void AShardboundGuardian::Hurt(float Damage, bool bBasic)
 		if (AShardboundCharacter* Victor = Hero())
 		{
 			Victor->Shake(12.f);
+			Victor->GetGear()->OnGuardianFallen(GetActorLocation());
 		}
 	}
 }
@@ -216,6 +230,7 @@ void AShardboundGuardian::Tick(float DeltaTime)
 		return;
 	}
 	Timer += DeltaTime;
+	SlowLeft = FMath::Max(0.f, SlowLeft - DeltaTime);
 
 	const float Distance = FVector::Dist2D(Target->GetActorLocation(), GetActorLocation());
 	if (State == EState::Fallen)
@@ -240,6 +255,11 @@ void AShardboundGuardian::Tick(float DeltaTime)
 		if (Target->IsAlive() && Distance <= Sight)
 		{
 			State = EState::Chasing;
+			// The hero and their gear may not have existed when it first stood up.
+			if (Health >= MaxHealth)
+			{
+				Health = GetMaxHealth();
+			}
 		}
 		break;
 	case EState::Returning:
@@ -278,7 +298,7 @@ void AShardboundGuardian::Tick(float DeltaTime)
 		}
 		if (IsMarked(Target->GetActorLocation()))
 		{
-			Target->TakeHit(SlamDamage);
+			Target->TakeHit(SlamDamage * ShardboundLoot::TierDamage(GetTier()));
 		}
 		{
 			const FVector Centre(Mark.X, Mark.Y, 0.0);

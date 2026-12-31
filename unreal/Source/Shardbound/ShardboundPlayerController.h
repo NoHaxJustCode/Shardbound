@@ -4,6 +4,7 @@
 #include "GameFramework/PlayerController.h"
 #include "ShardboundOpeningFlow.h"
 #include "ShardboundOpeningPresentation.h"
+#include "ShardboundGearUI.h"
 #include "ShardboundPlayerController.generated.h"
 class UInputAction;
 class UInputMappingContext;
@@ -22,7 +23,14 @@ public:
 	/** True while the choice of hero is on screen. */
 	bool IsChoosing() const { return bChoosing; }
 	/** True while Escape has freed the mouse, which also shows the sound and shake settings. */
-	bool IsInSettings() const { return !bMouseCaptured; }
+	bool IsInSettings() const { return !bMouseCaptured && !Bag.bOpen; }
+	/** Settings or the gear screen: the hero takes no orders. */
+	bool IsInMenu() const { return !bMouseCaptured; }
+	const ShardboundGearUI::FState& GetBag() const { return Bag; }
+	/** Opens or closes the gear screen (I), pausing the fight as settings do. */
+	void ToggleBag();
+	/** For the gear pictures: what a click on a listed piece does. */
+	void SelectInBag(int32 Id) { Bag.Selected = Id; }
 
 	/** Opt-in tutorial preview; default sandbox behavior is untouched. */
 	ShardboundOpeningPresentation::FState& GetOpeningPresentation() { return OpeningPresentation; }
@@ -52,6 +60,7 @@ private:
 
 	bool bMouseCaptured = true;
 	bool bChoosing = false;
+	ShardboundGearUI::FState Bag;
 	bool bOpeningPreview = false;
 	ShardboundOpening::FFlow OpeningFlow;
 	ShardboundOpeningPresentation::FState OpeningPresentation;
