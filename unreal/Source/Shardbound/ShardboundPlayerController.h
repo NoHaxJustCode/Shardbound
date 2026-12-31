@@ -29,6 +29,8 @@ public:
 	const ShardboundGearUI::FState& GetBag() const { return Bag; }
 	/** Opens or closes the gear screen (I), pausing the fight as settings do. */
 	void ToggleBag();
+	/** For the gear pictures: what a click on a listed piece does. */
+	void SelectInBag(int32 Id) { Bag.Selected = Id; }
 
 	/** Opt-in tutorial preview; default sandbox behavior is untouched. */
 	ShardboundOpeningPresentation::FState& GetOpeningPresentation() { return OpeningPresentation; }

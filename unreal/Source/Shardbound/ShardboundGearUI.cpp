@@ -92,7 +92,7 @@ namespace
 	{
 		const FVector2D Size = Box.GetSize();
 		HUD.DrawRect(FLinearColor(0.035f, 0.055f, 0.085f, Fill), Box.Min.X, Box.Min.Y, Size.X, Size.Y);
-		HUD.DrawRect(FLinearColor(0.22f, 0.3f, 0.39f, 0.25f), Box.Min.X, Box.Min.Y, Size.X, Size.Y * 0.35f);
+		HUD.DrawRect(FLinearColor(0.22f, 0.3f, 0.39f, 0.25f), Box.Min.X, Box.Min.Y, Size.X, FMath::Min(Size.Y * 0.35, 48.0));
 		HUD.DrawRect(Rim, Box.Min.X, Box.Min.Y, Size.X, 2.f);
 	}
 
@@ -110,7 +110,7 @@ void ShardboundGearUI::Draw(AHUD& HUD, UCanvas& Canvas, const UShardboundGear& G
 	Panel(HUD, Sheet.Box(0.f, 0.f, 1200.f, 720.f), FLinearColor(0.6f, 0.8f, 0.95f, 0.6f), 0.9f);
 	const UShardboundGearSave& Data = Gear.Data();
 	Words(HUD, Sheet, 30.f, 24.f, TEXT("GEAR"), FColor::White, 1.7f);
-	Words(HUD, Sheet, 160.f, 34.f, FString::Printf(TEXT("%d of %d in the bag     %d shards     %d protection runes"),
+	Words(HUD, Sheet, 160.f, 34.f, FString::Printf(TEXT("%d of %d in the bag     Shards: %d     Protection runes: %d"),
 		Data.Bag.Num(), BagSize, Data.Shards, Data.Runes), FColor(200, 208, 222));
 	Words(HUD, Sheet, 860.f, 34.f, TEXT("I or Esc: close"), FColor(150, 160, 180));
 	if (Data.Bag.IsEmpty())

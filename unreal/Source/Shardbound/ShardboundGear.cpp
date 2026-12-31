@@ -1,5 +1,9 @@
 #include "ShardboundGear.h"
 
+#include "GameFramework/SpringArmComponent.h"
+
+#include "GameFramework/HUD.h"
+
 #include "AnimationRuntime.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -633,6 +637,13 @@ void UShardboundGear::Show(float DeltaTime)
 	if (ShowStep == 0)
 	{
 		Wearer->bUseControllerRotationYaw = false;
+		// The whole figure in the middle, with nothing over it.
+		if (USpringArmComponent* Arm = Wearer->FindComponentByClass<USpringArmComponent>())
+		{
+			Arm->SocketOffset = FVector(0.0, 0.0, 10.0);
+			Arm->TargetArmLength = 390.f;
+		}
+		Player->GetHUD()->bShowHUD = false;
 		for (int32 I = 0; I < Defs().Num(); ++I)
 		{
 			FGearItem Item;
@@ -665,13 +676,43 @@ void UShardboundGear::Show(float DeltaTime)
 	}
 	if (ShowStep == 21)
 	{
+		if (USpringArmComponent* Arm = Wearer->FindComponentByClass<USpringArmComponent>())
+		{
+			Arm->SocketOffset = FVector(0.0, 70.0, 20.0);
+			Arm->TargetArmLength = 320.f;
+		}
+		Player->GetHUD()->bShowHUD = true;
 		Player->ToggleBag();
 	}
 	else if (ShowStep == 22)
 	{
 		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("gear_%s_bag"), Wearer->GetKit().Name), true, false);
 	}
-	else if (ShowStep == 23)
+	else if (ShowStep == 23 || ShowStep == 25)
+	{
+		const bool bFull = ShowStep == 23;
+		Save->Shards = 20;
+		Save->Runes = 1;
+		for (FGearItem& Item : Save->Bag)
+		{
+			const FDef& Def = Defs()[Item.Def];
+			if (Def.Slot == ESlot::Weapon && Def.Hero == HeroIndex && Def.Rarity == (bFull ? ERarity::Mythic : ERarity::Legendary))
+			{
+				// The longest words the screen has to hold.
+				Item.Enchants = { FracturedSecond };
+				while (bFull && Item.Enchants.Num() < Capacity(Def.Rarity) && AddEnchant(Chance, Item.Enchants))
+				{
+				}
+				Player->SelectInBag(Item.Id);
+			}
+		}
+	}
+	else if (ShowStep == 24 || ShowStep == 26)
+	{
+		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("gear_%s_%s"), Wearer->GetKit().Name,
+			ShowStep == 24 ? TEXT("full") : TEXT("inscribe")), true, false);
+	}
+	else if (ShowStep == 27)
 	{
 		Player->ToggleBag();
 		Wearer->bUseControllerRotationYaw = true;
@@ -690,11 +731,11 @@ void UShardboundGear::Show(float DeltaTime)
 		}
 		ShowWait = 1.f;
 	}
-	else if (ShowStep == 24)
+	else if (ShowStep == 28)
 	{
 		FScreenshotRequest::RequestScreenshot(FString::Printf(TEXT("gear_%s_drops"), Wearer->GetKit().Name), true, false);
 	}
-	else if (ShowStep == 25)
+	else if (ShowStep == 29)
 	{
 		const int32 Had = Save->Bag.Num();
 		Save->Bag.RemoveAll([this](const FGearItem& Item) { return !IsWorn(Item.Id); });
