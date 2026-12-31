@@ -42,7 +42,8 @@ nor write it, and the guardian is unchanged for them.
 guardian, collects the drop and quits; look for `GEAR DONE: 0 failures`.
 
 Verified on Windows, Unreal 5.9: it compiles, imports 181 of 181 assets, the 10 `Shardbound.*` tests, the
-self-test, both opening self-tests and both showcases pass. Saving and loading gear between sessions, the gear
+self-test, both opening self-tests and both showcases pass. A test writes gear to a save and reads it back.
+Keeping gear between two real sessions, the gear
 screen's clicks and how a fight with gear feels have not been tested. Pictures: [gear-pictures](gear-pictures/).
 
 ## Not yet
