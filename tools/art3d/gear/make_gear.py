@@ -299,13 +299,13 @@ def back_epic():
 
 def back_legendary():
     p = Piece("SM_Gear_Mantle_Legendary_Back")   # a sun wheel behind the shoulders
-    centre = Vector((-20, 0, 8))
-    p.ring(centre, 27, 1.6, GOLD, "yz")
-    p.ring(centre, 22, 0.8, SUN, "yz", True)
+    centre = Vector((-20, 0, -10))       # low and small enough to leave the head clear from behind
+    p.ring(centre, 22, 1.6, GOLD, "yz")
+    p.ring(centre, 18, 0.8, SUN, "yz", True)
     for i in range(12):
         t = 2 * math.pi * i / 12
         d = Vector((0, math.cos(t), math.sin(t)))
-        p.gem(centre + d * 29, centre + d * (47 if i % 2 == 0 else 39), 2.6, SUN, sides=4)
+        p.gem(centre + d * 24, centre + d * (38 if i % 2 == 0 else 32), 2.4, SUN, sides=4)
     return p.finish()
 
 
@@ -316,7 +316,7 @@ def back_mythic():
         for i, (y, z, dy, dz) in enumerate(((20, 22, 16, -36), (32, 33, 24, -42), (44, 38, 32, -38), (56, 36, 34, -24), (62, 34, 34, 2))):
             p.gem((-24 - i, y * s, z), (-28 - i, (y + dy) * s, z + dz), 4.2, ROSE, sides=4, waist=0.25)
             p.gem((-24 - i, y * s, z), (-27 - i, (y + dy * 0.6) * s, z + dz * 0.6), 2.2, WHITE, sides=4, waist=0.3)
-    p.ring((-12, 0, 42), 13, 1.1, WHITE, "yz", True)
+    p.ring((-12, 0, 58), 11, 1.1, WHITE, "yz", True)
     return p.finish()
 
 

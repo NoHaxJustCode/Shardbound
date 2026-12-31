@@ -1,4 +1,6 @@
 #include "Misc/AutomationTest.h"
+#include "Kismet/GameplayStatics.h"
+#include "ShardboundGear.h"
 #include "ShardboundLoot.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -35,6 +37,25 @@ bool FShardboundLootTest::RunTest(const FString&)
 		TestTrue(TEXT("pity gives Epic or better"), RollRarity(Chance, 0, Pity) >= ERarity::Epic);
 		TestTrue(TEXT("protected gear is never destroyed"), RollInscribe(Chance, Rarity, false, true) != EInscribed::Destroyed);
 	}
+
+	// What the player owns survives being written and read again, in a slot of its own.
+	const TCHAR* const Slot = TEXT("ShardboundGearTest");
+	UShardboundGearSave* Written = NewObject<UShardboundGearSave>();
+	Written->Bag.Add(Make(Chance, ERarity::Mythic, 0, 7));
+	Written->Worn = { 7, 0, 0, 0 };
+	Written->Kills = 3;
+	Written->Shards = 12;
+	TestTrue(TEXT("gear saves"), UGameplayStatics::SaveGameToSlot(Written, Slot, 0));
+	const UShardboundGearSave* Read = Cast<UShardboundGearSave>(UGameplayStatics::LoadGameFromSlot(Slot, 0));
+	if (TestNotNull(TEXT("gear loads"), Read) && TestEqual(TEXT("bag kept"), Read->Bag.Num(), 1))
+	{
+		TestEqual(TEXT("item kept"), Read->Bag[0].Def, Written->Bag[0].Def);
+		TestTrue(TEXT("enchantments kept"), Read->Bag[0].Enchants == Written->Bag[0].Enchants);
+		TestTrue(TEXT("worn kept"), Read->Worn == Written->Worn);
+		TestEqual(TEXT("kills kept"), Read->Kills, 3);
+		TestEqual(TEXT("shards kept"), Read->Shards, 12);
+	}
+	UGameplayStatics::DeleteGameInSlot(Slot, 0);
 	return true;
 }
 
