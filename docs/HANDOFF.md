@@ -1,6 +1,6 @@
 # Handoff: start here
 
-Snapshot: 2026-12-31 (ET). This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
+Snapshot: 2027-01-01 (ET). This page wins over older documents where they disagree. Labels: **CONFIRMED** means the owner (Avinash) said it; **PROPOSED** means Claude suggested it.
 
 ## The short version
 
@@ -15,6 +15,7 @@ CONFIRMED:
 - About 10 hours long. Only gear farming may be grindy. Gear changes how you look (D038).
 - Fuller map, enterable houses, voiced cutscenes, new animations, real effects (D039).
 - Merge tested, reviewed work without asking. Ask before spending money or signing up to anything (D042).
+- Stylized 3D anime-fantasy aesthetic with physically based materials and high-fidelity parallax occlusion mapping on suitable surfaces (D047); smooth 30 fps cinematics (D048). [Material standard](design/pbr-materials.md).
 
 PROPOSED:
 - Left click attack and interact; Q, E, R, F abilities; Space dodge.
@@ -44,6 +45,12 @@ Merged `main` `1b43b83`, checked on the owner's Windows PC (2026-12-31): Python 
 **Watch:** import warns of degenerate tangent bases on 28 town and wild meshes (looked fine in screenshots). One graphics crash while drawing an animated character was seen once during the world work and has not recurred.
 
 No actual narrated video is in the game and there is no authored first story area yet. No new protagonist assets or later content expansion until the tutorial slice is demonstrably fun.
+
+## Material fidelity work — 2027-01-01
+
+Owner supplied the visual reference and explicitly requested PBR with hyperrealistic POM. Preserve original designs, existing style and gameplay. Start with one cobblestone material and a comparison test scene; do not bulk-replace production materials until Unreal shader compile, real lighting and performance gates pass. Existing `wild_land.py` stylized tone pass may flatten the PBR response; isolate and compare before adjusting it. No PBR material is claimed integrated as of this note. See [material standard](design/pbr-materials.md).
+
+Opening integration (video playback, actual arrival) is being refreshed against the new gear/wild-world main rather than overwriting recently merged contracts. Old draft render PR 63 overlaps main's native render configuration: inspect the remaining differences instead of blindly merging. PR 64 is the high-resolution cinematic source upgrade, dependent on PR 62. Narration is still provisional/unverified.
 
 ## What the owner rejected, and why
 
