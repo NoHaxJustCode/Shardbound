@@ -1,13 +1,14 @@
 """Puts the rendered frames together: drawn sky, paper grain, captions from art-source/opening/narration.csv, name cards,
 scratch music. Writes opening-animatic.mp4, hero-cael.mp4, hero-mira.mp4, opening-captions.srt and a storyboard sheet.
     python finish.py <frames_dir> <out_dir>"""
-import sys, os, csv, subprocess, math
+import sys, os, csv, subprocess, math, argparse
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from concurrent.futures import ProcessPoolExecutor
 
 ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)) + "/../../..")
-from quality import W, H, FPS, ORDER, HERO_SECONDS, px, points, encode_args, verify_clip, sample_frames
+from quality import W, H, FPS, ORDER, HERO_SECONDS, px, points, encode_args, verify_clip, sample_frames, verify_audio
+from narration import build_narration
 FONT = ROOT + "/art-source/ui/fonts/"
 SKY = {"archive": ("#17193f", "#c9789a"), "break": ("#1c1740", "#d0606c"), "five": ("#202a5c", "#8d7fb5"), "gate": ("#2b3566", "#f0a86e"), "title": ("#121430", "#2e3566")}
 with open(ROOT + "/art-source/opening/narration.csv", encoding="utf-8", newline="") as stream:
@@ -82,9 +83,11 @@ def validate_source(src):
                 if frame.size != (W, H):
                     raise ValueError(f"{path}: {frame.size}, expected {(W, H)}; rerender source")
 
-def encode(frames, out, secs, audio=None):
-    subprocess.run(encode_args(frames, out, secs, audio), check=True)
+def encode(frames, out, secs, audio=None, narration=None):
+    subprocess.run(encode_args(frames, out, secs, audio, narration), check=True)
     verify_clip(out, secs)
+    if narration:
+        verify_audio(out, secs)
 
 def stamp(t): ms = round(t * 1000); return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
 
@@ -104,10 +107,28 @@ def finish_samples(src, out):
         encode(d, os.path.join(out, f"sample-{name}.mp4"), 1)
 
 if __name__ == "__main__":
-    src, out = sys.argv[1:3]
-    if "--sample" in sys.argv:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("frames_dir")
+    parser.add_argument("out_dir")
+    parser.add_argument("--sample", action="store_true")
+    parser.add_argument("--voice-dir", help="Per-cue dry 48kHz mono PCM16 WAV files")
+    parser.add_argument("--require-narration", action="store_true")
+    args = parser.parse_args()
+    src, out = args.frames_dir, args.out_dir
+    if args.sample and (args.voice_dir or args.require_narration):
+        parser.error("Quality samples are silent, not narrated exports")
+    if args.require_narration and not args.voice_dir:
+        parser.error("--require-narration needs --voice-dir")
+    if args.sample:
         finish_samples(src, out)
         sys.exit(0)
+    dry_voice = None
+    if args.voice_dir:
+        # Fail before expensive frame work if any line is missing or does not fit.
+        dry_voice = build_narration(ROOT + "/art-source/opening/narration.csv", args.voice_dir,
+                                    os.path.join(out, "opening-narration-dry.wav"))
+    else:
+        print("Scratch export: no narration supplied; not a narrated release.", flush=True)
     validate_source(src); os.makedirs(out, exist_ok=True)
     pro = f"{src}/_pro"; os.makedirs(pro, exist_ok=True); jobs = []; offset = {}; i = 0
     for shot, secs in ORDER:
@@ -118,7 +139,7 @@ if __name__ == "__main__":
         for who in HERO:
             d = f"{src}/_{who}"; os.makedirs(d, exist_ok=True)
             list(ex.map(hero_frame, [(src, d, who, f) for f in range(HERO_SECONDS * FPS)])); encode(d, f"{out}/hero-{who}.mp4", HERO_SECONDS)
-    encode(pro, f"{out}/opening-animatic.mp4", i // FPS, ROOT + "/art-source/audio/music/wilds.ogg")
+    encode(pro, f"{out}/opening-animatic.mp4", i // FPS, ROOT + "/art-source/audio/music/wilds.ogg", dry_voice)
     with open(f"{out}/opening-captions.srt", "w", encoding="utf-8") as s:
         for k, l in enumerate(LINES, 1):
             s.write(f"{k}\n{stamp(offset[l['shot']] + float(l['start']))} --> {stamp(offset[l['shot']] + float(l['end']))}\n{l['text']}\n\n")

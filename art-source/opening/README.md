@@ -15,7 +15,7 @@ python tools/art3d/opening/finish.py $FRAMES $OUT      # opening-animatic.mp4, h
 python tools/art3d/opening/props.py art-source/environment/village $OUT/village-props.png
 ```
 
-Production defaults to **native 2560x1440, 30 fps, 32 Cycles samples**. Set environment variable `SHARDBOUND_CINEMATIC_RES=1080` for native 1920x1080 instead (same 30 fps and timing). All three render scripts must use the same setting and a fresh frame/output directory. The full 47 s prologue contains 1410 frames (1290 Blender shots + 120 compositor title frames); each 6 s hero clip contains 180 frames. No frame duplication, interpolation from 12 fps, or upscaling. Existing cut timing, captions, narrative and scratch bed unchanged.
+Production defaults to **native 2560x1440, 30 fps, 32 Cycles samples**. Set environment variable `SHARDBOUND_CINEMATIC_RES=1080` for native 1920x1080 instead (same 30 fps and timing). All three render scripts must use the same setting and a fresh frame/output directory. The full 47 s prologue contains 1410 frames (1290 Blender shots + 120 compositor title frames); each 6 s hero clip contains 180 frames. No frame duplication, interpolation from 12 fps, or upscaling. Existing cut timing, captions and narrative unchanged; use the optional narrator ingest below for a provisional narrated export.
 
 For Windows PowerShell, use the following equivalent commands with approved local art assets available:
 
@@ -55,7 +55,7 @@ Hero reveals (`hero-cael.mp4`, `hero-mira.mp4`, 6 s each): a close pass up the a
 `narration.csv` holds the lines, IDs and timings (seconds from the start of each shot). Captions are the text fallback and stay on with voice.
 Every claim is something people in the world already believe (docs/design/story.md, "What their people believe"); nothing about what is hidden.
 
-Voice plan, not started:
+Voice plan (final casting and recording not yet approved):
 1. Owner approves or edits the script.
 2. Design three takes of one calm adult narrator with `tools/voices` (Qwen3-TTS VoiceDesign, free, no real person imitated). Not Mira's or Cael's voice.
 3. Owner picks one; make each line by cloning it, one file per ID, 48 kHz 16-bit WAV, with transcript and provenance.
@@ -70,3 +70,35 @@ FBX in centimetres, pivot at ground centre, front +X, `UCX_` collision. Material
 ## Provenance
 
 Shots, props and layout: original work by Claude, built in code in Blender, no image generator. Reused from this repository: the town pieces and textures (see `../environment/town/README.md`), the Mira and Cael models and clips (CC0 base bodies, see `../characters/`), the Alegreya fonts (OFL, `../ui/fonts/`) and the project's own music.
+
+### Provisional narrator ingest (UE-NAR-01)
+
+The source pipeline can now accept one dry original performance per CSV cue, named
+`PRO-001.wav` through `PRO-009.wav` (48 kHz, 16-bit mono PCM). Voice selection
+and the draft script remain owner review gates; a provisional take is sufficient
+for technical playback testing, not approval of the final voice or story.
+
+```powershell
+python tools/art3d/opening/finish.py $FRAMES $OUT --voice-dir $VOICE_DIR --require-narration
+```
+
+All nine files must be present and fit their existing cue windows without time
+stretching. Missing, invalid, clipped, near-silent, overlapping or oversized cues
+fail before frame compositing. The 47-second dry stem is written outside the
+repository, with sample-accurate starts, peak headroom and 10 ms edge fades. The
+existing original scratch music is reduced to 20% beneath the narration. No
+new music, voice, or generated audio binaries are checked in. Keep the voice
+files and their source/transcript/provenance together outside the repository.
+The default command without voice remains a clearly marked scratch-only export.
+
+The narrated MP4 must have a verified stereo 48 kHz AAC stream and the expected
+duration as well as the native CFR video gate. Stream checks cannot establish
+spoken words, natural pacing, intelligibility, or audible Unreal playback:
+listen to each line and the full mix, check captions and click-free transitions,
+then play the actual staged asset in Unreal. Verify both selected hero reveals
+and both natural completion and skip.
+
+Source verification: 14 Python tests passed (6 quality + 8 narration) with
+synthetic PCM test signals, plus Python compile checks. Actual narration files,
+full FFmpeg encoding, Unreal playback and artistic approval are pending.
+

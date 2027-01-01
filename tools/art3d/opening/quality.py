@@ -26,12 +26,26 @@ def px(n):
 def points(coords):
     return [(px(x), px(y)) for x, y in coords]
 
-def encode_args(frames, output, seconds, audio=None):
+def encode_args(frames, output, seconds, audio=None, narration=None):
     """Encode every rendered frame once at native 30fps; no interpolation/upscaling."""
     n = seconds * FPS
     cmd = ["ffmpeg", "-loglevel", "error", "-y", "-framerate", str(FPS),
            "-start_number", "0", "-i", f"{frames}/%05d.png"]
-    if audio:
+    if narration:
+        # Stem is already timed/peak-limited. Keep the bed below the narrator
+        # throughout so cue transitions do not pump or obscure speech.
+        cmd += ["-i", str(narration)]
+        if audio:
+            cmd += ["-i", str(audio), "-filter_complex",
+                    f"[1:a]aformat=sample_rates=48000:channel_layouts=stereo[voice];"
+                    f"[2:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.20,apad,"
+                    f"afade=t=out:st={max(0, seconds - 3)}:d=3[bed];"
+                    f"[voice][bed]amix=inputs=2:duration=first:normalize=0[mix]",
+                    "-map", "0:v:0", "-map", "[mix]"]
+        else:
+            cmd += ["-map", "0:v:0", "-map", "1:a:0"]
+        cmd += ["-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k"]
+    elif audio:
         cmd += ["-i", audio, "-af", f"volume=0.5,apad,afade=t=out:st={max(0, seconds - 3)}:d=3",
                 "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", "192k"]
     return cmd + ["-c:v", "libx264", "-preset", "medium", "-profile:v", "high",
@@ -68,3 +82,19 @@ def verify_clip(path, seconds):
     assert_probe(data, seconds)
     print(json.dumps({"file": str(path), "verified_frames": len(data["frames"]),
                       "video": data["streams"][0], "container": data.get("format")}), flush=True)
+
+def assert_audio_probe(data, seconds):
+    streams = data.get("streams", [])
+    if len(streams) != 1:
+        raise ValueError("Expected one audio stream for narrated export")
+    stream = streams[0]
+    if (stream.get("codec_name"), stream.get("sample_rate"), stream.get("channels")) != ("aac", "48000", 2):
+        raise ValueError(f"Expected stereo AAC at 48kHz: {stream}")
+    if abs(Fraction(stream["duration"]) - seconds) > Fraction(1, 20):
+        raise ValueError(f"Unexpected audio duration: {stream['duration']}")
+
+def verify_audio(path, seconds):
+    raw = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "a",
+        "-show_entries", "stream=codec_name,sample_rate,channels,duration",
+        "-show_streams", "-of", "json", str(path)], text=True)
+    assert_audio_probe(json.loads(raw), seconds)
