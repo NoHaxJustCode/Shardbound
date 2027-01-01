@@ -1,0 +1,8 @@
+# Local Blender-generated map set and provenance manifest. Regenerate from tools/art3d/pbr.
+Cobble_D.png
+Cobble_N.png
+Cobble_ORM.png
+Cobble_H.png
+Cobble.meta.json
+*.blend
+*.blend1
