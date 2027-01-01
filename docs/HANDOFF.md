@@ -22,7 +22,7 @@ PROPOSED:
 - Pause new chapters and side stories until the first 15 minutes is great (D043).
 - Wren, nine, as the person who is lost. **Not approved.**
 
-## Current execution — 2026-12-31
+## Current execution — 2027-01-01
 
 The owner confirmed D045: **narrated lore cinematic → cinematic choice of Mira/Cael (preview only) → tutorial village → first main story area**. The older Wren-first script is a deferred draft and not the tutorial. The opening implementation and seven parallel task packets are in [UE-NAR-01](production/unreal-opening-slice.md). D003 still requires eight final selectable protagonists. No final lore or locations approved by this change.
 
@@ -40,7 +40,7 @@ The owner approved merging PRs 61, 65 and 66 ("looks good", 2026-12-31). Whether
 
 Merged `main` `1b43b83`, checked on the owner's Windows PC (2026-12-31): Python tests 25/25, automation 9/9, 158/158 imported assets, Development and Shipping packaged, smoke 68/68 in 5 of 5 runs, opening smoke 13/13 in 3 of 3 runs for each hero, no crash. Shipping has no log, so it was only checked to reach the hero choice. Nobody has listened to it.
 
-**Open for Codex:** HUD and opening text do not scale with resolution; at 3840x2160 letters are about 15 px tall. Scale them with screen height (HUD and opening sources).
+**HUD / native resolution:** [draft PR 75](https://github.com/NoHaxJustCode/Shardbound/pull/75) stacks on PR 74. Scales Canvas HUD, opening and gear controls; five direct UE 5.9 translation units compiled and nine viewport geometry checks passed. Actual 4K screenshots and live input are still required. The 4K text issue remains in merged main until verified integration.
 
 **Watch:** import warns of degenerate tangent bases on 28 town and wild meshes (looked fine in screenshots). One graphics crash while drawing an animated character was seen once during the world work and has not recurred.
 
@@ -50,7 +50,18 @@ No actual narrated video is in the game and there is no authored first story are
 
 Owner supplied the visual reference and explicitly requested PBR with hyperrealistic POM. Preserve original designs, existing style and gameplay. Start with one cobblestone material and a comparison test scene; do not bulk-replace production materials until Unreal shader compile, real lighting and performance gates pass. Existing `wild_land.py` stylized tone pass may flatten the PBR response; isolate and compare before adjusting it. No PBR material is claimed integrated as of this note. See [material standard](design/pbr-materials.md).
 
-Opening integration (video playback, actual arrival) is being refreshed against the new gear/wild-world main rather than overwriting recently merged contracts. Old draft render PR 63 overlaps main's native render configuration: inspect the remaining differences instead of blindly merging. PR 64 is the high-resolution cinematic source upgrade, dependent on PR 62. Narration is still provisional/unverified.
+### Active review queue — do not merge unverified runtime changes
+
+| Workstream | Exact review head | Verified / next gate |
+|---|---|---|
+| [PR 73: PBR cobble preview](https://github.com/NoHaxJustCode/Shardbound/pull/73) | `b3816699810ee6f852121bf1db9c010fbc2ccfd7` | 37 unit + 1 native 2048 generator/preflight integration tests; standalone HLSL compiled, not UE material permutations. Strict manifest/height encoding gate and fixed-exposure same-camera comparison + 2x2 repeat preview. Actual Blender and Unreal preview, visual approval, GPU frame times required. |
+| [PR 64: 1440p30 cinematic source](https://github.com/NoHaxJustCode/Shardbound/pull/64), depends on PR 62 | `c429a4a56e88fe3f6579b41a62e6ce7c4edc4759` | 14 Python tests; native 30fps frame gate and strict per-cue narrator stem/voice mix. Actual original voice take, full render, ffprobe, listening and real playback still pending. Use a provisional voice for technical QA, final cast/script review remains open. |
+| [PR 74: media, village-to-arrival](https://github.com/NoHaxJustCode/Shardbound/pull/74) | `6684dd85b3921cc8e7cc37081dc163b1a409fd6f` | 17 Python checks; 2 direct UE C++ TU compiles; preserve gear/wild-world contracts. Actual full build, 16 checks for each hero, natural playback and skip, collision-safe arrival and manual traversal still pending. |
+| [PR 75: native HUD](https://github.com/NoHaxJustCode/Shardbound/pull/75), depends on PR 74 | `756f783df5f80bae87b6f5e9526ef7595435b2d2` | 5 direct C++ TU compiles, 9 viewport geometry checks. Full build/link, UE automation, screenshots at native 1080p/1440p/4K/ultrawide, gear mouse interaction required. |
+
+Independent QA rechecked old archived logs: five 68/68 smoke runs and six 13/13 opening runs (both heroes), plus ten successful gear automation records. These predate the above drafts. UE 5.9 is installed and old packaged logs show RTX 5080 D3D12/SM5; don't claim SM6 or change global shader model without an isolated benchmark. No cinematic MP4s in the old package. Local UE commandlet stopped at Turnkey startup before the new Python ran; Blender and ffprobe weren't found on PATH or conventional install locations. Direct Claude project contact was impeded by a Windows Firewall prompt; do not grant network permissions or bypass it. QA requests are on the PR conversations.
+
+Order: verify existing SM5 and optional isolated SM6 PBR preview, render/cast narration, integrate #74 then #75, run full UE automation + 68 baseline + updated 16 checks per route with and without actual media, package in disposable checkout, manually play both routes and evaluate the gameplay/loot. Package.cmd regenerates Content/Shardbound, so keep PBR preview separate. Final performance and owner playtest remain outstanding. Old PR 63 overlaps main's native render configuration; do not blindly merge.
 
 ## What the owner rejected, and why
 
