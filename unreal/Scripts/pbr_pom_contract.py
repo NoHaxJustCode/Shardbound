@@ -3,11 +3,15 @@
 The HLSL body is injected only into the project's generated editor material.
 The Python reference is a small deterministic oracle, not a renderer.
 """
+from hashlib import sha256
+import json
 from math import ceil, hypot, sqrt
 from pathlib import Path
+import re
 import struct
+import zlib
 
-SURFACES = ("Cobble", "Stone", "Wood")
+SURFACES = ("Cobble",)  # Stone and Wood require their own authored contracts.
 SUFFIXES = ("D", "N", "ORM", "H")
 MIN_SIZE, MAX_SIZE = 2048, 4096
 MIN_STEPS, MAX_STEPS = 12, 32
@@ -18,33 +22,121 @@ GRAZE_START, GRAZE_END = 0.06, 0.24
 FADE_NEAR_CM, FADE_FAR_CM = 1000.0, 2400.0
 
 
+# Versioned contract shared with tools/art3d/pbr/make_cobble.py.
+# A manifest is evidence of integrity and declared provenance, not a signature.
+COBBLE_METADATA = {
+    "format_version": 1,
+    "generator": "make_cobble.py",
+    "tile_metres": 2.0,
+    "height_range_metres": 0.035,
+    "normal": "DirectX green down",
+    "height": "linear uint16; white high",
+    "ORM": "linear R AO / G roughness / B metallic=0",
+    "provenance": "Original procedural surface authored for Shardbound; no external assets.",
+}
+
+
+def _chunk(kind, payload):
+    return (struct.pack(">I", len(payload)) + kind + payload
+            + struct.pack(">I", zlib.crc32(kind + payload) & 0xffffffff))
+
+
 def png_size(path: Path):
-    """Inspect the PNG IHDR only; actual image decoding happens in Unreal."""
+    """Preflight exact generator PNG structure, not decoded pixels.
+
+    Check header, color marker and single-IDAT framing. Full file SHA-256
+    validation follows separately. Unreal must still decode/import pixels.
+    """
+    suffix = path.stem.rsplit("_", 1)[-1]
+    if suffix not in SUFFIXES:
+        raise ValueError(f"Unknown map suffix: {path}")
     with path.open("rb") as stream:
         data = stream.read(33)
-    if len(data) != 33 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[8:16] != b"\0\0\0\rIHDR":
-        raise ValueError(f"Invalid PNG header: {path}")
-    width, height, bit_depth, color_type = struct.unpack(">IIBB", data[16:26])
-    # Albedo/normal/ORM must carry distinct RGB channels. Height can also be grayscale.
-    suffix = path.stem.rsplit("_", 1)[-1]
-    permitted_colors = (0, 2, 4, 6) if suffix == "H" else (2, 6)
-    if color_type not in permitted_colors or bit_depth not in (8, 16):
-        raise ValueError(f"Unsupported channel/bit-depth contract: {path}")
-    if width != height or width not in (MIN_SIZE, MAX_SIZE):
-        raise ValueError(f"Use native square 2048px or 4096px maps: {path} ({width}x{height})")
+        if (len(data) != 33 or data[:8] != b"\x89PNG\r\n\x1a\n"
+                or data[8:16] != b"\0\0\0\rIHDR"
+                or data[8:] != _chunk(b"IHDR", data[16:29])):
+            raise ValueError(f"Invalid PNG header: {path}")
+        width, height, bit_depth, color_type, comp, filt, interlace = struct.unpack(">IIBBBBB", data[16:29])
+        expected = (16, 0) if suffix == "H" else (8, 2)
+        if (bit_depth, color_type) != expected or (comp, filt, interlace) != (0, 0, 0):
+            raise ValueError(f"Unsupported channel/bit-depth/encoding contract: {path}; expected {'grayscale16' if suffix == 'H' else 'RGB8'}")
+        if width != height or width not in (MIN_SIZE, MAX_SIZE):
+            raise ValueError(f"Use native square 2048px or 4096px maps: {path} ({width}x{height})")
+        if suffix == "D" and stream.read(13) != _chunk(b"sRGB", b"\0"):
+            raise ValueError(f"Base color must contain the generator sRGB marker: {path}")
+        block = stream.read(8)
+        if len(block) != 8 or block[4:] != b"IDAT":
+            raise ValueError(f"Unexpected PNG color marker or IDAT structure: {path}")
+        length = struct.unpack(">I", block[:4])[0]
+        # The original generator emits one IDAT and one empty IEND; permit no
+        # extra metadata, trailing chunks or truncated compressed payloads.
+        end_offset = stream.tell() + length + 4  # IDAT payload and CRC
+        if not length or end_offset + 12 != path.stat().st_size:
+            raise ValueError(f"Truncated or unexpected PNG framing: {path}")
+        stream.seek(end_offset)
+        if stream.read(12) != _chunk(b"IEND", b""):
+            raise ValueError(f"Invalid PNG end framing: {path}")
     return width, height
 
 
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate manifest field: {key}")
+        result[key] = value
+    return result
+
+
+def _sha256_file(path):
+    digest = sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def validate_sources(root, surface):
+    """Reject missing/changed/uncontracted source sets before Unreal writes."""
     if surface not in SURFACES:
-        raise ValueError(f"Unknown rigid surface: {surface!r}; expected {SURFACES}")
+        raise ValueError(f"Unsupported authored surface: {surface!r}; expected {SURFACES}")
     source = Path(root)
     files = {kind: source / f"{surface}_{kind}.png" for kind in SUFFIXES}
+    manifest_path = source / f"{surface}.meta.json"
+    for path in (*files.values(), manifest_path):
+        if not path.is_file():
+            raise FileNotFoundError(f"Required PBR source file missing: {path}")
+    with manifest_path.open("r", encoding="utf-8") as stream:
+        manifest = json.load(stream, object_pairs_hook=_unique_object)
+    expected_fields = set(COBBLE_METADATA) | {"blender", "seed", "resolution", "sha256"}
+    if not isinstance(manifest, dict) or set(manifest) != expected_fields:
+        raise ValueError("Cobble manifest fields must exactly match the version 1 contract")
+    for key, value in COBBLE_METADATA.items():
+        actual = manifest[key]
+        # bool compares equal to 0/1 in Python; reject incorrect JSON types.
+        if type(actual) is not type(value) or actual != value:
+            raise ValueError(f"Cobble manifest invalid {key}: expected {value!r}")
+    if not isinstance(manifest["blender"], str) or not manifest["blender"].strip():
+        raise ValueError("Cobble manifest must declare Blender version")
+    if type(manifest["seed"]) is not int:
+        raise ValueError("Cobble manifest seed must be an integer")
+    if type(manifest["resolution"]) is not int or manifest["resolution"] not in (MIN_SIZE, MAX_SIZE):
+        raise ValueError("Cobble manifest resolution must be 2048 or 4096")
+    hashes = manifest["sha256"]
+    if not isinstance(hashes, dict) or set(hashes) != {p.name for p in files.values()}:
+        raise ValueError("Cobble manifest sha256 must list exactly the four texture maps")
+    for filename, digest in hashes.items():
+        if not isinstance(digest, str) or re.fullmatch(r"[a-f0-9]{64}", digest) is None:
+            raise ValueError(f"Invalid SHA-256 manifest digest: {filename}")
     sizes = {kind: png_size(path) for kind, path in files.items()}
     if len(set(sizes.values())) != 1:
         raise ValueError(f"Texture maps must share one tile resolution: {sizes}")
+    if next(iter(sizes.values())) != (manifest["resolution"], manifest["resolution"]):
+        raise ValueError("Cobble manifest resolution does not match texture dimensions")
+    for path in files.values():
+        if _sha256_file(path) != hashes[path.name]:
+            raise ValueError(f"SHA-256 mismatch: {path}; regenerate the complete source set")
     return files
-
 
 def smoothstep(lo, hi, value):
     t = max(0.0, min(1.0, (value - lo) / (hi - lo)))

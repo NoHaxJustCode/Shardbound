@@ -27,6 +27,18 @@ SAMPLES = (
     Sample("A_Normal_Only", SURFACE_ROOT + "/MI_Cobble_Flat", (0, -115, 0)),
     Sample("B_Parallax", SURFACE_ROOT + "/MI_Cobble_POM", (0, 115, 0)),
 )
+# Four edge-touching identical 2 m planes let the reviewer inspect both wrap
+# axes, using the same asset, material, UV density, orientation, and height.
+# This is deliberately separate from the A/B swatches.
+REPEAT_SAMPLES = tuple(
+    Sample(f"Repeat_{i}_{j}", SURFACE_ROOT + "/MI_Cobble_POM",
+           (700 + 200 * i, 700 + 200 * j, 0))
+    for i in range(2) for j in range(2)
+)
+REPEAT_CAMERAS = (
+    ("Repeat_Oblique", (400, 800, 280), (0, -35, 0)),
+    ("Repeat_Top", (800, 800, 600), (0, -90, 0)),
+)
 # UE rotation uses roll, pitch, yaw. Cameras look north (+X) at both swatches.
 # Orthographic is avoided: perspective is essential to POM.
 CAMERAS = (
@@ -47,7 +59,7 @@ def create():
     if not isinstance(plane, unreal.StaticMesh):
         raise RuntimeError("Built-in comparison plane is missing")
     surfaces = {}
-    for sample in SAMPLES:
+    for sample in SAMPLES + REPEAT_SAMPLES:
         mat = lib.load_asset(sample.material)
         if not isinstance(mat, unreal.MaterialInterface):
             raise RuntimeError(f"Missing material: {sample.material}; import PBR assets first.")
@@ -65,7 +77,7 @@ def create():
         actor.set_actor_label(label)
         return actor
 
-    for sample in SAMPLES:
+    for sample in SAMPLES + REPEAT_SAMPLES:
         obj = spawn(unreal.StaticMeshActor, sample.name, sample.location)
         comp = obj.get_component_by_class(unreal.StaticMeshComponent)
         if not comp:
@@ -88,7 +100,7 @@ def create():
         comp.set_editor_property("intensity", intensity)
         comp.set_mobility(unreal.ComponentMobility.MOVABLE)
 
-    for name, xyz, rot in CAMERAS:
+    for name, xyz, rot in CAMERAS + REPEAT_CAMERAS:
         camera = spawn(unreal.CameraActor, name, xyz, rot)
         comp = camera.get_component_by_class(unreal.CameraComponent)
         comp.set_editor_property("field_of_view", 75.0)
@@ -97,8 +109,9 @@ def create():
     if not level.save_current_level():
         raise RuntimeError("Comparison map save failed; inspect isolated checkout")
     unreal.log("PBR_COMPARISON CREATED " + MAP)
-    unreal.log("Open map in editor; pilot Compare_HeadOn / Compare_Grazing. "
-               "Do not press Play (this is an editor-only material test).")
+    unreal.log("Open map in editor; lock exposure; pilot Compare_HeadOn / Compare_Grazing. "
+               "For exact A/B, pilot Compare_Close_Normal and switch material on A_Normal_Only. "
+               "Inspect Repeat_Oblique / Repeat_Top for seams. Do not press Play.")
 
 
 if __name__ == "__main__":

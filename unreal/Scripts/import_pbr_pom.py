@@ -179,6 +179,7 @@ def instance(surface, parent, enabled):
 def main():
     surface = os.environ.get("SHARDBOUND_PBR_SURFACE", "Cobble")
     files = validate_sources(SOURCE, surface)
+    unreal.log(f"PBR SOURCE PREFLIGHT PASSED: {surface}; declared provenance, map SHA-256, PNG headers/framing. Pixel decode and rendering not yet verified.")
     if LIBRARY.does_directory_exist(f"{ROOT}/{surface}"):
         # Preserve even incomplete previous runs; manually inspect or use an isolated checkout.
         raise RuntimeError(f"Preview folder already exists; refusing to overwrite: {ROOT}/{surface}")

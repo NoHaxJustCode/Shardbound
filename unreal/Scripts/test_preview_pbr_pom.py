@@ -1,5 +1,5 @@
 import unittest
-from preview_pbr_pom import SAMPLES, CAMERAS, ROOT, MAP
+from preview_pbr_pom import SAMPLES, CAMERAS, REPEAT_SAMPLES, REPEAT_CAMERAS, ROOT, MAP
 
 class ComparisonContractTests(unittest.TestCase):
     def test_equal_geometry_uv_scale(self):
@@ -24,6 +24,18 @@ class ComparisonContractTests(unittest.TestCase):
         self.assertEqual(a[1][2], b[1][2])
         self.assertEqual(a[1][1], -b[1][1])
         self.assertEqual(a[2], b[2])
+
+    def test_repeat_tile_patch_is_contiguous_same_geometry_and_material(self):
+        self.assertEqual(len(REPEAT_SAMPLES), 4)
+        self.assertEqual({s.location for s in REPEAT_SAMPLES},
+                         {(700, 700, 0), (900, 700, 0), (700, 900, 0), (900, 900, 0)})
+        self.assertTrue(all(s.scale == SAMPLES[1].scale and s.material == SAMPLES[1].material
+                            for s in REPEAT_SAMPLES))
+        self.assertEqual(len({s.name for s in SAMPLES + REPEAT_SAMPLES}), 6)
+        for name, xyz, rot in REPEAT_CAMERAS:
+            self.assertTrue(name.startswith("Repeat_"))
+            self.assertEqual(xyz[1], 800)
+            self.assertLess(rot[1], 0)
 
 if __name__ == "__main__":
     unittest.main()

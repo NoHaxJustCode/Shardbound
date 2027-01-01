@@ -52,6 +52,13 @@ highlights or AO multiplication.
 | Cobble_H.png | grayscale16, linear | Height, white = high. sRGB off; use a linear height sampler and preserve suitable precision (avoid severe compression/quantization). Invert only once **if** a selected POM function expects depth (black = high). |
 | Cobble.meta.json | JSON | Seed, dimensions, physical scale, formats, provenance and SHA-256 hashes of the four generated maps. |
 
+UE preflight requires the complete four-map set **and** the original manifest.
+The manifest's exact version-1 generator fields and SHA-256 digests must match
+the actual file bytes, dimensions and encoding. Any missing, re-encoded, mixed
+or edited map is rejected before import; regenerate all four maps together.
+The preflight examines PNG headers/framing, not decoded pixel values, and the
+manifest documents declared provenance rather than authenticating an author.
+
 The height scale is **0.035 m for the full 0–1 map range**; the default
 generated mortar-to-crown span is approximately 0.029 m. Normals derive from
 the same field using central differences with wraparound and physical spacing,
@@ -91,7 +98,12 @@ decoded normal unit-length error 0.0065 from RGB8 quantization. The encoder
 successfully produced bytes for all four maps without creating deliverable
 art files.
 
-The local host did not expose Blender or bpy; **the actual Blender command,
+The generator/importer native-size preflight integration can also be run from
+`unreal/Scripts` with NumPy: `python -B -m unittest -v test_pbr_cobble_integration`.
+It writes actual PNGs and manifest in temporary storage and stubs only the
+Blender version metadata. No generated assets are retained.
+
+At the original test, the host did not expose Blender or bpy; **the actual Blender command,
 preview scene, and visual inspection are unverified**. On the editor/Blender
 host, generate at 2048, inspect 2×2 repetitions and grazing-angle swatches,
 then import the four maps into UE5.9 and compare matched screenshots with
