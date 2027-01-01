@@ -8,6 +8,7 @@
 #include "ShardboundPlayerController.h"
 #include "ShardboundOpeningFlow.h"
 #include "ShardboundOpeningTraining.h"
+#include "ShardboundOpeningArrival.h"
 #include "Engine/SkeletalMesh.h"
 #include "Kismet/GameplayStatics.h"
 #include "ShardboundCharacter.h"
@@ -507,8 +508,11 @@ bool AShardboundGuardian::InteractOpening(AShardboundPlayerController& Player)
 	}
 	if (Beat == EBeat::Depart && Near(DepartureMarker, InteractionDistance))
 	{
-		Player.SubmitOpeningEvent(EEvent::DestinationEntered, TEXT("destination"));
-		return true; // Neutral arrival placeholder; no actual story map yet.
+		if (ShardboundOpeningArrival::Enter(Player))
+		{
+			Player.SubmitOpeningEvent(EEvent::DestinationEntered, TEXT("destination"));
+		}
+		return true; // Stay at Depart if scene creation/teleport failed.
 	}
 	return false;
 }

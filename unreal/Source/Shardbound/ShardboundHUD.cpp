@@ -26,7 +26,7 @@ void AShardboundHUD::DrawHUD()
 	{
 		using ShardboundOpening::EBeat;
 		const EBeat Beat = Player->GetOpeningFlow().GetBeat();
-		if (Beat == EBeat::Prologue || Beat == EBeat::Select || Beat == EBeat::Complete)
+		if (Beat == EBeat::Prologue || Beat == EBeat::Select || Player->GetOpeningPresentation().bRevealActive)
 		{
 			ShardboundOpeningPresentation::Draw(*this, *Canvas, *Player);
 			return;

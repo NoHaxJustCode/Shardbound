@@ -24,6 +24,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "ShardboundOpeningTraining.h"
+#include "ShardboundOpeningArrival.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSmoke, Log, All);
 
@@ -691,20 +692,31 @@ void AShardboundSmokeTest::TickOpening()
 		Send(EKeys::One, false);
 		Key(TEXT("MoveForward"), false);
 		if (!Expect(TEXT("prologue locks selection and movement"), Flow.GetBeat() == EBeat::Prologue && FVector::Dist2D(Start, Hero->GetActorLocation()) < 10.f)) { return; }
-		if (FParse::Param(FCommandLine::Get(), TEXT("OpeningWatch"))) { Wait = 33.f; }
+		if (FParse::Param(FCommandLine::Get(), TEXT("OpeningWatch"))) { Wait = 0.5f; FightTicks = 0; }
 		else { Send(EKeys::Enter, true); }
 	}
 	else if (Step == 2)
 	{
 		Send(EKeys::Enter, false);
-		if (!Expect(TEXT("prologue reaches explicit choice"), Flow.GetBeat() == EBeat::Select && Flow.GetHeroIndex() == INDEX_NONE)) { return; }
+        if (Flow.GetBeat() == EBeat::Prologue && FParse::Param(FCommandLine::Get(), TEXT("OpeningWatch")) && ++FightTicks < 260)
+        {
+            Wait = 0.5f;
+            return;
+        }
+        FightTicks = 0;
+        if (!Expect(TEXT("prologue reaches explicit choice"), Flow.GetBeat() == EBeat::Select && Flow.GetHeroIndex() == INDEX_NONE)) { return; }
 		FScreenshotRequest::RequestScreenshot(TEXT("opening_choice"), false, false);
 		Send(Pick == 0 ? EKeys::One : EKeys::Two, true);
 	}
 	else if (Step == 3)
 	{
 		Send(Pick == 0 ? EKeys::One : EKeys::Two, false);
-		if (!Expect(TEXT("chosen hero enters village"), Flow.GetBeat() == EBeat::Village && Flow.GetHeroIndex() == Pick && Hero->GetHeroIndex() == Pick)) { return; }
+        if (Player->GetOpeningPresentation().bRevealActive && ++FightTicks < 90)
+        {
+            Wait = 0.3f;
+            return;
+        }
+        if (!Expect(TEXT("chosen hero enters village"), Flow.GetBeat() == EBeat::Village && Flow.GetHeroIndex() == Pick && Hero->GetHeroIndex() == Pick && !Player->GetOpeningPresentation().bRevealActive)) { return; }
 		Place(FVector(100, 0, 0));
 		Key(TEXT("MoveForward"), true);
 		Wait = 0.65f;
@@ -821,9 +833,42 @@ void AShardboundSmokeTest::TickOpening()
 	{
 		Key(TEXT("Attack"), false);
 		if (!Expect(TEXT("explicit departure keeps protagonist"), Flow.GetBeat() == EBeat::Complete && Flow.GetHeroIndex() == Pick && !Flow.WasAssisted())) { return; }
-		FScreenshotRequest::RequestScreenshot(TEXT("opening_complete"), false, false);
-		Finish();
-		return;
+        if (!Expect(TEXT("physical arrival scene entered"), ShardboundOpeningArrival::Contains(Hero->GetActorLocation()) &&
+            FVector::Dist2D(Hero->GetActorLocation(), ShardboundOpeningArrival::SpawnLocation()) < 300.f)) { return; }
+        FScreenshotRequest::RequestScreenshot(TEXT("opening_arrival"), false, false);
+        Start = Hero->GetActorLocation();
+        Key(TEXT("MoveForward"), true);
+        FightTicks = 0;
+        Wait = 0.5f;
+    }
+    else if (Step == 18)
+    {
+        const FVector At = Hero->GetActorLocation();
+        const bool bReachedPlaza = FVector::Dist2D(At, ShardboundOpeningArrival::PlazaLocation()) < 300.f;
+        if (!bReachedPlaza && ShardboundOpeningArrival::Contains(At) && ++FightTicks < 24) { Wait = 0.35f; return; }
+        Key(TEXT("MoveForward"), false);
+        if (!Expect(TEXT("arrival remains navigable"), bReachedPlaza && ShardboundOpeningArrival::Contains(At) &&
+            At.X - Start.X > 2000.f)) { return; }
+        FScreenshotRequest::RequestScreenshot(TEXT("opening_arrival_walk"), false, false);
+        FightTicks = 0;
+    }
+    else if (Step == 19)
+    {
+        if (!Hero->IsDodgeReady() && ++FightTicks < 30) { Wait = 0.5f; return; }
+        Start = Hero->GetActorLocation();
+        Key(TEXT("MoveBack"), true);
+        Key(TEXT("Dodge"), true);
+        Wait = 0.4f;
+    }
+    else if (Step == 20)
+    {
+        Key(TEXT("MoveBack"), false);
+        Key(TEXT("Dodge"), false);
+        if (!Expect(TEXT("arrival permits learned dodge"), !Hero->IsDodgeReady() &&
+            ShardboundOpeningArrival::Contains(Hero->GetActorLocation()) &&
+            Start.X - Hero->GetActorLocation().X > 150.f)) { return; }
+        Finish();
+        return;
 	}
 	++Step;
 }

@@ -19,19 +19,36 @@ REQUIRED = frozenset((
     "trial explicitly starts",
     "trial won through real actions",
     "explicit departure keeps protagonist",
+    "physical arrival scene entered",
+    "arrival remains navigable",
+    "arrival permits learned dodge",
 ))
 ENGINE = re.compile(r"LogInit: Engine Version: 5\.9\.\d+(?:[-+\s]|$)")
 MARKER = re.compile(r"LogSmoke: Display: OPENING SMOKE (PASS|FAIL): (.+)$")
 HERO = re.compile(r"LogSmoke: Display: OPENING SMOKE HERO: (Mira|Cael)$")
 DONE = re.compile(r"LogSmoke: Display: OPENING SMOKE DONE: (\d+) failures$")
+MEDIA = re.compile(r"LogTemp: Display: OPENING MEDIA (opening-animatic|hero-mira|hero-cael)\.mp4 (FRAME (\d+)x(\d+)|FINISHED|FALLBACK|STOPPED|MISSING)$")
 
-def verify(lines, hero):
+def verify(lines, hero, require_media=False):
     passed, errors, engines, heroes, done = Counter(), [], [], [], []
+    media = {}
     for raw in lines:
         line = raw.strip()
         if "LogInit: Engine Version:" in line:
             engines.append(bool(ENGINE.search(line)))
         mark, chosen, finish = MARKER.search(line), HERO.search(line), DONE.search(line)
+        media_event = MEDIA.search(line)
+        if require_media and media_event:
+            clip, action, width, height = media_event.groups()
+            if done:
+                errors.append(f"Media event after completion: {clip}")
+            events = media.setdefault(clip, [])
+            if action.startswith("FRAME"):
+                if int(width) < 1920 or int(height) < 1080:
+                    errors.append(f"Media texture below 1080p: {clip} {width}x{height}")
+                events.append("FRAME")
+            else:
+                events.append(action)
         if mark:
             if done or heroes != [hero]:
                 errors.append("Check outside selected session: " + mark[2])
@@ -55,15 +72,23 @@ def verify(lines, hero):
         errors.append("Missing or nonzero completion")
     errors.extend("Missing: " + name for name in sorted(REQUIRED - passed.keys()))
     errors.extend("Duplicate: " + name for name, count in sorted(passed.items()) if count != 1)
+    if require_media:
+        expected = {"opening-animatic", f"hero-{hero.lower()}"}
+        if set(media) != expected:
+            errors.append("Unexpected/missing cinematic clip evidence")
+        for clip in sorted(expected):
+            if media.get(clip) != ["FRAME", "FINISHED"]:
+                errors.append(f"{clip}: expected one submitted media texture and one natural finish, got {media.get(clip, [])}")
     return REQUIRED & passed.keys(), errors
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
     parser.add_argument("--hero", required=True, choices=("Mira", "Cael"))
+    parser.add_argument("--require-media", action="store_true", help="Require 1080p+ submitted texture and natural finish for prologue and selected hero; run with -OpeningWatch and staged clips.")
     args = parser.parse_args()
     with args.log.open(encoding="utf-8-sig", errors="replace") as lines:
-        passed, errors = verify(lines, args.hero)
+        passed, errors = verify(lines, args.hero, args.require_media)
     print(f"{args.hero}: {len(passed)}/{len(REQUIRED)} required checks")
     for error in errors:
         print("FAIL: " + error, file=sys.stderr)

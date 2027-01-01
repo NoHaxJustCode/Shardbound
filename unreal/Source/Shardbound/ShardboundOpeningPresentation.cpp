@@ -17,6 +17,7 @@
 #include "ShardboundHUD.h"
 #include "ShardboundKeyBindings.h"
 #include "ShardboundOpeningFlow.h"
+#include "ShardboundOpeningArrival.h"
 #include "ShardboundPlayerController.h"
 
 namespace ShardboundOpeningPresentation
@@ -258,6 +259,11 @@ namespace ShardboundOpeningPresentation
 					Second = TEXT("Use your abilities when they are ready.");
 				}
 				break;
+			case EBeat::Complete:
+				Heading = TEXT("First story area");
+				First = TEXT("Explore the arrival street and plaza.");
+				Second = TEXT("Tutorial complete. Story content is still in development.");
+				break;
 			case EBeat::Depart:
 				Heading = TEXT("Leave the training village");
 				First = TEXT("Follow the exit marker.");
@@ -311,10 +317,24 @@ namespace ShardboundOpeningPresentation
 				Preview->Destroy();
 			}
 		}
+		ShardboundOpeningMedia::Stop(State.Media);
 		State = FState{};
 	}
 
-	void Tick(AShardboundPlayerController& Player, float DeltaTime)
+	void StartReveal(AShardboundPlayerController& Player, int32 HeroIndex)
+    {
+        FState& State = Player.GetOpeningPresentation();
+        State.Stage = static_cast<int32>(EBeat::Village);
+        State.bRevealActive = ShardboundOpeningMedia::Start(State.Media, Player,
+            HeroIndex == 0 ? ShardboundOpeningMedia::EClip::Mira : ShardboundOpeningMedia::EClip::Cael);
+    }
+
+    void Pause(AShardboundPlayerController& Player)
+    {
+        ShardboundOpeningMedia::Tick(Player.GetOpeningPresentation().Media, 0.f, true);
+    }
+
+    void Tick(AShardboundPlayerController& Player, float DeltaTime)
 	{
 		if (!Player.IsOpeningPreview())
 		{
@@ -327,12 +347,43 @@ namespace ShardboundOpeningPresentation
 			Reset(Player);
 			State.Stage = static_cast<int32>(Beat);
 		}
-		if (Beat != EBeat::Prologue && Beat != EBeat::Select)
+        using ShardboundOpeningMedia::EStatus;
+        if (State.bRevealActive)
+        {
+            State.MediaSeconds += FMath::Max(0.f, DeltaTime);
+            const EStatus Status = ShardboundOpeningMedia::Tick(State.Media, DeltaTime, false);
+            if (Status == EStatus::Finished || Status == EStatus::Fallback || State.MediaSeconds >= 20.f ||
+                Player.WasInputKeyJustPressed(EKeys::Enter))
+            {
+                ShardboundOpeningMedia::Stop(State.Media);
+                State.bRevealActive = false;
+            }
+            return;
+        }
+        if (Beat != EBeat::Prologue && Beat != EBeat::Select)
 		{
 			return;
 		}
 		BeginCamera(Player, State, Beat);
-		State.Seconds += FMath::Max(0.f, DeltaTime);
+        if (Beat == EBeat::Prologue)
+        {
+            if (!State.bMediaAttempted)
+            {
+                State.bMediaAttempted = true;
+                ShardboundOpeningMedia::Start(State.Media, Player, ShardboundOpeningMedia::EClip::Prologue);
+            }
+            State.MediaSeconds += FMath::Max(0.f, DeltaTime);
+            const EStatus Status = ShardboundOpeningMedia::Tick(State.Media, DeltaTime, false);
+            if (Status == EStatus::Finished)
+            {
+                Player.SubmitOpeningEvent(EEvent::PrologueFinished, ShardboundOpening::Id::Prologue());
+                Reset(Player);
+                return;
+            }
+            if (Status != EStatus::Fallback && State.MediaSeconds < 90.f) { return; }
+            ShardboundOpeningMedia::Stop(State.Media);
+        }
+        State.Seconds += FMath::Max(0.f, DeltaTime);
 		if (ACameraActor* Camera = State.Camera.Get())
 		{
 			if (Beat == EBeat::Prologue)
@@ -369,9 +420,24 @@ namespace ShardboundOpeningPresentation
 			return false;
 		}
 		const float S = FMath::Clamp(H / 900.f, 0.7f, 1.25f);
-		if (Beat == EBeat::Prologue)
-		{
-			const FShot& Shot = Prologue[ActiveShot(Player.GetOpeningPresentation().Seconds)];
+        const FState& State = Player.GetOpeningPresentation();
+        if (State.bRevealActive || (Beat == EBeat::Prologue &&
+            ShardboundOpeningMedia::GetStatus(State.Media) != ShardboundOpeningMedia::EStatus::Fallback))
+        {
+            if (!ShardboundOpeningMedia::Draw(State.Media, Canvas, FVector2D::ZeroVector, FVector2D(W, H)))
+            {
+                HUD.DrawRect(Ink, 0.f, 0.f, W, H);
+                Centre(HUD, TEXT("Preparing cinematic..."), W * 0.5f, H * 0.45f, W - 40.f,
+                    GEngine->GetMediumFont(), 1.2f * S, Pearl);
+            }
+            HUD.DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.85f), 0.f, H - 34.f * S, W, 34.f * S);
+            Centre(HUD, TEXT("Enter: skip     Escape: pause / settings"), W * 0.5f, H - 28.f * S,
+                W - 32.f, GEngine->GetMediumFont(), 0.95f * S, Mist);
+            return true;
+        }
+        if (Beat == EBeat::Prologue)
+        {
+            const FShot& Shot = Prologue[ActiveShot(Player.GetOpeningPresentation().Seconds)];
 			// Protect readable captions from bright backgrounds, preserving the live town shot.
 			HUD.DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.85f), 0.f, 0.f, W, 75.f * S);
 			Centre(HUD, Shot.Heading, W * 0.5f, 16.f * S, W - 40.f, GEngine->GetLargeFont(), 1.2f * S, Gold);
@@ -405,17 +471,6 @@ namespace ShardboundOpeningPresentation
 				Centre(HUD, I == 0 ? TEXT("Press 1 to choose Mira") : TEXT("Press 2 to choose Cael"), CX,
 					Top + 105.f * S, CardW - 24.f, GEngine->GetMediumFont(), 1.f * S, Colour);
 			}
-			return true;
-		}
-		if (Beat == EBeat::Complete)
-		{
-			HUD.DrawRect(FLinearColor(0.025f, 0.04f, 0.06f, 0.92f), 0.f, 0.f, W, H);
-			Centre(HUD, TEXT("Tutorial complete"), W * 0.5f, H * 0.34f, W - 40.f,
-				GEngine->GetLargeFont(), 1.8f * S, Pearl);
-			Centre(HUD, TEXT("Your next destination is the first story area."), W * 0.5f, H * 0.45f, W - 40.f,
-				GEngine->GetMediumFont(), 1.2f * S, Mist);
-			Centre(HUD, TEXT("Story destination placeholder - this is the end of the preview."), W * 0.5f,
-				H * 0.52f, W - 40.f, GEngine->GetMediumFont(), 1.f * S, Gold);
 			return true;
 		}
 		Objective(HUD, Canvas, Player);

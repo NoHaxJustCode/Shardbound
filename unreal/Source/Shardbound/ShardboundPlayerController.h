@@ -62,6 +62,7 @@ private:
 	bool bChoosing = false;
 	ShardboundGearUI::FState Bag;
 	bool bOpeningPreview = false;
+	bool bOpeningMusicStarted = false;
 	ShardboundOpening::FFlow OpeningFlow;
 	ShardboundOpeningPresentation::FState OpeningPresentation;
 	bool OpeningGameplayAllowed() const;

@@ -32,10 +32,10 @@ void AShardboundPlayerController::BeginPlay()
 	Super::BeginPlay();
 
 	CaptureMouse(true);
-	GetWorld()->SpawnActor<AShardboundMusic>();
 	// The game opens on the choice of hero, unless the command line has already made it.
 	bOpeningPreview = (FParse::Param(FCommandLine::Get(), TEXT("OpeningPrototype")) || FParse::Param(FCommandLine::Get(), TEXT("OpeningSmokeTest"))) && !FParse::Param(FCommandLine::Get(), TEXT("SmokeTest"));
 	OpeningFlow.Reset();
+	if (!bOpeningPreview) { GetWorld()->SpawnActor<AShardboundMusic>(); }
 	FString Wanted;
 	bChoosing = !bOpeningPreview && !FParse::Param(FCommandLine::Get(), TEXT("SmokeTest")) && !FParse::Value(FCommandLine::Get(), TEXT("Hero="), Wanted);
 	if (PlayerCameraManager)
@@ -76,14 +76,14 @@ bool AShardboundPlayerController::OpeningGameplayAllowed() const
 	using namespace ShardboundOpening;
 	if (!bOpeningPreview) { return true; }
 	const EBeat Beat = OpeningFlow.GetBeat();
-	return Beat != EBeat::Prologue && Beat != EBeat::Select && Beat != EBeat::Complete && !OpeningFlow.NeedsRetry();
+	return Beat != EBeat::Prologue && Beat != EBeat::Select && !OpeningPresentation.bRevealActive && !OpeningFlow.NeedsRetry();
 }
 
 bool AShardboundPlayerController::OpeningCombatAllowed(ShardboundOpening::EBeat PracticeBeat) const
 {
 	using namespace ShardboundOpening;
 	return !bOpeningPreview || (OpeningGameplayAllowed() &&
-		(OpeningFlow.GetBeat() == PracticeBeat || (OpeningFlow.GetBeat() == EBeat::Trial && OpeningFlow.IsTrialActive())));
+		(OpeningFlow.GetBeat() == EBeat::Complete || OpeningFlow.GetBeat() == PracticeBeat || (OpeningFlow.GetBeat() == EBeat::Trial && OpeningFlow.IsTrialActive())));
 }
 
 void AShardboundPlayerController::CaptureMouse(bool bCapture)
@@ -264,6 +264,7 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 			}
 			ShardboundSound::Play(this, "guard");
 		}
+		if (bOpeningPreview) { ShardboundOpeningPresentation::Pause(*this); }
 		// Settings owns its shortcuts; do not select a hero or change aim while paused.
 		return;
 	}
@@ -278,7 +279,7 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 		{
 			if (WasInputKeyJustPressed(EKeys::Enter))
 			{
-				SubmitOpeningEvent(EEvent::PrologueFinished, Id::Prologue());
+				if (SubmitOpeningEvent(EEvent::PrologueFinished, Id::Prologue())) { ShardboundOpeningPresentation::Reset(*this); }
 			}
 			return;
 		}
@@ -290,10 +291,17 @@ void AShardboundPlayerController::PlayerTick(float DeltaTime)
 			{
 				Hero->Become(Picked);
 				ShardboundOpeningPresentation::Reset(*this);
+				ShardboundOpeningPresentation::StartReveal(*this, Picked);
 			}
 			return;
 		}
-		ShardboundOpeningTraining::Tick(*this, DeltaTime);
+		if (OpeningPresentation.bRevealActive) { return; }
+		if (!bOpeningMusicStarted)
+		{
+			bOpeningMusicStarted = true;
+			GetWorld()->SpawnActor<AShardboundMusic>();
+		}
+		if (OpeningFlow.GetBeat() != EBeat::Complete) { ShardboundOpeningTraining::Tick(*this, DeltaTime); }
 		if (!OpeningGameplayAllowed()) { return; }
 	}
 
@@ -358,6 +366,7 @@ void AShardboundPlayerController::Attack()
 	AShardboundCharacter* Hero = GetPawn<AShardboundCharacter>();
 	if (Hero && !bChoosing && !IsInMenu())
 	{
+		if (bOpeningPreview && OpeningPresentation.bRevealActive) { return; }
 		if (bOpeningPreview && ShardboundOpeningTraining::Interact(*this)) { return; }
 		if (OpeningCombatAllowed(ShardboundOpening::EBeat::Attack)) { Hero->Attack(); }
 	}
