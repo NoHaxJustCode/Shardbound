@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "ShardboundHudScale.h"
 
 namespace ShardboundActionHUD
 {
@@ -67,9 +68,8 @@ namespace ShardboundActionHUD
 		constexpr float BaseHeight = 76.f;
 		constexpr float BaseGap = 8.f;
 		constexpr float TotalWidth = Count * BaseWidth + (Count - 1) * BaseGap;
-		const float PreferredScale = FMath::Clamp(ScreenHeight / 900.f, 0.8f, 1.2f);
-		const float Scale = FMath::Min(PreferredScale, FMath::Max(0.f, ScreenWidth - 32.f) / TotalWidth);
-		return { Scale, (ScreenWidth - TotalWidth * Scale) * 0.5f, ScreenHeight - 88.f - BaseHeight * Scale,
+		const float Scale = ShardboundHudScale::Viewport(ScreenWidth, ScreenHeight);
+		return { Scale, (ScreenWidth - TotalWidth * Scale) * 0.5f, FMath::Max(0.f, ScreenHeight - (88.f + BaseHeight) * Scale),
 			BaseWidth * Scale, BaseHeight * Scale, BaseGap * Scale };
 	}
 }

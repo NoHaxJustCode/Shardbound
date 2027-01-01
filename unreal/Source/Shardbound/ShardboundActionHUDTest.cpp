@@ -33,14 +33,15 @@ bool FShardboundActionHUDTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("No fabricated timer without a positive deadline"), CooldownStatusText(EState::Recharging, 0.f), FString(TEXT("RECHARGING")));
 	TestEqual(TEXT("Negative timer cannot appear"), CooldownStatusText(EState::Recharging, -1.f), FString(TEXT("RECHARGING")));
 
-	for (const FVector2D& Screen : { FVector2D(1024, 768), FVector2D(1920, 1080), FVector2D(1280, 720), FVector2D(640, 480) })
+	for (const FVector2D& Screen : { FVector2D(1024, 768), FVector2D(1920, 1080), FVector2D(1280, 720), FVector2D(640, 480), FVector2D(2560, 1440), FVector2D(3840, 2160), FVector2D(3440, 1440), FVector2D(540, 960) })
 	{
 		const FLayout Strip = Layout(Screen.X, Screen.Y);
 		TestTrue(TEXT("Positive layout"), Strip.Scale > 0.f && Strip.Top > 0.f);
-		TestTrue(TEXT("Left safety margin"), Strip.Left >= 15.9f);
-		TestTrue(TEXT("Right safety margin"), Strip.CardLeft(Count - 1) + Strip.CardWidth <= Screen.X - 15.9f);
-		TestTrue(TEXT("Strip above health label"), Strip.Top + Strip.CardHeight <= Screen.Y - 88.f + 0.01f);
+		TestTrue(TEXT("Left safety margin"), Strip.Left >= 16.f * Strip.Scale - 0.1f);
+		TestTrue(TEXT("Right safety margin"), Strip.CardLeft(Count - 1) + Strip.CardWidth <= Screen.X - 16.f * Strip.Scale + 0.1f);
+		TestTrue(TEXT("Strip above health label"), Strip.Top + Strip.CardHeight <= Screen.Y - 88.f * Strip.Scale + 0.01f);
 		TestTrue(TEXT("Adjacent cards do not overlap"), Strip.CardLeft(1) >= Strip.CardLeft(0) + Strip.CardWidth);
+		TestTrue(TEXT("Same scale as health/labels"), FMath::IsNearlyEqual(Strip.Scale, ShardboundHudScale::Viewport(Screen.X, Screen.Y)));
 	}
 	return true;
 }
