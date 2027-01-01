@@ -1,6 +1,6 @@
 # Decision register
 
-Last updated: 2026-12-29. Labels: CONFIRMED = directly selected by game owner; PROPOSED = design discussed in planning, subject to owner review; OPEN = not resolved. Do not infer canon from earlier conflicting brainstorms. Latest confirmed rows supersede previous concepts.
+Last updated: 2027-01-01. Labels: CONFIRMED = directly selected by game owner; PROPOSED = design discussed in planning, subject to owner review; OPEN = not resolved. Do not infer canon from earlier conflicting brainstorms. Latest confirmed rows supersede previous concepts.
 
 | ID | Status | Decision |
 |---|---|---|
@@ -51,6 +51,9 @@ Last updated: 2026-12-29. Labels: CONFIRMED = directly selected by game owner; P
 
 | D045 | CONFIRMED (structure only) | (2026-12-29, owner) Opening order: short narrator-led cinematic with video introducing world background/lore; cinematic choice between the two currently playable heroes; interactive tutorial village teaching mechanics; transition into the first main town/city/story area. Two preview heroes do not reduce the final eight (D003). Supersedes the first-day-first onboarding sequence in D043; its target of a strong first 15 minutes remains proposed. Exact lore/script, narrator, locations, timing, mechanics and Wren's draft remain OPEN. See [opening slice](unreal-opening-slice.md). |
 | D046 | CONFIRMED | (2026-12-29, owner) Unreal is the only supported game development platform going forward; update the repository to reflect this. UE 5.9 + Blender workflow, no new Godot features or active Godot build/test paths. Historical reference may be archived with recoverable Git history; preserve original/shared inputs required by Unreal. Repository cleanup assigned UE-REPO-01; exact moves/deletions require dependency audit and verification. |
+
+| D047 | CONFIRMED (art direction and material requirement) | (2027-01-01, owner) Use the stylized 3D anime-fantasy reference as a visual-quality benchmark, with original character/world designs, physically based rendering (PBR) materials and hyperrealistic surface relief via parallax occlusion mapping where appropriate. Retain expressive stylized silhouettes and painted color; use Blender for authored art and UE 5.9 for delivery. The precise shaders, relief values, quality tiers and visual approval are proposed, not final. See [material standard](../design/pbr-materials.md). |
+| D048 | CONFIRMED (cinematic frame rate) | (2026-12-30, owner) Improve low-resolution visuals and run cinematics smoothly at 30 fps. Native 1440p preferred with 1080p fallback (proposed production target); no interpolation of the old 12 fps exports. Actual frame pacing and final art remain to be verified. |
 
 ## Change process
 Record owner confirmation or explicit proposal context. Append a dated note (do not erase important historical rationale), update all affected specs + AGENTS.md if invariant changed, and write an ADR for major architecture changes. Small tuning changes stay in data or balancing notes rather than cluttering this register.
