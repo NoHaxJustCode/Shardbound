@@ -2,6 +2,7 @@
 
 #include "Engine/Canvas.h"
 #include "ShardboundActionHUD.h"
+#include "ShardboundHudScale.h"
 #include "ShardboundKeyBindings.h"
 #include "Engine/Engine.h"
 #include "EngineUtils.h"
@@ -17,7 +18,12 @@ void AShardboundHUD::DrawHUD()
 {
 	Super::DrawHUD();
 
-	if (!Canvas)
+	if (!Canvas || !GEngine)
+	{
+		return;
+	}
+	const float UI = ShardboundHudScale::Viewport(Canvas->ClipX, Canvas->ClipY);
+	if (UI <= 0.f)
 	{
 		return;
 	}
@@ -43,7 +49,7 @@ void AShardboundHUD::DrawHUD()
 	const float Y = Canvas->ClipY * 0.5f;
 	for (const FVector2D& Way : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
 	{
-		DrawLine(X + Way.X * 5.f, Y + Way.Y * 5.f, X + Way.X * 13.f, Y + Way.Y * 13.f, FLinearColor::White, 2.f);
+		DrawLine(X + Way.X * 5.f * UI, Y + Way.Y * 5.f * UI, X + Way.X * 13.f * UI, Y + Way.Y * 13.f * UI, FLinearColor::White, 2.f * UI);
 	}
 
 	const AShardboundCharacter* Hero = Cast<AShardboundCharacter>(GetOwningPawn());
@@ -51,47 +57,53 @@ void AShardboundHUD::DrawHUD()
 	{
 		return;
 	}
-	const auto Bar = [this, X](float Top, float Width, float Fraction, const FLinearColor& Colour, const TCHAR* Name)
+	const auto Bar = [this, X, UI](float Top, float WidthUnits, float Fraction, const FLinearColor& Colour, const TCHAR* Name)
 	{
-		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.6f), X - Width * 0.5f - 2.f, Top - 2.f, Width + 4.f, 18.f);
-		DrawRect(Colour, X - Width * 0.5f, Top, Width * FMath::Clamp(Fraction, 0.f, 1.f), 14.f);
-		DrawText(Name, FLinearColor::White, X - Width * 0.5f, Top - 22.f, GEngine->GetMediumFont());
+		const float Width = WidthUnits * UI;
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.6f), X - Width * 0.5f - 2.f * UI, Top - 2.f * UI, Width + 4.f * UI, 18.f * UI);
+		DrawRect(Colour, X - Width * 0.5f, Top, Width * FMath::Clamp(Fraction, 0.f, 1.f), 14.f * UI);
+		float TextWidth = 0.f, TextHeight = 0.f;
+		GetTextSize(Name, TextWidth, TextHeight, GEngine->GetMediumFont(), UI);
+		DrawText(Name, FLinearColor::White, X - Width * 0.5f, Top - 22.f * UI, GEngine->GetMediumFont(),
+			ShardboundHudScale::FitText(UI, TextWidth, Width));
 	};
-	const auto Say = [this, X](const TCHAR* Words, float Top, const FLinearColor& Colour)
+	const auto Say = [this, X, UI](const TCHAR* Words, float Top, const FLinearColor& Colour, float WidthUnits = 0.f)
 	{
-		float Width = 0.f;
-		float Height = 0.f;
-		GetTextSize(Words, Width, Height, GEngine->GetLargeFont(), 2.f);
-		DrawText(Words, Colour, X - Width * 0.5f, Top, GEngine->GetLargeFont(), 2.f);
+		float Width = 0.f, Height = 0.f;
+		const float PreferredScale = 2.f * UI;
+		const float Available = WidthUnits > 0.f ? WidthUnits * UI : Canvas->ClipX - 48.f * UI;
+		GetTextSize(Words, Width, Height, GEngine->GetLargeFont(), PreferredScale);
+		const float TextScale = ShardboundHudScale::FitText(PreferredScale, Width, Available);
+		DrawText(Words, Colour, X - Width * TextScale / PreferredScale * 0.5f, Top, GEngine->GetLargeFont(), TextScale);
 	};
 
-	Bar(Canvas->ClipY - 48.f, 320.f, Hero->GetHealth() / Hero->GetMaxHealth(), FLinearColor(0.1f, 0.75f, 0.65f), Hero->GetKit().Name);
+	Bar(Canvas->ClipY - 48.f * UI, 320.f, Hero->GetHealth() / Hero->GetMaxHealth(), FLinearColor(0.1f, 0.75f, 0.65f), Hero->GetKit().Name);
 	if (Hero->GetShield() > 0.f)
 	{
 		const FString Shield = FString::Printf(TEXT("SHIELD +%d"), FMath::CeilToInt(Hero->GetShield()));
 		float Width = 0.f;
 		float Height = 0.f;
-		GetTextSize(Shield, Width, Height, GEngine->GetSmallFont());
-		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X + 156.f - Width, Canvas->ClipY - 72.f, Width + 8.f, Height + 4.f);
-		DrawText(Shield, FLinearColor(1.f, 0.8f, 0.4f), X + 160.f - Width, Canvas->ClipY - 70.f, GEngine->GetSmallFont());
+		GetTextSize(Shield, Width, Height, GEngine->GetSmallFont(), UI);
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X + 156.f * UI - Width, Canvas->ClipY - 72.f * UI, Width + 8.f * UI, Height + 4.f * UI);
+		DrawText(Shield, FLinearColor(1.f, 0.8f, 0.4f), X + 160.f * UI - Width, Canvas->ClipY - 70.f * UI, GEngine->GetSmallFont(), UI);
 	}
 	if (Player && Player->IsInSettings())
 	{
 		const UShardboundSettings* Settings = GetDefault<UShardboundSettings>();
 		const float Top = Canvas->ClipY * 0.25f;
-		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.7f), X - 330.f, Top - 16.f, 660.f, 270.f);
-		Say(TEXT("SOUND AND SHAKE"), Top, FLinearColor::White);
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.7f), X - 330.f * UI, Top - 16.f * UI, 660.f * UI, 270.f * UI);
+		Say(TEXT("SOUND AND SHAKE"), Top, FLinearColor::White, 630.f);
 		const FLinearColor Choice(1.f, 0.85f, 0.4f);
-		Say(*FString::Printf(TEXT("Music %d%%    (1 / 2)"), FMath::RoundToInt(Settings->MusicVolume * 100.f)), Top + 55.f, Choice);
-		Say(*FString::Printf(TEXT("Effects %d%%    (3 / 4)"), FMath::RoundToInt(Settings->EffectsVolume * 100.f)), Top + 100.f, Choice);
-		Say(*FString::Printf(TEXT("Screen shake %s    (5)"), Settings->bShake ? TEXT("on") : TEXT("off")), Top + 145.f, Choice);
-		Say(TEXT("Escape to return"), Top + 200.f, FLinearColor(1.f, 1.f, 1.f, 0.7f));
+		Say(*FString::Printf(TEXT("Music %d%%    (1 / 2)"), FMath::RoundToInt(Settings->MusicVolume * 100.f)), Top + 55.f * UI, Choice, 630.f);
+		Say(*FString::Printf(TEXT("Effects %d%%    (3 / 4)"), FMath::RoundToInt(Settings->EffectsVolume * 100.f)), Top + 100.f * UI, Choice, 630.f);
+		Say(*FString::Printf(TEXT("Screen shake %s    (5)"), Settings->bShake ? TEXT("on") : TEXT("off")), Top + 145.f * UI, Choice, 630.f);
+		Say(TEXT("Escape to return"), Top + 200.f * UI, FLinearColor(1.f, 1.f, 1.f, 0.7f), 630.f);
 	}
 	else if (Player && Player->IsChoosing())
 	{
-		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X - 330.f, Canvas->ClipY * 0.28f - 16.f, 660.f, 150.f);
-		Say(TEXT("CHOOSE YOUR HERO"), Canvas->ClipY * 0.28f, FLinearColor::White);
-		Say(TEXT("1  Mira, the Lancer        2  Cael, the Blade"), Canvas->ClipY * 0.28f + 60.f, FLinearColor(1.f, 0.85f, 0.4f));
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X - 330.f * UI, Canvas->ClipY * 0.28f - 16.f * UI, 660.f * UI, 150.f * UI);
+		Say(TEXT("CHOOSE YOUR HERO"), Canvas->ClipY * 0.28f, FLinearColor::White, 630.f);
+		Say(TEXT("1  Mira, the Lancer        2  Cael, the Blade"), Canvas->ClipY * 0.28f + 60.f * UI, FLinearColor(1.f, 0.85f, 0.4f), 630.f);
 	}
 	else
 	{
@@ -148,17 +160,21 @@ void AShardboundHUD::DrawHUD()
 		// A dark backing, because the pale cobbles swallow small light text.
 		float HintWidth = 0.f;
 		float HintHeight = 0.f;
-		GetTextSize(Hint, HintWidth, HintHeight, GEngine->GetSmallFont());
-		HintWidth = FMath::Min(HintWidth, Canvas->ClipX - 32.f);
-		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X - HintWidth * 0.5f - 8.f, Canvas->ClipY - 27.f, HintWidth + 16.f, HintHeight + 4.f);
-		CentreText(Hint, X, Canvas->ClipY - 25.f, Canvas->ClipX - 32.f, GEngine->GetSmallFont(), 1.f,
+		GetTextSize(Hint, HintWidth, HintHeight, GEngine->GetSmallFont(), UI);
+		const float HintAvailable = Canvas->ClipX - 32.f * UI;
+		const float HintScale = ShardboundHudScale::FitText(UI, HintWidth, HintAvailable);
+		HintWidth *= HintScale / UI;
+		HintHeight *= HintScale / UI;
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.65f), X - HintWidth * 0.5f - 8.f * UI, Canvas->ClipY - 27.f * UI,
+			HintWidth + 16.f * UI, HintHeight + 4.f * UI);
+		CentreText(Hint, X, Canvas->ClipY - 25.f * UI, HintAvailable, GEngine->GetSmallFont(), UI,
 			FLinearColor(1.f, 1.f, 1.f, 0.75f));
 	}
 	for (TActorIterator<AShardboundGuardian> It(GetWorld()); It; ++It)
 	{
 		if (It->IsEngaged())
 		{
-			Bar(46.f, 520.f, It->GetHealth() / It->GetMaxHealth(), FLinearColor(0.85f, 0.25f, 0.1f),
+			Bar(46.f * UI, 520.f, It->GetHealth() / It->GetMaxHealth(), FLinearColor(0.85f, 0.25f, 0.1f),
 				It->GetTier() > 0 ? *FString::Printf(TEXT("Stone guardian, level %d"), It->GetTier()) : TEXT("Stone guardian"));
 		}
 		if (It->IsMarked(Hero->GetActorLocation()))

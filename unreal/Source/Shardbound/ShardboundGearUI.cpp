@@ -5,6 +5,7 @@
 #include "GameFramework/HUD.h"
 #include "ShardboundCharacter.h"
 #include "ShardboundGear.h"
+#include "ShardboundHudScale.h"
 
 using namespace ShardboundLoot;
 
@@ -29,7 +30,7 @@ namespace
 		FVector2D Origin;
 		explicit FSheet(FVector2D Screen)
 		{
-			Scale = FMath::Min(Screen.X / 1280.0, Screen.Y / 800.0);
+			Scale = ShardboundHudScale::Fit(Screen.X, Screen.Y, 1280.f, 800.f);
 			Origin = (Screen - FVector2D(1200.0, 720.0) * Scale) * 0.5;
 		}
 		FBox2D Box(float X, float Y, float W, float H) const
@@ -88,34 +89,47 @@ namespace
 	}
 
 	// Glass panels, as in the approved interface: dark, see-through, with a bright upper rim.
-	void Panel(AHUD& HUD, const FBox2D& Box, const FLinearColor& Rim, float Fill)
+	void Panel(AHUD& HUD, const FBox2D& Box, const FLinearColor& Rim, float Fill, float Scale)
 	{
 		const FVector2D Size = Box.GetSize();
 		HUD.DrawRect(FLinearColor(0.035f, 0.055f, 0.085f, Fill), Box.Min.X, Box.Min.Y, Size.X, Size.Y);
-		HUD.DrawRect(FLinearColor(0.22f, 0.3f, 0.39f, 0.25f), Box.Min.X, Box.Min.Y, Size.X, FMath::Min(Size.Y * 0.35, 48.0));
-		HUD.DrawRect(Rim, Box.Min.X, Box.Min.Y, Size.X, 2.f);
+		HUD.DrawRect(FLinearColor(0.22f, 0.3f, 0.39f, 0.25f), Box.Min.X, Box.Min.Y, Size.X, FMath::Min(Size.Y * 0.35, 48.0 * Scale));
+		HUD.DrawRect(Rim, Box.Min.X, Box.Min.Y, Size.X, 2.f * Scale);
 	}
 
-	void Words(AHUD& HUD, const FSheet& Sheet, float X, float Y, const FString& Text, const FColor& Colour, float Size = 1.f)
+	void FitWords(AHUD& HUD, const FString& Text, const FLinearColor& Colour, float X, float Y, float Size, float Available)
+	{
+		float Width = 0.f, Height = 0.f;
+		HUD.GetTextSize(Text, Width, Height, GEngine->GetMediumFont(), Size);
+		const float Fit = ShardboundHudScale::FitText(Size, Width, Available);
+		if (Fit > 0.f)
+		{
+			HUD.DrawText(Text, Colour, X, Y, GEngine->GetMediumFont(), Fit);
+		}
+	}
+
+	void Words(AHUD& HUD, const FSheet& Sheet, float X, float Y, const FString& Text, const FColor& Colour, float Size = 1.f, float Width = 0.f)
 	{
 		const FVector2D At = Sheet.Origin + FVector2D(X, Y) * Sheet.Scale;
-		// ReinterpretAsLinear keeps the colour as it was written.
-		HUD.DrawText(Text, Colour.ReinterpretAsLinear(), At.X, At.Y, GEngine->GetMediumFont(), Size * 1.25f * Sheet.Scale);
+		// ReinterpretAsLinear keeps the colour as it was written. Fit within sheet, or supplied column.
+		FitWords(HUD, Text, Colour.ReinterpretAsLinear(), At.X, At.Y, Size * 1.25f * Sheet.Scale,
+			(Width > 0.f ? Width : 1170.f - X) * Sheet.Scale);
 	}
 }
 
 void ShardboundGearUI::Draw(AHUD& HUD, UCanvas& Canvas, const UShardboundGear& Gear, const FState& State)
 {
 	const FSheet Sheet(FVector2D(Canvas.ClipX, Canvas.ClipY));
-	Panel(HUD, Sheet.Box(0.f, 0.f, 1200.f, 720.f), FLinearColor(0.6f, 0.8f, 0.95f, 0.6f), 0.9f);
+	if (!GEngine || Sheet.Scale <= 0.f) { return; }
+	Panel(HUD, Sheet.Box(0.f, 0.f, 1200.f, 720.f), FLinearColor(0.6f, 0.8f, 0.95f, 0.6f), 0.9f, Sheet.Scale);
 	const UShardboundGearSave& Data = Gear.Data();
-	Words(HUD, Sheet, 30.f, 24.f, TEXT("GEAR"), FColor::White, 1.7f);
+	Words(HUD, Sheet, 30.f, 24.f, TEXT("GEAR"), FColor::White, 1.7f, 120.f);
 	Words(HUD, Sheet, 160.f, 34.f, FString::Printf(TEXT("%d of %d in the bag     Shards: %d     Protection runes: %d"),
-		Data.Bag.Num(), BagSize, Data.Shards, Data.Runes), FColor(200, 208, 222));
+		Data.Bag.Num(), BagSize, Data.Shards, Data.Runes), FColor(200, 208, 222), 1.f, 690.f);
 	Words(HUD, Sheet, 860.f, 34.f, TEXT("I or Esc: close"), FColor(150, 160, 180));
 	if (Data.Bag.IsEmpty())
 	{
-		Words(HUD, Sheet, 30.f, 100.f, TEXT("Nothing yet. Beat the stone guardian for gear."), FColor(200, 208, 222));
+		Words(HUD, Sheet, 30.f, 100.f, TEXT("Nothing yet. Beat the stone guardian for gear."), FColor(200, 208, 222), 1.f, 490.f);
 	}
 
 	const FGearItem* Item = Gear.Find(State.Selected);
@@ -184,15 +198,16 @@ void ShardboundGearUI::Draw(AHUD& HUD, UCanvas& Canvas, const UShardboundGear& G
 	for (const FButton& Button : Buttons(Gear, State, Sheet))
 	{
 		const FLinearColor Ink = Button.Colour.ReinterpretAsLinear();
-		Panel(HUD, Button.Box, Button.bLit ? Ink : FLinearColor(Ink.R, Ink.G, Ink.B, 0.35f), Button.bLit ? 0.98f : 0.75f);
-		HUD.DrawText(Button.Words, Ink, Button.Box.Min.X + 10.f * Sheet.Scale, Button.Box.Min.Y + 8.f * Sheet.Scale,
-			GEngine->GetMediumFont(), 1.15f * Sheet.Scale);
+		Panel(HUD, Button.Box, Button.bLit ? Ink : FLinearColor(Ink.R, Ink.G, Ink.B, 0.35f), Button.bLit ? 0.98f : 0.75f, Sheet.Scale);
+		FitWords(HUD, Button.Words, Ink, Button.Box.Min.X + 10.f * Sheet.Scale, Button.Box.Min.Y + 8.f * Sheet.Scale,
+			1.15f * Sheet.Scale, Button.Box.GetSize().X - 20.f * Sheet.Scale);
 	}
 }
 
 void ShardboundGearUI::Click(UShardboundGear& Gear, FState& State, FVector2D Mouse, FVector2D Screen)
 {
 	const FSheet Sheet(Screen);
+	if (Sheet.Scale <= 0.f) { return; }
 	for (const FButton& Button : Buttons(Gear, State, Sheet))
 	{
 		if (!Button.Box.IsInside(Mouse))
@@ -214,16 +229,22 @@ void ShardboundGearUI::Click(UShardboundGear& Gear, FState& State, FVector2D Mou
 
 void ShardboundGearUI::DrawNews(AHUD& HUD, UCanvas& Canvas, const UShardboundGear& Gear)
 {
-	if (!Gear.HasNews())
+	if (!GEngine || !Gear.HasNews())
 	{
 		return;
 	}
-	const float Scale = FMath::Max(1.f, Canvas.ClipY / 800.f);
+	const float Scale = ShardboundHudScale::Fit(Canvas.ClipX, Canvas.ClipY, 1280.f, 800.f);
+	if (Scale <= 0.f) { return; }
 	float Width = 0.f;
 	float Height = 0.f;
-	HUD.GetTextSize(Gear.News(), Width, Height, GEngine->GetMediumFont(), 1.4f * Scale);
+	const float PreferredScale = 1.4f * Scale;
+	HUD.GetTextSize(Gear.News(), Width, Height, GEngine->GetMediumFont(), PreferredScale);
+	const float TextScale = ShardboundHudScale::FitText(PreferredScale, Width, Canvas.ClipX - 48.f * Scale);
+	Width *= TextScale / PreferredScale;
+	Height *= TextScale / PreferredScale;
 	const float X = (Canvas.ClipX - Width) * 0.5f;
 	const float Y = Canvas.ClipY * 0.17f;
-	Panel(HUD, FBox2D(FVector2D(X - 16.f, Y - 8.f), FVector2D(X + Width + 16.f, Y + Height + 8.f)), Gear.NewsColour().ReinterpretAsLinear(), 0.8f);
-	HUD.DrawText(Gear.News(), Gear.NewsColour().ReinterpretAsLinear(), X, Y, GEngine->GetMediumFont(), 1.4f * Scale);
+	Panel(HUD, FBox2D(FVector2D(X - 16.f * Scale, Y - 8.f * Scale), FVector2D(X + Width + 16.f * Scale, Y + Height + 8.f * Scale)),
+		Gear.NewsColour().ReinterpretAsLinear(), 0.8f, Scale);
+	HUD.DrawText(Gear.News(), Gear.NewsColour().ReinterpretAsLinear(), X, Y, GEngine->GetMediumFont(), TextScale);
 }

@@ -15,6 +15,7 @@
 #include "Materials/MaterialInterface.h"
 #include "ShardboundCharacter.h"
 #include "ShardboundHUD.h"
+#include "ShardboundHudScale.h"
 #include "ShardboundKeyBindings.h"
 #include "ShardboundOpeningFlow.h"
 #include "ShardboundOpeningArrival.h"
@@ -103,12 +104,12 @@ namespace ShardboundOpeningPresentation
 			HUD.DrawText(Words, Colour, X, Y, Font, Scale);
 		}
 
-		void Panel(AShardboundHUD& HUD, float X, float Y, float Width, float Height, const FLinearColor& Accent)
+		void Panel(AShardboundHUD& HUD, float X, float Y, float Width, float Height, float Scale, const FLinearColor& Accent)
 		{
-			HUD.DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.4f), X + 3.f, Y + 4.f, Width, Height);
+			HUD.DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.4f), X + 3.f * Scale, Y + 4.f * Scale, Width, Height);
 			HUD.DrawRect(Ink, X, Y, Width, Height);
-			HUD.DrawRect(FLinearColor(0.22f, 0.3f, 0.39f, 0.30f), X, Y, Width, 30.f);
-			HUD.DrawRect(Accent, X, Y, Width, 2.f);
+			HUD.DrawRect(FLinearColor(0.22f, 0.3f, 0.39f, 0.30f), X, Y, Width, 30.f * Scale);
+			HUD.DrawRect(Accent, X, Y, Width, 2.f * Scale);
 		}
 
 		void SpawnPreview(AShardboundPlayerController& Player, FState& State, int32 HeroIndex)
@@ -273,13 +274,13 @@ namespace ShardboundOpeningPresentation
 			default:
 				return;
 			}
-			const float Scale = FMath::Clamp(Canvas.ClipY / 900.f, 0.8f, 1.2f);
+			const float Scale = ShardboundHudScale::Viewport(Canvas.ClipX, Canvas.ClipY);
 			const float Width = FMath::Min(465.f * Scale, Canvas.ClipX * 0.48f);
 			const float Height = (Third.IsEmpty() ? 86.f : 110.f) * Scale;
 			const float X = 22.f * Scale;
 			// Clear the existing guardian bar and keep the crosshair/cooldown strip unobstructed.
 			const float Y = 108.f * Scale;
-			Panel(HUD, X, Y, Width, Height, Teal);
+			Panel(HUD, X, Y, Width, Height, Scale, Teal);
 			const float LabelX = X + 12.f * Scale, Available = Width - 24.f * Scale;
 			Left(HUD, Heading, LabelX, Y + 6.f * Scale, Available, GEngine->GetMediumFont(), Scale, Pearl);
 			Left(HUD, First, LabelX, Y + 33.f * Scale, Available, GEngine->GetMediumFont(), 0.88f * Scale, Mist);
@@ -419,7 +420,7 @@ namespace ShardboundOpeningPresentation
 		{
 			return false;
 		}
-		const float S = FMath::Clamp(H / 900.f, 0.7f, 1.25f);
+		const float S = ShardboundHudScale::Viewport(W, H);
         const FState& State = Player.GetOpeningPresentation();
         if (State.bRevealActive || (Beat == EBeat::Prologue &&
             ShardboundOpeningMedia::GetStatus(State.Media) != ShardboundOpeningMedia::EStatus::Fallback))
@@ -427,12 +428,12 @@ namespace ShardboundOpeningPresentation
             if (!ShardboundOpeningMedia::Draw(State.Media, Canvas, FVector2D::ZeroVector, FVector2D(W, H)))
             {
                 HUD.DrawRect(Ink, 0.f, 0.f, W, H);
-                Centre(HUD, TEXT("Preparing cinematic..."), W * 0.5f, H * 0.45f, W - 40.f,
+                Centre(HUD, TEXT("Preparing cinematic..."), W * 0.5f, H * 0.45f, W - 40.f * S,
                     GEngine->GetMediumFont(), 1.2f * S, Pearl);
             }
             HUD.DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.85f), 0.f, H - 34.f * S, W, 34.f * S);
             Centre(HUD, TEXT("Enter: skip     Escape: pause / settings"), W * 0.5f, H - 28.f * S,
-                W - 32.f, GEngine->GetMediumFont(), 0.95f * S, Mist);
+                W - 32.f * S, GEngine->GetMediumFont(), 0.95f * S, Mist);
             return true;
         }
         if (Beat == EBeat::Prologue)
@@ -440,21 +441,21 @@ namespace ShardboundOpeningPresentation
             const FShot& Shot = Prologue[ActiveShot(Player.GetOpeningPresentation().Seconds)];
 			// Protect readable captions from bright backgrounds, preserving the live town shot.
 			HUD.DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.85f), 0.f, 0.f, W, 75.f * S);
-			Centre(HUD, Shot.Heading, W * 0.5f, 16.f * S, W - 40.f, GEngine->GetLargeFont(), 1.2f * S, Gold);
+			Centre(HUD, Shot.Heading, W * 0.5f, 16.f * S, W - 40.f * S, GEngine->GetLargeFont(), 1.2f * S, Gold);
 			const float Top = H - 170.f * S;
 			HUD.DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.92f), 0.f, Top, W, H - Top);
-			Centre(HUD, Shot.LineOne, W * 0.5f, Top + 20.f * S, W - 48.f, GEngine->GetMediumFont(), 1.2f * S, Pearl);
-			Centre(HUD, Shot.LineTwo, W * 0.5f, Top + 54.f * S, W - 48.f, GEngine->GetMediumFont(), 1.2f * S, Pearl);
+			Centre(HUD, Shot.LineOne, W * 0.5f, Top + 20.f * S, W - 48.f * S, GEngine->GetMediumFont(), 1.2f * S, Pearl);
+			Centre(HUD, Shot.LineTwo, W * 0.5f, Top + 54.f * S, W - 48.f * S, GEngine->GetMediumFont(), 1.2f * S, Pearl);
 			Centre(HUD, TEXT("Enter: skip prologue     Escape: pause / settings"), W * 0.5f,
-				Top + 116.f * S, W - 32.f, GEngine->GetMediumFont(), 0.95f * S, Mist);
+				Top + 116.f * S, W - 32.f * S, GEngine->GetMediumFont(), 0.95f * S, Mist);
 			return true;
 		}
 		if (Beat == EBeat::Select)
 		{
 			HUD.DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.88f), 0.f, 0.f, W, 115.f * S);
-			Centre(HUD, TEXT("Choose your protagonist"), W * 0.5f, 14.f * S, W - 40.f, GEngine->GetLargeFont(), 1.5f * S, Pearl);
+			Centre(HUD, TEXT("Choose your protagonist"), W * 0.5f, 14.f * S, W - 40.f * S, GEngine->GetLargeFont(), 1.5f * S, Pearl);
 			Centre(HUD, TEXT("Your choice determines your identity for this preview."), W * 0.5f,
-				65.f * S, W - 40.f, GEngine->GetMediumFont(), 1.f * S, Mist);
+				65.f * S, W - 40.f * S, GEngine->GetMediumFont(), 1.f * S, Mist);
 			const float Gap = 20.f * S;
 			const float CardW = FMath::Min(W * 0.44f, 500.f * S), CardH = 150.f * S;
 			const float LeftX = (W - CardW * 2.f - Gap) * 0.5f;
@@ -463,13 +464,13 @@ namespace ShardboundOpeningPresentation
 			{
 				const float X = LeftX + I * (CardW + Gap), CX = X + CardW * 0.5f;
 				const FLinearColor Colour = I == 0 ? Teal : Amber;
-				Panel(HUD, X, Top, CardW, CardH, Colour);
+				Panel(HUD, X, Top, CardW, CardH, S, Colour);
 				Centre(HUD, I == 0 ? TEXT("Mira") : TEXT("Cael"), CX, Top + 12.f * S,
-					CardW - 24.f, GEngine->GetLargeFont(), 1.25f * S, Pearl);
+					CardW - 24.f * S, GEngine->GetLargeFont(), 1.25f * S, Pearl);
 				Centre(HUD, I == 0 ? TEXT("Lancer | longer reach") : TEXT("Blade | close-range attacks"), CX,
-					Top + 57.f * S, CardW - 24.f, GEngine->GetMediumFont(), 1.f * S, Mist);
+					Top + 57.f * S, CardW - 24.f * S, GEngine->GetMediumFont(), 1.f * S, Mist);
 				Centre(HUD, I == 0 ? TEXT("Press 1 to choose Mira") : TEXT("Press 2 to choose Cael"), CX,
-					Top + 105.f * S, CardW - 24.f, GEngine->GetMediumFont(), 1.f * S, Colour);
+					Top + 105.f * S, CardW - 24.f * S, GEngine->GetMediumFont(), 1.f * S, Colour);
 			}
 			return true;
 		}
