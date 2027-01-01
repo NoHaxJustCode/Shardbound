@@ -1,6 +1,7 @@
 #include "ShardboundWild.h"
 
 #include "ShardboundTown.h"
+#include "ShardboundOpeningArrival.h"
 
 #include "Components/BoxComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -95,7 +96,11 @@ double AShardboundWild::HeightAt(double X, double Y)
 	const double Out = FVector2D::Distance(FVector2D(X, Y), Centre) - WalkRadius - 500.0;
 	const double Rise = FMath::SmoothStep(0.0, 7000.0, Out);
 	const double Bank = FMath::SmoothStep(230.0, 420.0, FromRiver(X, Y));
-	return FMath::Lerp(-120.0, Rise * (420.0 + 900.0 * Noise(X, Y, 6500.0, 9.0) + 250.0 * Noise(X, Y, 2100.0, 4.0)), Bank);
+	const double Terrain = FMath::Lerp(-120.0, Rise * (420.0 + 900.0 * Noise(X, Y, 6500.0, 9.0) + 250.0 * Noise(X, Y, 2100.0, 4.0)), Bank);
+	// Keep the arrival deck clear of unmapped hills, but do not touch the
+	// normal sandbox's terrain or random placement sequence.
+	return ShardboundOpeningArrival::IsOpeningRoute()
+		? FMath::Lerp(Terrain, 0.0, ShardboundOpeningArrival::ArrivalTerrainWeight(X, Y)) : Terrain;
 }
 
 bool AShardboundWild::IsAvailable()
@@ -282,6 +287,12 @@ void AShardboundWild::Mountains()
 
 void AShardboundWild::Put(const TCHAR* Name, const FVector& At, float Yaw, float Scale, float Height)
 {
+	// Still consume all random placement choices at the caller, so the
+	// rest of the opening world's seeded dressing remains stable.
+	if (ShardboundOpeningArrival::IsOpeningRoute() && ShardboundOpeningArrival::ReservedForArrival(At.X, At.Y, 1200.0))
+	{
+		return;
+	}
 	TObjectPtr<UHierarchicalInstancedStaticMeshComponent>& Kind = Kinds.FindOrAdd(Name);
 	if (!Kind)
 	{
@@ -304,6 +315,7 @@ void AShardboundWild::Put(const TCHAR* Name, const FVector& At, float Yaw, float
 
 void AShardboundWild::Stop(const FVector& At, float Radius)
 {
+	if (ShardboundOpeningArrival::IsOpeningRoute() && ShardboundOpeningArrival::ReservedForArrival(At.X, At.Y, 1200.0)) { return; }
 	if (!Stops)
 	{
 		Stops = NewObject<UHierarchicalInstancedStaticMeshComponent>(this);
